@@ -52,44 +52,6 @@ function OauthClientForm() {
   );
 }
 
-function BusyCalendars() {
-  const toast = useToast();
-  const inv = useInvalidate();
-  const q = useQuery({ queryKey: [...qk.calendar, 'list'], queryFn: api.calendarList, retry: false });
-  const [sel, setSel] = useState<string[]>([]);
-  useEffect(() => { if (q.data) setSel(q.data.filter((c) => c.selectedForBusy).map((c) => c.id)); }, [q.data]);
-  const save = useMutation({
-    mutationFn: () => api.setBusyCalendars(sel),
-    onSuccess: () => { toast('Đã lưu lịch bận'); return inv(['calendar', 'warnings']); },
-  });
-  if (q.isError) return isNotFound(q.error) ? null : <ErrorText error={q.error} />;
-  if (!q.data) return null;
-  return (
-    <div className="rounded-md border border-slate-200 p-3 dark:border-slate-700">
-      <h3 className="mb-1 font-semibold">Lịch dùng để tính giờ bận</h3>
-      {q.data.length === 0 ? <Empty>Không có lịch.</Empty> : (
-        <ul className="flex flex-col gap-1">
-          {q.data.map((c) => (
-            <li key={c.id}>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox" checked={sel.includes(c.id)}
-                  onChange={(e) => setSel((s) => (e.target.checked ? [...s, c.id] : s.filter((x) => x !== c.id)))}
-                />
-                {c.name}{c.primary && <Badge color="blue">Chính</Badge>}
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-2"><ErrorText error={save.error} /></div>
-      <div className="mt-2 flex justify-end">
-        <button className="btn-primary btn-sm" disabled={sel.length === 0 || save.isPending} onClick={() => save.mutate()}>Lưu</button>
-      </div>
-    </div>
-  );
-}
-
 export function CalendarSection() {
   const tz = useTimezone();
   const toast = useToast();
@@ -131,8 +93,17 @@ export function CalendarSection() {
     onSuccess: () => { toast('Đã ngắt kết nối'); return inv(['calendar']); }, onError,
   });
   const sync = useMutation({
-    mutationFn: api.calendarSync,
-    onSuccess: () => { toast('Đã yêu cầu đồng bộ'); return inv(['calendar', 'sessions', 'warnings']); }, onError,
+    mutationFn: async () => {
+      const r = await api.calendarSync();
+      return { pulled: r?.pulled ?? false, status: await api.calendarStatus() };
+    },
+    onSuccess: async ({ pulled, status }) => {
+      await inv(['calendar', 'sessions', 'warnings', 'tasks', 'task', 'dashboard']);
+      if (status.status === 'ERROR') toast(`Đồng bộ lỗi: ${status.error ?? 'không rõ nguyên nhân'}`, 'error');
+      else if (pulled) toast('Đồng bộ xong — dữ liệu đã cập nhật từ Google Calendar');
+      else toast('Đã đồng bộ gần đây (dưới 1 phút) — dữ liệu đang mới nhất');
+    },
+    onError,
   });
 
   return (
@@ -151,7 +122,7 @@ export function CalendarSection() {
             {st.status !== 'ACTIVE' && <button className="btn-primary btn-sm" disabled={connect.isPending || polling} onClick={() => connect.mutate()}>Kết nối</button>}
             {st.status !== 'NOT_CONNECTED' && (
               <>
-                <button className="btn-ghost btn-sm" disabled={sync.isPending} onClick={() => sync.mutate()}>Đồng bộ ngay</button>
+                <button className="btn-ghost btn-sm" disabled={sync.isPending} onClick={() => sync.mutate()}>{sync.isPending ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}</button>
                 <button className="btn-ghost btn-sm text-rose-600" disabled={disconnect.isPending} onClick={() => window.confirm('Ngắt kết nối Google Calendar?') && disconnect.mutate()}>Ngắt kết nối</button>
               </>
             )}
@@ -159,10 +130,7 @@ export function CalendarSection() {
         </div>
       )}
       {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{st.error}</p>}
-      <div className="grid grid-cols-2 gap-3">
-        <OauthClientForm />
-        {st && st.status !== 'NOT_CONNECTED' && <BusyCalendars />}
-      </div>
+      <OauthClientForm />
     </section>
   );
 }

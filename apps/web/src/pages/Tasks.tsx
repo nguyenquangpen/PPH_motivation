@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 import type { Priority, TaskDto } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { errorMessage } from '../api/client';
-import { qk, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
+import { qk, SESSION_CHANGE, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
 import { TaskForm } from '../components/TaskForm';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { useTaskActions } from '../components/taskActions';
@@ -286,6 +286,20 @@ export function TasksPage() {
   const [sp, setSp] = useSearchParams();
   const [showForm, setShowForm] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const inv = useInvalidate();
+  const toast = useToast();
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await inv([...new Set([...TASK_CHANGE, ...SESSION_CHANGE])]);
+      toast('Đã làm mới danh sách công việc');
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  };
   // Old deep links (?missed=, ?due=, ?tab=) were list-only, so they open the list view.
   const legacy = ['missed', 'due', 'tab'].some((k) => sp.has(k));
   const view = sp.get('view') ?? (legacy ? 'list' : 'board');
@@ -310,6 +324,9 @@ export function TasksPage() {
               </button>
             ))}
           </div>
+          <button className="btn-ghost" onClick={refresh} disabled={refreshing} aria-label="Làm mới" title="Làm mới">
+            <span className={`inline-block ${refreshing ? 'animate-spin' : ''}`}>⟳</span> {refreshing ? 'Đang làm mới…' : 'Làm mới'}
+          </button>
           <button className="btn-primary" onClick={() => setShowForm(true)}>+ Tạo Task</button>
         </div>
       </div>
