@@ -191,6 +191,18 @@ export class TaskService {
     return this.get(id);
   }
 
+  /** F-24: tiêu đề Event của Hub bị đổi trên Google → đổi tên Task, rồi cập nhật các Event khác của Task. */
+  renameFromCalendar(id: string, title: string): void {
+    const r = this.row(id, { includeDeleted: true });
+    if (r.deleted_at || r.title === title) return;
+    this.ctx.db.prepare('UPDATE tasks SET title = ?, updated_at = ? WHERE id = ?').run(title, this.ctx.nowIso(), id);
+    this.ctx.services.activity.log({
+      type: 'TASK_UPDATED', message: `Tên cập nhật từ Google Calendar: ${r.title} → ${title}`, taskId: id, goalId: r.goal_id,
+      before: { title: r.title }, after: { title },
+    });
+    this.ctx.events.emit('task.content_changed', { taskId: id });
+  }
+
   /** Xóa (soft). Task COMPLETED cần confirm → Undo nguyên tử rồi soft delete. Penalty giữ nguyên. */
   delete(id: string, confirm: boolean): { deleted: true } {
     const r = this.row(id);

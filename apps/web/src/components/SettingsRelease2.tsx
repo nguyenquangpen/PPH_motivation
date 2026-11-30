@@ -100,7 +100,7 @@ export function CalendarSection() {
     onSuccess: async ({ pulled, status }) => {
       await inv(['calendar', 'sessions', 'warnings', 'tasks', 'task', 'dashboard']);
       if (status.status === 'ERROR') toast(`Đồng bộ lỗi: ${status.error ?? 'không rõ nguyên nhân'}`, 'error');
-      else if (pulled) toast('Đồng bộ xong — dữ liệu đã cập nhật từ Google Calendar');
+      else if (pulled) toast('Đồng bộ thành công');
       else toast('Đã đồng bộ gần đây (dưới 1 phút) — dữ liệu đang mới nhất');
     },
     onError,

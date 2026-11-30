@@ -664,6 +664,7 @@ export class CalendarService {
     }
     const s = this.sessionInfo(m.session_id);
     if (!s || s.deleted_at) return;
+    this.applyHubTitle(ev, s, m);
     const same = ms(ev.start) === ms(s.start) && ms(ev.end) === ms(s.end);
     if (same) return;
     // Tiếng vọng của lần đẩy trước (Hub đã đổi tiếp sau đó) → không phải thay đổi từ Owner
@@ -678,6 +679,19 @@ export class CalendarService {
          attempts = CASE WHEN pending_op = 'UPDATE' THEN 0 ELSE attempts END,
          op_seq = op_seq + 1, pushed_start = ?, pushed_end = ? WHERE session_id = ?`,
     ).run(ev.start, ev.end, m.session_id);
+  }
+
+  /**
+   * Đổi tiêu đề Event trên Google → đổi tên Task (Google thắng). Bỏ tiền tố "✓ " và icon Goal mà Hub thêm.
+   * Không áp dụng cho Event có sẵn được liên kết (LINKED) và khi Hub còn thay đổi chưa đẩy (tránh ghi đè đổi tên trong Hub).
+   */
+  private applyHubTitle(ev: ProviderEvent, s: SessionInfo, m: MapRow): void {
+    if (s.source === 'LINKED' || m.pending_op || s.task_deleted) return;
+    let title = (ev.title ?? '').trim().replace(/^✓\s*/, '');
+    if (s.goal_icon && title.startsWith(s.goal_icon)) title = title.slice(s.goal_icon.length);
+    title = title.trim();
+    if (!title || title === s.title) return;
+    this.ctx.services.tasks.renameFromCalendar(s.task_id, title.slice(0, 200));
   }
 
   /** Phiên bị gỡ khỏi Task, mapping DETACHED, Notification CALENDAR_EVENT_DELETED. Không tạo lại Event. */
