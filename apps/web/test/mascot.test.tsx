@@ -19,7 +19,7 @@ const overdue = (n: number) => (c: { method: string; url: string }) =>
 const bubble = () => screen.queryByTestId('mascot-bubble');
 const allLines = () => Object.values(LINES).flat().map((l) => l);
 const matches = (text: string, state: keyof typeof LINES) =>
-  LINES[state].some((l) => new RegExp('^' + l.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(task|xp|level|n)\}/g, '.+') + '$').test(text));
+  LINES[state].some((l) => new RegExp('^' + l.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(task|xp|level|n|name)\}/g, '.+') + '$').test(text));
 const setVisibility = (v: 'visible' | 'hidden') => Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
 
 beforeEach(() => { localStorage.clear(); setVisibility('visible'); clearSpriteCache(); });
@@ -38,7 +38,7 @@ describe('Sócc line files', () => {
       for (const l of arr) {
         expect(typeof l).toBe('string');
         expect(l.trim().length).toBeGreaterThan(0);
-        expect([...l.matchAll(/\{(\w+)\}/g)].every((m) => ['task', 'xp', 'level', 'n'].includes(m[1]!)), l).toBe(true);
+        expect([...l.matchAll(/\{(\w+)\}/g)].every((m) => ["task", "xp", "level", "n", "name"].includes(m[1]!)), l).toBe(true);
       }
     }
     expect(allLines().some((l) => l.includes('{n}'))).toBe(true);
@@ -46,7 +46,7 @@ describe('Sócc line files', () => {
 
   it('fills placeholders and skips lines whose values are missing', () => {
     expect(fillLine('Có {n} việc: {task} (+{xp} XP)', { n: 3, task: 'A', xp: 5 })).toBe('Có 3 việc: A (+5 XP)');
-    for (let i = 0; i < 200; i++) expect(pickLine('clicked', {}, null, Math.random)).not.toContain('{');
+    for (let i = 0; i < 200; i++) expect(fillLine(pickLine('clicked', {}, null, Math.random)!, {})).not.toContain('{');
   });
 
   it('never repeats the last line of the same state', () => {

@@ -10,26 +10,54 @@ export const spriteUrl = (animal: string, anim: string) => `/mascot/sprites/${an
 
 const cache = new Map<string, SpriteSheet | null>();
 
-/** Trả về sprite nếu file tồn tại và hợp lệ; ngược lại null (dùng hình tạm). */
-export function useSprite(animal = 'fox', anim = 'Idle'): SpriteSheet | null {
-  const url = spriteUrl(animal, anim);
-  const [sheet, setSheet] = useState<SpriteSheet | null>(cache.get(url) ?? null);
-  useEffect(() => {
-    if (cache.has(url)) { setSheet(cache.get(url) ?? null); return; }
-    let live = true;
+/** Nạp một sprite; null nếu file không có hoặc không hợp lệ. */
+function loadSprite(url: string): Promise<SpriteSheet | null> {
+  if (cache.has(url)) return Promise.resolve(cache.get(url) ?? null);
+  return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
       const ok = img.naturalWidth >= FRAME && img.naturalWidth % FRAME === 0;
       const s = ok ? { url, frames: img.naturalWidth / FRAME } : null;
       cache.set(url, s);
-      if (live) setSheet(s);
+      resolve(s);
     };
     // Server SPA trả index.html cho file không có → không phải ảnh → onerror → dùng hình tạm
-    img.onerror = () => { cache.set(url, null); if (live) setSheet(null); };
+    img.onerror = () => { cache.set(url, null); resolve(null); };
     img.src = url;
+  });
+}
+
+function cachedFirst(urls: string[]): SpriteSheet | null {
+  for (const u of urls) {
+    if (!cache.has(u)) return null; // chưa biết → chờ nạp
+    const s = cache.get(u);
+    if (s) return s;
+  }
+  return null;
+}
+
+/** Sprite đầu tiên có thật trong danh sách động tác (thứ tự ưu tiên); null nếu không có cái nào. */
+export function useSpriteChain(animal: string, anims: string[]): SpriteSheet | null {
+  const key = anims.map((a) => spriteUrl(animal, a)).join('|');
+  const [res, setRes] = useState<{ key: string; sheet: SpriteSheet | null } | null>(null);
+  useEffect(() => {
+    const urls = key.split('|');
+    const hit = cachedFirst(urls);
+    if (hit) { setRes({ key, sheet: hit }); return; }
+    let live = true;
+    void (async () => {
+      let found: SpriteSheet | null = null;
+      for (const u of urls) { found = await loadSprite(u); if (found) break; }
+      if (live) setRes({ key, sheet: found });
+    })();
     return () => { live = false; };
-  }, [url]);
-  return sheet;
+  }, [key]);
+  return res?.key === key ? res.sheet : null;
+}
+
+/** Trả về sprite nếu file tồn tại và hợp lệ; ngược lại null (dùng hình tạm). */
+export function useSprite(animal = 'fox', anim = 'Idle'): SpriteSheet | null {
+  return useSpriteChain(animal, [anim]);
 }
 
 /** Chỉ dùng cho test. */

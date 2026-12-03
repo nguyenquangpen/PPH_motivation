@@ -1,15 +1,15 @@
 [
   "Xong {task}! +{xp} XP vào túi, giỏi lắm!",
   "Hay lắm! Thêm {xp} XP cho bạn nè.",
-  "{task} đã xong. Sócc vỗ tay, +{xp} XP!",
+  "{task} đã xong. {name} vỗ tay, +{xp} XP!",
   "Làm gọn ghê! +{xp} XP, tiếp tục đà này nha.",
-  "Một việc xong, nhẹ cả cáo. +{xp} XP!",
+  "Một việc xong, nhẹ cả người. +{xp} XP!",
   "Đỉnh! {task} xong rồi, XP tăng thêm {xp}.",
   "Cứ thế mà làm! Việc tiếp theo chắc cũng ngon thôi.",
-  "Gạch xong {task}, Sócc vui hết cỡ!",
+  "Gạch xong {task}, {name} vui hết cỡ!",
   "Tốt lắm! Từng việc nhỏ cộng lại thành thành tích lớn.",
-  "Xong rồi à? Nhanh hơn Sócc nghĩ đó!",
+  "Xong rồi à? Nhanh hơn {name} nghĩ đó!",
   "Chốt việc {task}. Nghỉ chút rồi đánh tiếp nhé.",
   "Chúc mừng! Danh sách việc ngắn lại một dòng rồi.",
-  "Thêm một việc vào chiến tích. Sócc tự hào lắm!"
+  "Thêm một việc vào chiến tích. {name} tự hào lắm!"
 ]

@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent (ưu tiên thấp — làm sau nhóm D)
 
-- [ ] Cài đặt có lưới chọn nhân vật với ảnh động đứng yên của từng con có trong thư mục sprite
-- [ ] Con nào thiếu file sprite thì không hiện (hoặc hiện mờ)
-- [ ] Mỗi con có bảng ánh xạ trạng thái riêng: vui/buồn/nói/đi; con không có Run (Gà gô đen) dùng Walk/Flight thay thế
-- [ ] Đổi tên nhân vật; câu nói dùng tên mới nếu có placeholder tên
-- [ ] Lựa chọn được lưu và áp dụng ngay, không cần tải lại app
-- [ ] Mặc định: Cáo, tên "Sócc"
+- [x] Cài đặt có lưới chọn nhân vật với ảnh động đứng yên của từng con có trong thư mục sprite
+- [x] Con nào thiếu file sprite thì không hiện (hoặc hiện mờ)
+- [x] Mỗi con có bảng ánh xạ trạng thái riêng: vui/buồn/nói/đi; con không có Run (Gà gô đen) dùng Walk/Flight thay thế
+- [x] Đổi tên nhân vật; câu nói dùng tên mới nếu có placeholder tên
+- [x] Lựa chọn được lưu và áp dụng ngay, không cần tải lại app
+- [x] Mặc định: Cáo, tên "Sócc"
