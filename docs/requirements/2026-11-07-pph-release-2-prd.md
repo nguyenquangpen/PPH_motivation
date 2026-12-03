@@ -23,7 +23,7 @@
 - G-9: Hoạt động từ app ngoài cộng tiến độ/XP/Streak tự động, không cộng trùng, không mất khi gửi trễ.
 
 ### 1.3 Non-Goals
-Lịch khác Google; nhiều tài khoản Google; đồng bộ tiêu đề/mô tả từ Google; tự xếp lịch không hỏi; sự kiện đảo ngược từ app ngoài; Telegram/Quiet Hours; tính năng nâng cao (FR-140).
+Lịch khác Google; nhiều tài khoản Google; đồng bộ mô tả từ Google; tự xếp lịch không hỏi; sự kiện đảo ngược từ app ngoài; Telegram/Quiet Hours; tính năng nâng cao (FR-140).
 
 ---
 
@@ -123,7 +123,7 @@ Lịch khác Google; nhiều tài khoản Google; đồng bộ tiêu đề/mô t
 2. Event của Hub đổi giờ trên Google → phiên tương ứng nhận giờ mới (kể cả nếu tạo chồng với phiên khác của cùng Task, hoặc dài > 1.440 phút — quy tắc F-21 chỉ áp cho thao tác trong Hub). Activity "Giờ cập nhật từ Google Calendar: A → B".
 3. Nếu phiên đó đang có thay đổi chưa đẩy từ Hub → **bỏ** thay đổi của Hub (Google thắng).
 4. Event của Hub bị xóa / bị chuyển sang lịch khác / bị đổi thành sự kiện cả ngày trên Google → phiên bị gỡ khỏi Task, mapping `DETACHED`, Task giữ nguyên, Notification `CALENDAR_EVENT_DELETED` "Lịch của Task {title} đã bị xóa trên Google Calendar". Không tạo lại Event.
-5. Đổi tiêu đề/mô tả Event trên Google → không đồng bộ về; lần đẩy kế tiếp của Task (nếu có) ghi lại nội dung của Hub.
+5. Đổi tiêu đề Event (của Hub) trên Google → đổi tên Task theo (bỏ tiền tố "✓ "/icon Goal), rồi cập nhật các Event khác của Task. Mô tả không đồng bộ về. *(Đổi 2026-11-30 theo yêu cầu Owner; trước đây tiêu đề cũng không đồng bộ về.)*
 6. Task đã COMPLETED/CANCELLED mà Event đổi giờ → vẫn cập nhật giờ phiên (lịch sử), không đổi trạng thái Task.
 7. Kết thúc một Event trên Google **không** làm Task hoàn thành (Spec §6.3 Case 4).
 

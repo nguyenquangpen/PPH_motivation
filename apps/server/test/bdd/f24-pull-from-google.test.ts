@@ -98,12 +98,19 @@ describe('F-24 Pull changes from Google (Google wins)', () => {
     const t = await connectedApp();
     const { taskId, eventId } = await syncedSession(t);
     await pull(t);
-    t.fake.renameEvent(eventId, 'abc');
+    const other = await syncedSession(t, { taskId, start: local('2026-11-10T21:00'), end: local('2026-11-10T22:00') });
     await pull(t);
-    expect((t.db.prepare('SELECT title FROM tasks WHERE id = ?').get(taskId) as { title: string }).title).toBe('Viết báo cáo');
-    expect((await t.api.patch(`/api/v1/tasks/${taskId}`, { priority: 'HIGH' })).status).toBe(200);
+    t.fake.renameEvent(eventId, 'Viết báo cáo - phần 2');
+    await pull(t);
+    expect((t.db.prepare('SELECT title FROM tasks WHERE id = ?').get(taskId) as { title: string }).title).toBe('Viết báo cáo - phần 2');
+    expect(t.f.activity().some((a) => a.message.startsWith('Tên cập nhật từ Google Calendar'))).toBe(true);
     await push(t);
-    expect(t.fake.findEvent(eventId)!.title).toBe('Viết báo cáo');
+    expect(t.fake.findEvent(other.eventId)!.title).toBe('Viết báo cáo - phần 2');
+    // Đổi lại trong Hub (chưa đẩy) không bị tiêu đề cũ trên Google ghi đè
+    expect((await t.api.patch(`/api/v1/tasks/${taskId}`, { title: 'Báo cáo cuối' })).status).toBe(200);
+    await pull(t);
+    await push(t);
+    expect(t.fake.findEvent(eventId)!.title).toBe('Báo cáo cuối');
   });
 
   scenario('[F-24] Event kết thúc không hoàn thành Task', async () => {

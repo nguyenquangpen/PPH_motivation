@@ -115,18 +115,19 @@
       },
       {
         "scenario": "[F-24] Sửa tiêu đề trên Google",
-        "description": "Không đồng bộ về; Hub ghi lại khi đẩy",
+        "description": "Google thắng về tiêu đề (đổi 2026-11-30 theo yêu cầu Owner); bỏ tiền tố ✓/icon Goal; không áp dụng cho Event LINKED",
         "steps": {
           "given": [
             "Google Calendar giả lập đang kết nối (ACTIVE), lịch primary trống",
-            "Task T 'Viết báo cáo' có Event E"
+            "Task T 'Viết báo cáo' có Event E và Event E2"
           ],
           "when": [
-            "Owner đổi tiêu đề E thành 'abc' trên Google, Hub đọc thay đổi, rồi Owner đổi Priority của T"
+            "Owner đổi tiêu đề E thành 'Viết báo cáo - phần 2' trên Google, Hub đọc thay đổi"
           ],
           "then": [
-            "Tiêu đề T vẫn 'Viết báo cáo'",
-            "Sau khi T thay đổi, tiêu đề E là 'Viết báo cáo'"
+            "Tiêu đề T là 'Viết báo cáo - phần 2', có Activity 'Tên cập nhật từ Google Calendar'",
+            "Sau lần đẩy kế tiếp, tiêu đề E2 cũng là 'Viết báo cáo - phần 2'",
+            "Owner đổi tên T trong Hub khi chưa đẩy → tiêu đề cũ trên Google không ghi đè"
           ]
         },
         "passes": true

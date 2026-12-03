@@ -16,5 +16,7 @@
 
 ## Build / dữ liệu
 - Desktop 0.2.5: gồm Kanban, Hoạt động, thẻ Goal, chip lịch, bộ chọn giờ và layout kéo rộng.
+- Desktop 0.2.6: màu/tag sự kiện Google theo Goal, nút **Làm mới** ở Công việc, bỏ khung "Lịch dùng để tính giờ bận", "Đồng bộ ngay" báo khi đồng bộ xong.
+- Desktop 0.2.7: đổi tiêu đề Event trên Google → đổi tên Task trong Hub (Google thắng cả tên); thông báo "Đồng bộ thành công".
 - Bản dev dùng dữ liệu riêng `data/hub.db` (đã copy từ dữ liệu thật để thử). Không đồng bộ cùng một tài khoản Google ở cả dev và desktop.
 - Thứ tự sắp xếp thủ công của task lưu ở trình duyệt (`pph.taskOrder`), chưa lưu server.
