@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useOverdueCount } from '../api/queries';
+import { useOverdue } from '../api/queries';
+import { MOOD_ICON, mascotBus, type MascotEvent, type Mood } from './events';
+import { useMascotFeed } from './useMascotFeed';
 import { FoxPlaceholder } from './FoxPlaceholder';
 import { fillLine, pickLine, type LineState, type LineVars } from './lines';
 import { FRAME, useSprite } from './useSprite';
@@ -10,6 +12,9 @@ const SIZE = 96; // 32px × 3
 const IDLE_MIN_MS = 10 * 60_000;
 const IDLE_MAX_MS = 30 * 60_000;
 const BUBBLE_MS = 8_000;
+const QUEUE_MAX = 3;
+const ANIM: Record<Mood, string> = { happy: 'Run', alert: 'Run', sad: 'Hurt', talk: 'Idle' };
+const MOOD_CLASS: Partial<Record<Mood, string>> = { happy: 'mascot-hop', alert: 'mascot-hop', sad: 'mascot-shake' };
 
 type Pos = { right: number; bottom: number };
 const DEFAULT_POS: Pos = { right: 16, bottom: 16 };
@@ -29,7 +34,7 @@ const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD theo g
 
 /** Sócc — chú cáo huấn luyện viên: đứng góc dưới phải, kéo được, bấm thì nói, tự nói linh tinh 10–30 phút/lần khi cửa sổ đang hiển thị. */
 export function Mascot() {
-  const overdue = useOverdueCount();
+  const { count: overdue, loaded: overdueLoaded } = useOverdue();
   const vars: LineVars = overdue > 0 ? { n: overdue } : {};
   const varsRef = useRef(vars);
   varsRef.current = vars;
@@ -38,18 +43,47 @@ export function Mascot() {
   const [bubble, setBubble] = useState<string | null>(null);
   const [spoken, setSpoken] = useState(0); // tăng sau mỗi lần nói → đặt lại bộ hẹn giờ nói linh tinh
   const last = useRef<Partial<Record<LineState, string>>>({});
+  const [mood, setMood] = useState<Mood>('talk');
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const queue = useRef<MascotEvent[]>([]);
+  const showing = useRef(false);
 
-  const say = useCallback((state: LineState) => {
-    const line = pickLine(state, varsRef.current, last.current[state] ?? null);
+  const say = useCallback((state: LineState, extra: LineVars = {}, m: Mood = 'talk') => {
+    const v = { ...varsRef.current, ...extra };
+    const line = pickLine(state, v, last.current[state] ?? null);
     if (!line) return;
     last.current[state] = line;
-    setBubble(fillLine(line, varsRef.current));
+    setBubble(fillLine(line, v));
+    setMood(m);
+    showing.current = true;
     clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setBubble(null), BUBBLE_MS);
+    hideTimer.current = setTimeout(() => {
+      showing.current = false;
+      setBubble(null);
+      setMood('talk');
+      const next = queue.current.shift();
+      if (next) say(next.state, next.vars, next.mood);
+    }, BUBBLE_MS);
     setSpoken((n) => n + 1);
   }, []);
   useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  /** Sự kiện: nói ngay nếu đang rảnh, ngược lại xếp hàng (tối đa ${QUEUE_MAX} câu chờ) để không câu nào bị nuốt. */
+  const announce = useCallback((e: MascotEvent) => {
+    if (!showing.current) say(e.state, e.vars, e.mood);
+    else if (queue.current.length < QUEUE_MAX) queue.current.push(e);
+  }, [say]);
+  useEffect(() => mascotBus.subscribe(announce), [announce]);
+  useMascotFeed(announce);
+
+  // Số việc quá hạn tăng so với lần trước (không tính số có sẵn lúc mở app) → báo
+  const prevOverdue = useRef<number | null>(null);
+  useEffect(() => {
+    if (!overdueLoaded) return;
+    const prev = prevOverdue.current;
+    prevOverdue.current = overdue;
+    if (prev !== null && overdue > prev) announce({ state: 'overdue', mood: 'sad', vars: { n: overdue } });
+  }, [overdue, overdueLoaded, announce]);
 
   // Chào lần mở app đầu tiên trong ngày
   useEffect(() => {
@@ -100,11 +134,14 @@ export function Mascot() {
     window.addEventListener('mouseup', up);
   };
 
-  const sheet = useSprite('fox', 'Idle');
+  const idleSheet = useSprite('fox', 'Idle');
+  const moodSheet = useSprite('fox', ANIM[mood]);
+  const sheet = moodSheet ?? idleSheet;
+  const icon = MOOD_ICON[mood];
 
   return (
     <div
-      data-testid="mascot" aria-label="Sócc"
+      data-testid="mascot" aria-label="Sócc" data-mood={mood}
       className="fixed z-40 cursor-grab select-none active:cursor-grabbing"
       style={{ right: pos.right, bottom: pos.bottom, width: SIZE, height: SIZE }}
       onMouseDown={onMouseDown}
@@ -117,6 +154,10 @@ export function Mascot() {
           {bubble}
         </div>
       )}
+      {icon && (
+        <span data-testid="mascot-icon" aria-hidden className="absolute -top-2 right-0 animate-bounce text-xl">{icon}</span>
+      )}
+      <div className={MOOD_CLASS[mood]}>
       {sheet ? (
         <div
           data-testid="mascot-sprite" aria-hidden
@@ -129,6 +170,7 @@ export function Mascot() {
       ) : (
         <FoxPlaceholder size={SIZE} />
       )}
+      </div>
     </div>
   );
 }

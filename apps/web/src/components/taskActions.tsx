@@ -9,6 +9,7 @@ import { errorMessage } from '../api/client';
 import { localInputToIso } from '../lib/format';
 import { undoImpact } from '../lib/undo';
 import { ErrorText, Field, Modal, useToast } from './ui';
+import { eventFromCompletion, mascotBus } from '../mascot/events';
 
 function completedMessage(t: TaskDto | undefined): string {
   if (!t) return 'Đã hoàn thành Task';
@@ -26,7 +27,7 @@ export function useTaskActions() {
 
   const complete = useMutation({
     mutationFn: (v: { id: string; actualDuration?: number }) => api.completeTask(v.id, v.actualDuration),
-    onSuccess: (t) => { toast(completedMessage(t)); return after(); },
+    onSuccess: (t) => { toast(completedMessage(t)); if (t) mascotBus.emit(eventFromCompletion(t)); return after(); },
     onError,
   });
   const start = useMutation({

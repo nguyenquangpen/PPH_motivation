@@ -1,12 +1,19 @@
 import greeting from './lines/greeting.json';
 import idle_chatter from './lines/idle_chatter.json';
 import clicked from './lines/clicked.json';
+import session_start from './lines/session_start.json';
+import task_done from './lines/task_done.json';
+import overdue from './lines/overdue.json';
+import milestone_goal_done from './lines/milestone_goal_done.json';
+import level_up from './lines/level_up.json';
 
-/** Trạng thái lời thoại của Sócc. Ticket 21 thêm các trạng thái sự kiện (session_start, task_done, ...). */
-export type LineState = 'greeting' | 'idle_chatter' | 'clicked';
+/** Trạng thái lời thoại của Sócc. Ticket 22 thêm penalty và level_down. */
+export type LineState = 'greeting' | 'idle_chatter' | 'clicked' | 'session_start' | 'task_done' | 'overdue' | 'milestone_goal_done' | 'level_up';
 export type LineVars = { task?: string; xp?: number; level?: number; n?: number };
 
-export const LINES: Record<LineState, string[]> = { greeting, idle_chatter, clicked };
+export const LINES: Record<LineState, string[]> = {
+  greeting, idle_chatter, clicked, session_start, task_done, overdue, milestone_goal_done, level_up,
+};
 
 const PLACEHOLDER = /\{(task|xp|level|n)\}/g;
 const needs = (line: string): string[] => [...line.matchAll(PLACEHOLDER)].map((m) => m[1]!);

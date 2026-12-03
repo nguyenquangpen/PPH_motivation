@@ -28,7 +28,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(
 describe('Sócc line files', () => {
   it('every state file parses, has >= 10 Vietnamese lines, and only known placeholders', () => {
     const files = Object.keys(FILES).map((p) => p.split('/').pop()!);
-    expect(files.sort()).toEqual(['clicked.json', 'greeting.json', 'idle_chatter.json']);
+    expect(files.sort()).toEqual(['clicked.json', 'greeting.json', 'idle_chatter.json', 'level_up.json', 'milestone_goal_done.json', 'overdue.json', 'session_start.json', 'task_done.json']);
     for (const f of files) {
       const lines = FILES[`../src/mascot/lines/${f}`]!.default;
       expect(Array.isArray(lines), f).toBe(true);

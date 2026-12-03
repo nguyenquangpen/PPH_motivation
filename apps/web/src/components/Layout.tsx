@@ -20,7 +20,7 @@ export function Layout() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   useEffect(() => applyTheme(theme), [theme]);
 
-  const { settings } = useSettings();
+  const { settings, loaded: settingsLoaded } = useSettings();
   const [menu, setMenu] = useState(false); // mobile off-canvas menu
   const rz = useResizable({ storageKey: 'pph.sidebarWidth', initial: 208, min: 150, max: 380, dir: 1 });
 
@@ -71,7 +71,7 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
-      {settings.mascotEnabled && <Mascot />}
+      {settingsLoaded && settings.mascotEnabled && <Mascot />}
     </div>
   );
 }
