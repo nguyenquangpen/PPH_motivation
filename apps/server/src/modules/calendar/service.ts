@@ -13,12 +13,13 @@ type ConnRow = {
   status: 'NOT_CONNECTED' | 'ACTIVE' | 'ERROR'; account_email: string | null; error: string | null; error_since: string | null;
   last_success_at: string | null; tokens_enc: string | null; busy_calendar_ids: string; sync_tokens: string; last_pull_at: string | null;
   oauth_client_id: string | null; oauth_client_secret_enc: string | null;
+  pph_calendar_id: string | null; pph_account: string | null; pph_migrated: number;
 };
 type Op = 'CREATE' | 'UPDATE' | 'DELETE';
 type MapRow = {
   session_id: string; account_email: string; event_id: string | null; status: string; pending_op: Op | null;
   attempts: number; next_attempt_at: string | null; last_error: string | null; synced_at: string | null; op_seq: number;
-  pushed_start: string | null; pushed_end: string | null;
+  pushed_start: string | null; pushed_end: string | null; calendar_id: string;
 };
 type SessionInfo = {
   id: string; task_id: string; start: string; end: string; source: string; deleted_at: string | null;
@@ -28,6 +29,7 @@ type SessionInfo = {
 export const AUTH_ERROR = 'Cần kết nối lại';
 export const SYNC_ERROR = 'Không đồng bộ được với Google Calendar';
 const PRIMARY = 'primary';
+const PPH_CALENDAR_NAME = 'PPH';
 const MIN = 60_000;
 const PULL_EVERY = 5 * MIN;
 const MANUAL_SYNC_MIN_GAP = MIN;
@@ -204,7 +206,11 @@ export class CalendarService {
       this.connecting = st;
       st.promise = this.provider
         .connect({ onAuthUrl: (u) => { st.authUrl = u; gotUrl(); } })
-        .then((r) => this.finishConnect(r.accountEmail, r.tokens))
+        .then(async (r) => {
+          this.finishConnect(r.accountEmail, r.tokens);
+          // Ticket 23: tạo lịch "PPH" ngay khi kết nối (lỗi thì push/pull sẽ thử lại)
+          await this.exclusive(() => this.preparePph(true));
+        })
         .catch((e) => { st.error = errMsg(e); })
         .finally(() => { st.running = false; });
       await Promise.race([urlReady, st.promise]);
@@ -227,8 +233,9 @@ export class CalendarService {
     this.ctx.db.transaction(() => {
       this.ctx.db.prepare(
         `UPDATE calendar_connection SET status='ACTIVE', account_email=?, tokens_enc=?, error=NULL, error_since=NULL,
-           last_success_at=?, last_pull_at=NULL, sync_tokens='{}' WHERE id = 1`,
-      ).run(email, this.secrets.encrypt(tokens), now);
+           last_success_at=?, last_pull_at=NULL, sync_tokens='{}',
+           pph_calendar_id = CASE WHEN pph_account IS ? THEN pph_calendar_id ELSE NULL END, pph_migrated = 0 WHERE id = 1`,
+      ).run(email, this.secrets.encrypt(tokens), now, email);
       this.ctx.db.prepare('DELETE FROM calendar_events_cache').run();
 
       // Rule 6: cùng tài khoản → mapping INACTIVE hoạt động lại, đẩy bù trạng thái hiện tại
@@ -305,7 +312,9 @@ export class CalendarService {
     if (!this.hasBusyData()) return [];
     const f = new Date(from).toISOString();
     const t = new Date(to).toISOString();
-    const ids = JSON.parse(this.conn().busy_calendar_ids) as string[];
+    const c = this.conn();
+    // Lịch PPH luôn tính là giờ bận (ticket 23), cùng các lịch Owner đã chọn
+    const ids = [...new Set([...(JSON.parse(c.busy_calendar_ids) as string[]), ...(c.pph_calendar_id ? [c.pph_calendar_id] : [])])];
     if (ids.length === 0) return [];
     const rows = this.ctx.db.prepare(
       `SELECT c.start, c.end FROM calendar_events_cache c
@@ -412,7 +421,11 @@ export class CalendarService {
     const s = this.sessionInfo(sessionId);
     if (s?.source === 'LINKED') {
       // F-34: không bao giờ sửa/xóa Event của Owner — xóa phiên chỉ gỡ liên kết
-      if (m && (op === 'DELETE' || !this.alive(s))) this.ctx.db.prepare('DELETE FROM calendar_mappings WHERE session_id = ?').run(sessionId);
+      if (m && (op === 'DELETE' || !this.alive(s))) {
+        // Event nhập từ lịch PPH (ticket 24): giữ mapping DETACHED làm dấu để lần đọc sau không nhập lại thành Task mới
+        if (m.calendar_id !== PRIMARY) this.ctx.db.prepare("UPDATE calendar_mappings SET status='DETACHED', pending_op=NULL, next_attempt_at=NULL, op_seq=op_seq+1 WHERE session_id = ?").run(sessionId);
+        else this.ctx.db.prepare('DELETE FROM calendar_mappings WHERE session_id = ?').run(sessionId);
+      }
       return;
     }
     if (!m) {
@@ -477,6 +490,7 @@ export class CalendarService {
   private async pushOnce(): Promise<void> {
     if (!this.canSync()) return;
     this.loadTokens();
+    if (!(await this.preparePph(false))) return;
     const c = this.conn();
     const due = this.ctx.db.prepare(
       `SELECT * FROM calendar_mappings WHERE pending_op IS NOT NULL AND account_email = ? AND status IN ('PENDING','ERROR')
@@ -489,7 +503,7 @@ export class CalendarService {
     this.checkErrorEpisode(this.ctx.nowIso());
   }
 
-  private eventInput(s: SessionInfo): EventInput {
+  private eventInput(s: SessionInfo, calendarId: string): EventInput {
     const lines = [
       ...(s.goal_title ? [`Goal: ${s.goal_title}`] : []),
       `Priority: ${s.priority}`,
@@ -498,7 +512,7 @@ export class CalendarService {
       'Quản lý bởi Productivity Hub',
     ];
     return {
-      calendarId: PRIMARY,
+      calendarId,
       title: `${s.task_status === 'COMPLETED' ? '✓ ' : ''}${s.goal_icon ? `${s.goal_icon} ` : ''}${s.title}`,
       description: lines.join('\n'),
       start: s.start, end: s.end, hubSessionId: s.id, colorId: googleColorId(s.goal_color, s.goal_id),
@@ -506,15 +520,22 @@ export class CalendarService {
   }
 
   private async pushOne(m: MapRow): Promise<void> {
+    const pph = this.conn().pph_calendar_id ?? PRIMARY;
     const s = this.sessionInfo(m.session_id);
     const op: Op = !s || !this.alive(s) ? 'DELETE' : m.pending_op!;
     try {
       if (op === 'DELETE') {
         let eventId = m.event_id;
-        if (!eventId && m.attempts > 0) eventId = (await this.provider.findHubEvent(PRIMARY, m.session_id))?.id ?? null;
+        let delCal = m.calendar_id;
+        if (!eventId && m.attempts > 0) {
+          for (const cal of new Set([pph, m.calendar_id])) {
+            const found = await this.provider.findHubEvent(cal, m.session_id);
+            if (found) { eventId = found.id; delCal = cal; break; }
+          }
+        }
         if (eventId) {
           try {
-            await this.provider.deleteEvent(PRIMARY, eventId);
+            await this.provider.deleteEvent(delCal, eventId);
           } catch (e) {
             if (!(e instanceof ProviderNotFound)) throw e;
           }
@@ -527,11 +548,12 @@ export class CalendarService {
           this.markSuccess();
         })();
       } else {
-        const input = this.eventInput(s!);
+        const target = op === 'CREATE' ? pph : m.calendar_id;
+        const input = this.eventInput(s!, target);
         let ev: ProviderEvent;
         if (op === 'CREATE') {
           // F-23 rule 11: lần trước có thể đã tạo trên Google mà mất phản hồi → tìm trước khi tạo lại
-          const existing = m.attempts > 0 ? await this.provider.findHubEvent(PRIMARY, m.session_id) : null;
+          const existing = m.attempts > 0 ? await this.provider.findHubEvent(pph, m.session_id) : null;
           ev = existing ? await this.provider.updateEvent(existing.id, input) : await this.provider.createEvent(input);
         } else {
           ev = await this.provider.updateEvent(m.event_id!, input);
@@ -542,14 +564,14 @@ export class CalendarService {
           const now = this.ctx.nowIso();
           if (cur.op_seq === m.op_seq) {
             this.ctx.db.prepare(
-              `UPDATE calendar_mappings SET event_id = ?, status = 'SYNCED', pending_op = NULL, attempts = 0, next_attempt_at = NULL,
+              `UPDATE calendar_mappings SET event_id = ?, calendar_id = ?, status = 'SYNCED', pending_op = NULL, attempts = 0, next_attempt_at = NULL,
                  last_error = NULL, synced_at = ?, pushed_start = ?, pushed_end = ? WHERE session_id = ?`,
-            ).run(ev.id, now, input.start, input.end, m.session_id);
+            ).run(ev.id, target, now, input.start, input.end, m.session_id);
           } else {
             this.ctx.db.prepare(
-              `UPDATE calendar_mappings SET event_id = ?, pending_op = CASE WHEN pending_op = 'CREATE' THEN 'UPDATE' ELSE pending_op END,
+              `UPDATE calendar_mappings SET event_id = ?, calendar_id = ?, pending_op = CASE WHEN pending_op = 'CREATE' THEN 'UPDATE' ELSE pending_op END,
                  attempts = 0, next_attempt_at = ?, pushed_start = ?, pushed_end = ? WHERE session_id = ?`,
-            ).run(ev.id, now, input.start, input.end, m.session_id);
+            ).run(ev.id, target, now, input.start, input.end, m.session_id);
           }
           this.markSuccess();
         })();
@@ -608,9 +630,10 @@ export class CalendarService {
   private async pullOnce(): Promise<boolean> {
     if (!this.canSync()) return false;
     this.loadTokens();
+    if (!(await this.preparePph(true))) return false;
     const c = this.conn();
     const startedAt = this.ctx.nowIso();
-    const calIds = [...new Set([PRIMARY, ...(JSON.parse(c.busy_calendar_ids) as string[])])];
+    const calIds = [...new Set([PRIMARY, ...(c.pph_calendar_id ? [c.pph_calendar_id] : []), ...(JSON.parse(c.busy_calendar_ids) as string[])])];
     const tokens = JSON.parse(c.sync_tokens) as Record<string, string>;
     const window = { from: addMs(startedAt, -24 * 60 * MIN), to: addMs(startedAt, 30 * 24 * 60 * MIN) };
     const results: { cal: string; ch: ProviderChanges }[] = [];
@@ -618,7 +641,7 @@ export class CalendarService {
       try {
         results.push({ cal, ch: await this.provider.listChanges(cal, tokens[cal] ?? null, window) });
       } catch (e) {
-        if (e instanceof ProviderNotFound && cal !== PRIMARY) continue; // lịch không còn
+        if (e instanceof ProviderNotFound && cal !== PRIMARY && cal !== c.pph_calendar_id) continue; // lịch không còn
         this.handleProviderError(e);
         return false;
       }
@@ -650,19 +673,49 @@ export class CalendarService {
     for (const ev of ch.events) {
       if (ev.status === 'cancelled' || !ev.start || !ev.end) del.run(cal, ev.id);
       else up.run(ev.id, cal, ev.start, ev.end, ev.allDay ? 1 : 0, ev.transparency, ev.declinedBySelf ? 1 : 0, ev.hubSessionId, ev.title);
-      if (cal === PRIMARY) this.applyHubEvent(ev, ch.fullResync);
+      if (cal === PRIMARY || cal === this.conn().pph_calendar_id) this.applyHubEvent(cal, ev, ch.fullResync);
+      if (cal === this.conn().pph_calendar_id) this.importPphEvent(cal, ev);
     }
   }
 
-  private applyHubEvent(ev: ProviderEvent, fullResync: boolean): void {
+  /**
+   * Ticket 24: Event Owner tự tạo trong lịch PPH (không của Hub, không cả ngày/đã hủy/đã qua, chưa có mapping) → Task + phiên LINKED.
+   * Chạy trong transaction của lần pull; idempotent theo (lịch, Event) vì mapping giữ lại cả khi Task/phiên bị gỡ.
+   */
+  private importPphEvent(cal: string, ev: ProviderEvent): void {
+    if (ev.status === 'cancelled' || ev.allDay || ev.hubSessionId || !ev.start || !ev.end) return;
+    const c = this.conn();
+    if (!c.account_email) return;
+    const now = this.ctx.nowIso();
+    if (ms(ev.end) <= ms(now)) return; // hạn Task phải ở tương lai
+    const minutes = Math.max(1, Math.ceil((ms(ev.end) - ms(ev.start)) / MIN));
+    if (minutes > 1440) return; // phiên tối đa 24 giờ
+    const seen = this.ctx.db.prepare('SELECT 1 FROM calendar_mappings WHERE calendar_id = ? AND event_id = ? AND account_email = ?').get(cal, ev.id, c.account_email);
+    if (seen) return;
+    const title = (ev.title ?? '').trim().slice(0, 200) || '(Không có tiêu đề)';
+    const goalId = this.ctx.services.goals.goalForGoogleColor(ev.colorId);
+    const task = this.ctx.services.tasks.create({ title, priority: 'MEDIUM', goalId, estimatedDuration: minutes, deadline: ev.end });
+    const session = this.ctx.services.sessions.createLinked(task.id, ev.start, ev.end);
+    this.ctx.db.prepare(
+      `INSERT INTO calendar_mappings (session_id, account_email, event_id, calendar_id, status, pending_op, attempts, synced_at, pushed_start, pushed_end)
+       VALUES (?, ?, ?, ?, 'SYNCED', NULL, 0, ?, ?, ?)`,
+    ).run(session.id, c.account_email, ev.id, cal, now, ev.start, ev.end);
+    this.ctx.services.activity.log({
+      type: 'TASK_IMPORTED_FROM_GOOGLE', message: `Tạo Task từ Google Calendar: ${title}`, taskId: task.id, goalId,
+      after: { eventId: ev.id, calendarId: cal, start: ev.start, end: ev.end },
+    });
+  }
+
+  private applyHubEvent(cal: string, ev: ProviderEvent, fullResync: boolean): void {
     const c = this.conn();
     const m = this.ctx.db.prepare(
-      "SELECT * FROM calendar_mappings WHERE event_id = ? AND account_email = ? AND status NOT IN ('DETACHED','INACTIVE')",
-    ).get(ev.id, c.account_email) as MapRow | undefined;
+      "SELECT * FROM calendar_mappings WHERE event_id = ? AND calendar_id = ? AND account_email = ? AND status NOT IN ('DETACHED','INACTIVE')",
+    ).get(ev.id, cal, c.account_email) as MapRow | undefined;
     if (!m) return;
     if (ev.status === 'cancelled' || ev.allDay) {
       // F-24 rule 4: bị xóa / chuyển lịch khác (biến mất khỏi primary) / thành cả ngày
       if (m.pending_op === 'DELETE') return; // chính Hub đang xóa
+      if (ev.status === 'cancelled' && cal === c.pph_calendar_id && this.deleteTaskForEvent(m)) return;
       this.detachSession(m.session_id);
       return;
     }
@@ -676,6 +729,7 @@ export class CalendarService {
     if (echo) return;
     if (fullResync && m.pending_op) return; // không biết Google có thật sự đổi không → giữ thay đổi của Hub
     this.ctx.services.sessions.applyExternalTime(m.session_id, ev.start, ev.end);
+    if (cal === c.pph_calendar_id) this.followDeadline(m, s, ev);
     // F-24 rule 3: Google thắng → bỏ UPDATE chưa đẩy
     this.ctx.db.prepare(
       `UPDATE calendar_mappings SET pending_op = CASE WHEN pending_op = 'UPDATE' THEN NULL ELSE pending_op END,
@@ -686,11 +740,48 @@ export class CalendarService {
   }
 
   /**
+   * Ticket 25: Event trong lịch PPH bị xóa. Task mở và đây là phiên còn lại duy nhất:
+   * chưa quá hạn → xóa Task (không phạt); quá hạn → hủy không lý do (module phạt xử lý). Trả false = để luồng gỡ phiên cũ xử lý.
+   */
+  private deleteTaskForEvent(m: MapRow): boolean {
+    const s = this.sessionInfo(m.session_id);
+    if (!s || s.deleted_at || s.task_deleted || !['TODO', 'IN_PROGRESS'].includes(s.task_status)) return false;
+    const others = this.ctx.db.prepare('SELECT COUNT(*) n FROM task_sessions WHERE task_id = ? AND deleted_at IS NULL AND id != ?').get(s.task_id, s.id) as { n: number };
+    if (others.n > 0) return false;
+    const tasks = this.ctx.services.tasks;
+    const missed = tasks.isMissed({ status: s.task_status as 'TODO', deadline: tasks.row(s.task_id).deadline });
+    this.ctx.db.prepare(
+      "UPDATE calendar_mappings SET status = 'DETACHED', pending_op = NULL, next_attempt_at = NULL, op_seq = op_seq + 1 WHERE session_id = ?",
+    ).run(m.session_id);
+    if (missed) {
+      this.ctx.services.sessions.detach(m.session_id);
+      tasks.cancel(s.task_id, { withoutReason: true });
+    } else {
+      tasks.delete(s.task_id, false);
+    }
+    return true;
+  }
+
+  /** Ticket 25: Event dời trên Google, Task chưa quá hạn → deadline theo giờ kết thúc mới. Quá hạn: giữ deadline (chờ Missed Review). */
+  private followDeadline(m: MapRow, s: SessionInfo, ev: ProviderEvent): void {
+    if (s.task_deleted || !['TODO', 'IN_PROGRESS'].includes(s.task_status)) return;
+    const tasks = this.ctx.services.tasks;
+    const t = tasks.row(s.task_id);
+    if (tasks.isMissed(t)) return;
+    if (ms(ev.end) <= ms(this.ctx.nowIso())) return; // hạn mới phải ở tương lai
+    // Task nhập từ PPH: hạn luôn theo Event. Task do Hub tạo: chỉ khi hạn đang trùng giờ kết thúc cũ của phiên (không đè hạn Owner đặt riêng)
+    const imported = s.source === 'LINKED';
+    if (imported || (t.deadline && ms(t.deadline) === ms(s.end))) tasks.setDeadlineFromCalendar(s.task_id, new Date(ev.end).toISOString());
+  }
+
+  /**
    * Đổi tiêu đề Event trên Google → đổi tên Task (Google thắng). Bỏ tiền tố "✓ " và icon Goal mà Hub thêm.
    * Không áp dụng cho Event có sẵn được liên kết (LINKED) và khi Hub còn thay đổi chưa đẩy (tránh ghi đè đổi tên trong Hub).
    */
   private applyHubTitle(ev: ProviderEvent, s: SessionInfo, m: MapRow): void {
-    if (s.source === 'LINKED' || m.pending_op || s.task_deleted) return;
+    // Task nhập từ lịch PPH (LINKED trong lịch PPH) cũng đổi tên theo Event; Event có sẵn trên lịch chính thì không (ticket 25)
+    const imported = s.source === 'LINKED' && m.calendar_id !== PRIMARY;
+    if ((s.source === 'LINKED' && !imported) || m.pending_op || s.task_deleted) return;
     let title = (ev.title ?? '').trim().replace(/^✓\s*/, '');
     if (s.goal_icon && title.startsWith(s.goal_icon)) title = title.slice(s.goal_icon.length);
     title = title.trim();
@@ -710,6 +801,82 @@ export class CalendarService {
       type: 'CALENDAR_EVENT_DELETED', objectType: 'TASK', objectId: s.task_id, dedupeKey: `CALENDAR_EVENT_DELETED:${sessionId}`,
       title: `Lịch của Task ${s.title} đã bị xóa trên Google Calendar`,
     });
+  }
+
+  // ======================= lịch "PPH" (ticket 23) =======================
+
+  /**
+   * Bảo đảm có lịch PPH (tạo lại nếu đã bị xóa) và chuyển Event tương lai từ lịch chính sang. false = chưa dùng được (đã ghi lỗi).
+   * verify = true: kiểm tra lịch còn tồn tại (job đọc, 5 phút/lần); false: tin id đã lưu.
+   */
+  private async preparePph(verify: boolean): Promise<boolean> {
+    try {
+      const id = await this.ensurePph(verify);
+      if (this.conn().pph_migrated === 0) await this.migrateToPph(id);
+      this.saveRefreshedTokens();
+      return true;
+    } catch (e) {
+      this.handleProviderError(e);
+      return false;
+    }
+  }
+
+  private async ensurePph(verify: boolean): Promise<string> {
+    const c = this.conn();
+    const stored = c.pph_account === c.account_email ? c.pph_calendar_id : null;
+    if (stored && !verify) return stored;
+    const list = await this.provider.listCalendars();
+    if (stored && list.some((x) => x.id === stored)) return stored;
+    // Chưa từng lưu id: dùng lại lịch "PPH" sẵn có (tránh tạo trùng nếu lần trước tạo xong mà chưa kịp lưu)
+    const adopt = stored ? undefined : list.find((x) => !x.primary && x.name === PPH_CALENDAR_NAME);
+    const id = adopt?.id ?? (await this.provider.createCalendar(PPH_CALENDAR_NAME, this.ctx.services.settings.get().timezone)).id;
+    const now = this.ctx.nowIso();
+    this.ctx.db.transaction(() => {
+      this.ctx.db.prepare('UPDATE calendar_connection SET pph_calendar_id = ?, pph_account = ?, pph_migrated = 0 WHERE id = 1').run(id, c.account_email);
+      if (stored) {
+        // Lịch PPH cũ đã bị xóa: Event của Hub trong đó mất theo → tạo lại cho phiên còn tương lai, bỏ phần còn lại
+        this.ctx.db.prepare('DELETE FROM calendar_events_cache WHERE calendar_id = ?').run(stored);
+        const tokens = JSON.parse(this.conn().sync_tokens) as Record<string, string>;
+        delete tokens[stored];
+        this.ctx.db.prepare('UPDATE calendar_connection SET sync_tokens = ? WHERE id = 1').run(JSON.stringify(tokens));
+        const lost = this.ctx.db.prepare('SELECT * FROM calendar_mappings WHERE calendar_id = ? AND account_email = ?').all(stored, c.account_email) as MapRow[];
+        for (const m of lost) {
+          const s = this.sessionInfo(m.session_id);
+          if (s && this.alive(s) && ms(s.end) >= ms(now) && m.pending_op !== 'DELETE') {
+            this.ctx.db.prepare("UPDATE calendar_mappings SET calendar_id = ?, event_id = NULL, attempts = 0 WHERE session_id = ?").run(id, m.session_id);
+            this.setOp(m.session_id, 'CREATE', now);
+          } else {
+            this.ctx.db.prepare('DELETE FROM calendar_mappings WHERE session_id = ?').run(m.session_id);
+          }
+        }
+      }
+    })();
+    return id;
+  }
+
+  /** Event tương lai của Hub còn trên lịch chính → tạo lại trong PPH rồi xóa khỏi lịch chính; Event quá khứ giữ nguyên. */
+  private async migrateToPph(pph: string): Promise<void> {
+    const c = this.conn();
+    const now = this.ctx.nowIso();
+    const rows = this.ctx.db.prepare(
+      "SELECT * FROM calendar_mappings WHERE calendar_id = ? AND account_email = ? AND event_id IS NOT NULL AND status = 'SYNCED' AND pending_op IS NULL ORDER BY rowid",
+    ).all(PRIMARY, c.account_email) as MapRow[];
+    for (const m of rows) {
+      const s = this.sessionInfo(m.session_id);
+      if (!s || s.source !== 'HUB' || !this.alive(s) || ms(s.start) < ms(now)) continue;
+      const input = this.eventInput(s, pph);
+      const existing = await this.provider.findHubEvent(pph, s.id); // lần trước đã tạo mà chưa kịp xóa bản cũ
+      const ev = existing ? await this.provider.updateEvent(existing.id, input) : await this.provider.createEvent(input);
+      try {
+        await this.provider.deleteEvent(PRIMARY, m.event_id!);
+      } catch (e) {
+        if (!(e instanceof ProviderNotFound)) throw e;
+      }
+      this.ctx.db.prepare(
+        "UPDATE calendar_mappings SET event_id = ?, calendar_id = ?, pushed_start = ?, pushed_end = ?, synced_at = ?, op_seq = op_seq + 1 WHERE session_id = ?",
+      ).run(ev.id, pph, input.start, input.end, now, m.session_id);
+    }
+    this.ctx.db.prepare('UPDATE calendar_connection SET pph_migrated = 1 WHERE id = 1').run();
   }
 
   // ======================= lỗi =======================

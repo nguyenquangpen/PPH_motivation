@@ -2,11 +2,13 @@ import type { NotificationType, TaskStatus } from '@pph/shared';
 
 /** Danh sách event domain. Handler chạy đồng bộ trong cùng transaction với nơi phát. */
 export type DomainEvents = {
-  'task.completed': { taskId: string; goalId: string | null; completionId: string };
+  'task.completed': { taskId: string; goalId: string | null; completionId: string; completedAt: string };
   'task.undone': { taskId: string; goalId: string | null; completionId: string };
   'task.cancelled': { taskId: string; goalId: string | null; wasMissed: boolean; reasonTagId: string | null; deadline: string | null };
   'task.deleted': { taskId: string; goalId: string | null };
   'task.deadline_changed': { taskId: string; before: string | null; after: string | null };
+  /** Missed Review RESCHEDULE: deadline cũ (before) của Task quá hạn được chốt ngay theo lý do đã chọn. */
+  'task.rescheduled': { taskId: string; before: string; after: string; reasonTagId: string };
   'task.reason_changed': { taskId: string; before: string | null; after: string | null };
   'task.status_changed': { taskId: string; from: TaskStatus | null; to: TaskStatus };
   'task.links_changed': { taskId: string; goalId: string | null };
@@ -21,6 +23,10 @@ export type DomainEvents = {
     transactionId: string; type: string; lifetimeDelta: number; spendableDelta: number;
     levelBefore: number; levelAfter: number;
   };
+  /** Phạt đã trừ XP thật (applied > 0). Phase 6 dùng để báo "Bị trừ N XP" và cho Sócc phản ứng. */
+  'xp.penalized': { taskId: string; title: string; amount: number; nominal: number; transactionId: string; levelBefore: number; levelAfter: number };
+  /** Level tụt do phạt. */
+  'level.down': { levelBefore: number; levelAfter: number; taskId: string | null };
   'settings.changed': { key: string; before: unknown; after: unknown };
   /** Release 2: tiêu đề/Goal/Priority/Contribution của Task đổi (để cập nhật Event trên Google) */
   'task.content_changed': { taskId: string };
@@ -28,7 +34,7 @@ export type DomainEvents = {
   'session.changed': { sessionId: string; taskId: string; op: 'CREATE' | 'UPDATE' | 'DELETE' };
   'integration.event_processed': { eventId: string; goalId: string | null; contribution: number };
   'notification.created': {
-    id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null;
+    id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null; silent: boolean;
   };
 };
 

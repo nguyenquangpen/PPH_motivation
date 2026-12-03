@@ -51,6 +51,13 @@ export function useSettings(): { settings: Settings; loaded: boolean } {
   return { settings: q.data ? { ...DEFAULT_SETTINGS, ...q.data } : DEFAULT_SETTINGS, loaded: !!q.data };
 }
 
+/** Số việc quá hạn (Task mở đã qua hạn) — dùng cho dòng cảnh báo và lời thoại của Sócc. */
+export function useOverdue(): { count: number; loaded: boolean } {
+  const q = useQuery({ queryKey: [...qk.tasks, 'overdue-count'], queryFn: () => api.listTasks({ missed: true }), refetchInterval: 60_000 });
+  return { count: q.data?.length ?? 0, loaded: !!q.data };
+}
+export function useOverdueCount(): number { return useOverdue().count; }
+
 export function useTimezone(): string {
   return useSettings().settings.timezone || DEFAULT_SETTINGS.timezone;
 }

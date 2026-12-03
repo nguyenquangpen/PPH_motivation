@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
 import { TaskForm } from './TaskForm';
-import { CancelDialog, MissedReviewDialog, useTaskActions } from './taskActions';
+import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { TaskSessions } from './TaskSessions';
 import { Badge, ErrorText, Modal, QueryView } from './ui';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
@@ -26,16 +26,18 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
   const goals = useGoals();
   const q = useQuery({ queryKey: [...qk.task, id], queryFn: () => api.getTask(id) });
   const { start, complete, undo } = useTaskActions();
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [backdate, setBackdate] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [review, setReview] = useState(false);
   const rz = useResizable({ storageKey: 'pph.drawerWidth', initial: 576, min: 380, max: 1100, dir: -1 });
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && !edit && !cancel && !review && onClose();
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && !edit && !cancel && !review && !confirmUndo && onClose();
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [onClose, edit, cancel, review]);
+  }, [onClose, edit, cancel, review, confirmUndo]);
 
   return (
     <div className="fixed inset-0 z-30 bg-black/30" onMouseDown={onClose}>
@@ -69,8 +71,9 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
                 <div className="flex flex-wrap gap-2">
                   {t.status === 'TODO' && <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}>▶ Bắt đầu</button>}
                   {active && <button className="btn-success" disabled={complete.isPending} onClick={() => complete.mutate({ id: t.id })}>✓ Hoàn thành</button>}
+                  {active && <button className="btn-ghost" onClick={() => setBackdate(true)}>Đã xong hôm qua</button>}
                   {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review quá hạn</button>}
-                  {t.status === 'COMPLETED' && <button className="btn-ghost" disabled={undo.isPending} onClick={() => undo.mutate(t.id)}>↶ Hoàn tác</button>}
+                  {t.status === 'COMPLETED' && <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Hoàn tác</button>}
                   <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
                   {active && <button className="btn-ghost text-rose-600" onClick={() => setCancel(true)}>Hủy</button>}
                 </div>
@@ -92,6 +95,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
 
                 <Link to={`/tasks/${t.id}`} className="link text-sm">Mở trang đầy đủ (phiên làm việc, lịch sử) →</Link>
 
+                {backdate && <BackdateCompleteDialog task={t} onClose={() => setBackdate(false)} />}
                 {edit && (
                   <Modal title="Sửa Task" onClose={() => setEdit(false)} width="max-w-3xl">
                     <TaskForm task={t} onDone={() => setEdit(false)} onCancel={() => setEdit(false)} />
@@ -99,6 +103,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
                 )}
                 {cancel && <CancelDialog task={t} onClose={() => setCancel(false)} />}
                 {review && <MissedReviewDialog task={t} onClose={() => setReview(false)} />}
+                {confirmUndo && <UndoConfirmDialog task={t} onClose={() => setConfirmUndo(false)} />}
               </div>
             );
           }}

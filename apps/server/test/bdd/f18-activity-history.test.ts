@@ -16,7 +16,7 @@ describe('F-18 Activity History', () => {
     const messages = res.body.items.map((i) => i.message);
     expect(messages).toContain('Hoàn thành Task T');
     expect(messages).toContain('Goal G: 12,0% → 14,0%');
-    expect(messages).toContain('Nhận +20 XP');
+    expect(messages).toContain('Nhận +10 XP');
   });
 
   scenario('[F-18] Lọc theo Goal', async () => {

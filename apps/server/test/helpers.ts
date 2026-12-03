@@ -40,7 +40,8 @@ export function createTestApp(nowIso: string = DEFAULT_NOW, options: AppOptions 
 
   const call = async <T = any>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown,
     headers: Record<string, string> = {}, remoteAddress?: string): Promise<Res<T>> => {
-    const r = await app.inject({ method, url, payload: body as any, headers, ...(remoteAddress ? { remoteAddress } : {}) });
+    // Mọi request ghi dưới /api cần X-PPH-Client (ticket 08); test hardening gọi app.inject trực tiếp để bỏ header.
+    const r = await app.inject({ method, url, payload: body as any, headers: { 'x-pph-client': 'pph-test', ...headers }, ...(remoteAddress ? { remoteAddress } : {}) });
     return { status: r.statusCode, body: r.body ? (r.json() as T) : (undefined as T) };
   };
 
@@ -83,12 +84,17 @@ export function createTestApp(nowIso: string = DEFAULT_NOW, options: AppOptions 
     },
     /** Tạo Task qua service (deadline phải ở tương lai). */
     task: (o: { title?: string; contribution?: number; estimated?: number; goalId?: string | null; priority?: string; deadline?: string | null; milestoneIds?: string[] } = {}): TaskDto =>
-      db.transaction(() =>
-        s.tasks.create({
-          title: o.title ?? 'Task T', priority: (o.priority ?? 'MEDIUM') as any, contribution: o.contribution ?? 100,
-          estimatedDuration: o.estimated ?? 60, goalId: o.goalId ?? null, deadline: o.deadline ?? null, milestoneIds: o.milestoneIds,
-        }),
-      )(),
+      db.transaction(() => {
+        const created = s.tasks.create({
+          title: o.title ?? 'Task T', priority: (o.priority ?? 'MEDIUM') as any,
+          estimatedDuration: o.estimated ?? 60, goalId: o.goalId ?? null, milestoneIds: o.milestoneIds,
+          // Task Cao bắt buộc có deadline (ticket 13): mặc định 3 ngày nữa nếu test không nêu.
+          deadline: o.deadline ?? (o.priority === 'HIGH' ? new Date(new Date(ctx.nowIso()).getTime() + 3 * 86_400_000).toISOString() : null),
+        });
+        // Contribution tự tính theo ưu tiên (overhaul 09); helper ghi đè như một Task cũ đã lưu Contribution tùy ý.
+        db.prepare('UPDATE tasks SET contribution = ? WHERE id = ?').run(o.contribution ?? 100, created.id);
+        return s.tasks.get(created.id);
+      })(),
     /** Ghi thẳng một Task với deadline tùy ý (kể cả quá khứ) — dùng cho kịch bản Missed. */
     taskRaw: (o: { title?: string; contribution?: number; estimated?: number; goalId?: string | null; status?: string; deadline?: string | null; reasonTagId?: string | null } = {}) => {
       const id = newId();

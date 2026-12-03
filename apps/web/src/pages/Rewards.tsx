@@ -31,8 +31,6 @@ function Summary() {
               <div className="col-span-2">
                 <div className="text-xs muted">Tiến độ lên Level {s.level + 1}</div>
                 <ProgressBar percent={inLevel} size="sm" />
-                <div className="mt-2 text-xs muted">Pool {s.pool}/{s.poolTarget}</div>
-                <ProgressBar percent={s.poolTarget > 0 ? (Math.max(s.pool, 0) / s.poolTarget) * 100 : 0} size="sm" />
               </div>
             </div>
           );

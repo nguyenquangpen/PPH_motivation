@@ -57,7 +57,7 @@ describe('startHub', () => {
     const fx = fixture();
     const hub = await startHub({ dataDir: fx.data, port: 0, log: silent });
     hubs.push(hub);
-    const r = await hub.app.inject({ method: 'POST', url: '/api/v1/system/backup' });
+    const r = await hub.app.inject({ method: 'POST', url: '/api/v1/system/backup', headers: { 'x-pph-client': 'pph-test' } });
     expect(r.json().file).toContain(join(fx.data, 'backups'));
   });
 
@@ -71,15 +71,19 @@ describe('startHub', () => {
     // Bị rollback → không báo
     expect(() =>
       db.transaction(() => {
-        ctx.services.notifications.notify({ type: 'LEVEL_UP', dedupeKey: 'rollback', title: 'Không được hiện' });
+        ctx.services.notifications.notify({ type: 'SESSION_START', dedupeKey: 'rollback', title: 'Không được hiện' });
         throw new Error('rollback');
       })(),
     ).toThrow();
-    // Commit → báo đúng 1 lần
-    db.transaction(() => ctx.services.ledger.addXp({ type: 'GOAL_REWARD', amount: 1000, sourceType: 'GOAL', sourceId: null }))();
+    // Commit → báo đúng 1 lần; LEVEL_UP (silent) không được báo
+    db.transaction(() => {
+      ctx.services.notifications.notify({ type: 'SESSION_START', dedupeKey: 'ok', title: 'Đến giờ: Việc A (19:00–20:00)' });
+      ctx.services.ledger.addXp({ type: 'GOAL_REWARD', amount: 1000, sourceType: 'GOAL', sourceId: null });
+    })();
     await new Promise((r) => setImmediate(r));
     await new Promise((r) => setImmediate(r));
-    expect(got.map((n) => n.title)).toEqual(['Lên Level 2']);
-    expect(got[0]!.type).toBe('LEVEL_UP');
+    expect(got.map((n) => n.title)).toEqual(['Đến giờ: Việc A (19:00–20:00)']);
+    expect(got[0]!.type).toBe('SESSION_START');
+    expect(db.prepare("SELECT silent FROM notifications WHERE type = 'LEVEL_UP'").get()).toEqual({ silent: 1 });
   });
 });

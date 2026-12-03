@@ -17,6 +17,8 @@ type Store = { calendars: { id: string; name: string; primary: boolean }[]; even
 export type ExternalEventInput = {
   calendarId?: string; title?: string; start: string; end: string; allDay?: boolean;
   transparency?: 'opaque' | 'transparent'; declined?: boolean;
+  /** Màu Event Google (1..11) Owner chọn */
+  colorId?: string;
   /** Lặp hằng ngày N lần (mỗi lần là một instance riêng như singleEvents=true) */
   dailyCount?: number;
 };
@@ -35,6 +37,8 @@ export class FakeCalendarProvider implements CalendarProvider {
   /** Tài khoản trả về ở lần connect() kế tiếp */
   nextConnectEmail = 'owner@example.com';
   calls: FakeCall[] = [];
+  /** Múi giờ đã gửi khi tạo lịch (để test kiểm tra) */
+  calendarTimeZones = new Map<string, string>();
 
   // ---------------- điều khiển từ test ----------------
   failNext(n: number, kind: FailKind = 'transient'): void {
@@ -62,8 +66,9 @@ export class FakeCalendarProvider implements CalendarProvider {
   listEvents(calendarId = 'primary', account = this.currentEmail()): FakeEvent[] {
     return [...this.store(account).events.values()].filter((e) => e.calendarId === calendarId && e.status === 'confirmed');
   }
-  hubEvents(calendarId = 'primary', account = this.currentEmail()): FakeEvent[] {
-    return this.listEvents(calendarId, account).filter((e) => e.hubSessionId);
+  /** Event của Hub; không truyền calendarId = mọi lịch (Event của Hub nay nằm trong lịch PPH) */
+  hubEvents(calendarId?: string, account = this.currentEmail()): FakeEvent[] {
+    return [...this.store(account).events.values()].filter((e) => e.status === 'confirmed' && e.hubSessionId && (!calendarId || e.calendarId === calendarId));
   }
   findEvent(eventId: string, account = this.currentEmail()): FakeEvent | undefined {
     return [...this.store(account).events.values()].find((e) => e.id === eventId && e.status === 'confirmed');
@@ -84,7 +89,7 @@ export class FakeCalendarProvider implements CalendarProvider {
         start: new Date(new Date(input.start).getTime() + shift).toISOString(),
         end: new Date(new Date(input.end).getTime() + shift).toISOString(),
         allDay: input.allDay ?? false, status: 'confirmed', transparency: input.transparency ?? 'opaque',
-        declinedBySelf: input.declined ?? false, hubSessionId: null, recurringInstance: n > 1, seq: 0,
+        declinedBySelf: input.declined ?? false, hubSessionId: null, recurringInstance: n > 1, seq: 0, colorId: input.colorId,
       });
       ids.push(id);
     }
@@ -106,6 +111,12 @@ export class FakeCalendarProvider implements CalendarProvider {
     this.put({ ...e, status: 'cancelled' });
     this.put({ ...e, calendarId });
   }
+  /** Owner xóa cả một lịch phụ (cùng Event của nó) */
+  ownerDeleteCalendar(calendarId: string, account = this.currentEmail()): void {
+    const st = this.store(account);
+    st.calendars = st.calendars.filter((c) => c.id !== calendarId);
+    for (const [k, e] of st.events) if (e.calendarId === calendarId) st.events.delete(k);
+  }
   /** Owner xóa Event trên Google (không ghi vào calls) */
   ownerDeleteEvent(eventId: string): void {
     this.put({ ...this.mustFind(eventId), status: 'cancelled' });
@@ -115,6 +126,7 @@ export class FakeCalendarProvider implements CalendarProvider {
     addExternalEvent: (i: ExternalEventInput) => this.addExternalEvent(i),
     moveEvent: (id: string, s: string, e: string) => this.moveEvent(id, s, e),
     deleteEvent: (id: string) => this.ownerDeleteEvent(id),
+    deleteCalendar: (id: string) => this.ownerDeleteCalendar(id),
     convertToAllDay: (id: string) => this.convertToAllDay(id),
     moveToCalendar: (id: string, cal: string) => this.moveToCalendar(id, cal),
     renameEvent: (id: string, t: string) => this.renameEvent(id, t),
@@ -137,6 +149,13 @@ export class FakeCalendarProvider implements CalendarProvider {
   async listCalendars() {
     await this.enter('listCalendars');
     return this.store(this.currentEmail()).calendars.map((c) => ({ ...c }));
+  }
+  async createCalendar(name: string, timeZone: string): Promise<{ id: string; name: string }> {
+    await this.enter('createCalendar', {});
+    const id = `cal_${++this.idSeq}`;
+    this.store(this.currentEmail()).calendars.push({ id, name, primary: false });
+    this.calendarTimeZones.set(id, timeZone);
+    return { id, name };
   }
   async createEvent(input: EventInput): Promise<ProviderEvent> {
     const lost = await this.enter('createEvent', { calendarId: input.calendarId, hubSessionId: input.hubSessionId }, true);
@@ -239,5 +258,5 @@ export class FakeCalendarProvider implements CalendarProvider {
 
 const strip = (e: FakeEvent): ProviderEvent => ({
   id: e.id, calendarId: e.calendarId, start: e.start, end: e.end, allDay: e.allDay, status: e.status,
-  transparency: e.transparency, declinedBySelf: e.declinedBySelf, title: e.title, hubSessionId: e.hubSessionId,
+  transparency: e.transparency, declinedBySelf: e.declinedBySelf, title: e.title, hubSessionId: e.hubSessionId, colorId: e.colorId ?? null,
 });

@@ -56,10 +56,10 @@ export function makeTask(over: Partial<TaskDto> = {}): TaskDto {
 
 export function makeDashboard(): DashboardDto {
   return {
-    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()] },
+    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()], overdue: [] },
     goals: [{
       id: 'g-1', title: 'Học tiếng Nhật N3', description: null, categoryId: 'c-1', categoryName: 'Education', status: 'ACTIVE',
-      startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null,
+      startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null, isSystem: false, googleColorId: '9', googleColorShared: false, googleColorSharedWith: [], xpLevel: 'NORMAL',
       completedAt: null, completedContributionSnapshot: null, goalRewardGranted: false,
       progress: {
         completedContribution: 1030, targetContribution: 1000, progressPercent: 103, displayPercent: 100, overflowContribution: 30,
@@ -81,6 +81,11 @@ export function makeDashboard(): DashboardDto {
 }
 
 /** 84-day StreakDto ending 2026-11-06 (oldest → newest): last 5 days ACTIVE, day -6 FREEZE, rest EMPTY. */
+/** Goal DTO mẫu (lấy từ dashboard mẫu) để test form/danh sách. */
+export function makeGoal(over: Record<string, unknown> = {}): DashboardDto['goals'][number] {
+  return { ...makeDashboard().goals[0]!, ...over } as DashboardDto['goals'][number];
+}
+
 export function makeStreak(): StreakDto {
   const end = Date.UTC(2026, 10, 6);
   const calendar = Array.from({ length: 84 }, (_, i) => {

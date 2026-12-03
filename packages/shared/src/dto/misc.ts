@@ -23,6 +23,8 @@ export type CheckinDto = { date: string; mood: number | null; note: string | nul
 export type NotificationDto = {
   id: string; type: NotificationType; objectType: string | null; objectId: string | null;
   title: string; body: string | null; read: boolean; createdAt: string;
+  /** true = chỉ ghi nhận (nguồn sự kiện cho Sócc), không bật pop-up. */
+  silent: boolean;
 };
 
 // ---------- Activity (F-18) ----------
@@ -33,7 +35,7 @@ export type ActivityItemDto = {
 
 // ---------- Dashboard (F-17) ----------
 export type DashboardDto = {
-  today: { date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[] };
+  today: { date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[]; overdue: TaskDto[] };
   goals: GoalDto[];
   reward: XpSummaryDto & { recent: XpTransactionDto[] };
   streak: { current: number; longest: number; freezesLeft: number };

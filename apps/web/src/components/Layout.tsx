@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { applyTheme, loadTheme, type Theme } from '../lib/theme';
-import { NotificationBell } from './NotificationBell';
+import { WarningLines } from './WarningLines';
+import { Mascot } from '../mascot/Mascot';
+import { useSettings } from '../api/queries';
 import { ResizeHandle, useResizable } from '../lib/useResizable';
 
 const NAV = [
@@ -18,6 +20,7 @@ export function Layout() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   useEffect(() => applyTheme(theme), [theme]);
 
+  const { settings, loaded: settingsLoaded } = useSettings();
   const [menu, setMenu] = useState(false); // mobile off-canvas menu
   const rz = useResizable({ storageKey: 'pph.sidebarWidth', initial: 208, min: 150, max: 380, dir: 1 });
 
@@ -62,12 +65,13 @@ export function Layout() {
           >
             {theme === 'dark' ? '☀ Sáng' : '☾ Tối'}
           </button>
-          <NotificationBell />
         </header>
         <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-5">
+          <div className="mb-3 empty:hidden"><WarningLines /></div>
           <Outlet />
         </main>
       </div>
+      {settingsLoaded && settings.mascotEnabled && <Mascot />}
     </div>
   );
 }

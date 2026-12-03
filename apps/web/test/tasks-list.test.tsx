@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateTime } from 'luxon';
 import { TasksPage } from '../src/pages/Tasks';
@@ -28,10 +28,14 @@ describe('Tasks list (to-do style)', () => {
     expect(screen.getByRole('tab', { name: /Hôm nay/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText('Việc ngày mai')).not.toBeInTheDocument();
     expect(screen.queryByText('Việc đã xong')).not.toBeInTheDocument();
+    // Task không hạn nằm ở nhóm "Không có hạn" ngay tab Hôm nay
+    const none = screen.getByRole('region', { name: 'Không có hạn' });
+    expect(none).toHaveTextContent('Việc không hạn');
 
     await userEvent.click(screen.getByRole('tab', { name: /Sắp tới/ }));
     expect(await screen.findByText('Việc ngày mai')).toBeInTheDocument();
-    expect(screen.getByText('Việc không hạn')).toBeInTheDocument();
+    expect(screen.queryByText('Việc không hạn')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Không có hạn' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: /Hoàn thành/ }));
     expect(await screen.findByText('Việc đã xong')).toBeInTheDocument();
@@ -45,23 +49,38 @@ describe('Tasks list (to-do style)', () => {
 
   it('clicking a row opens the detail drawer', async () => {
     mockFetch(...base);
-    renderWithProviders(<TasksPage />, '/tasks?tab=upcoming');
+    renderWithProviders(<TasksPage />, '/tasks?tab=today');
     await userEvent.click(await screen.findByText('Việc không hạn'));
     expect(await screen.findByRole('dialog', { name: 'Chi tiết Task' })).toBeInTheDocument();
   });
 
-  it('dragging a task onto "Ngày mai" PATCHes its deadline', async () => {
+  it('dragging a normal task onto "Ngày mai" PATCHes its deadline', async () => {
     const calls = mockFetch(
       ...base,
-      (c) => (c.method === 'PATCH' && c.url === '/api/v1/tasks/c' ? { body: tasks[2] } : undefined),
+      (c) => (c.method === 'PATCH' && c.url === '/api/v1/tasks/a' ? { body: tasks[0] } : undefined),
+    );
+    renderWithProviders(<TasksPage />, '/tasks?view=list');
+    const row = (await screen.findByText('Việc không hạn')).closest('li')!;
+    fireEvent.dragStart(row);
+    fireEvent.drop(await screen.findByText('Ngày mai'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/v1/tasks/a')).toBe(true));
+    const patch = calls.find((c) => c.method === 'PATCH')!;
+    expect(JSON.stringify(patch.body)).toContain(DateTime.now().plus({ days: 1 }).toISODate()!.slice(0, 7));
+  });
+
+  it('dragging an OVERDUE task opens Missed Review with the new date pre-filled instead of PATCHing', async () => {
+    const calls = mockFetch(
+      ...base,
+      (c) => (c.url === '/api/v1/missed-reasons' ? { body: [{ id: 'r1', name: 'Trì hoãn', exempt: false, isSystem: false }] } : undefined),
     );
     renderWithProviders(<TasksPage />, '/tasks?view=list');
     const row = (await screen.findByText('Việc quá hạn')).closest('li')!;
     fireEvent.dragStart(row);
     fireEvent.drop(await screen.findByText('Ngày mai'));
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/v1/tasks/c')).toBe(true));
-    const patch = calls.find((c) => c.method === 'PATCH')!;
-    expect(JSON.stringify(patch.body)).toContain(DateTime.now().plus({ days: 1 }).toISODate()!.slice(0, 7));
+    const dlg = await screen.findByRole('dialog', { name: /Review Task quá hạn/ });
+    expect(dlg).toHaveTextContent(/trừ ngay toàn bộ XP/);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect(within(dlg).getByRole('button', { name: 'Deadline mới' })).toHaveTextContent(DateTime.now().plus({ days: 1 }).toFormat('dd/MM/yyyy'));
   });
 
   it('board: columns by status; dragging a TODO card to "Đang làm" calls start; backwards is refused', async () => {
@@ -96,6 +115,7 @@ describe('Tasks list (to-do style)', () => {
       makeTask({ id: 'x', title: 'Việc hôm nay', deadline: todayNoon }),
       makeTask({ id: 'y', title: 'Việc ngày mai', deadline: tomorrow }),
       makeTask({ id: 'z', title: 'Việc không hạn', deadline: null }),
+      makeTask({ id: 'o', title: 'Việc quá hạn', deadline: '2020-01-01T00:00:00.000Z', missed: true }),
     ];
     mockFetch(
       settingsHandler,
@@ -106,11 +126,16 @@ describe('Tasks list (to-do style)', () => {
     const todo = await screen.findByRole('region', { name: 'Cần làm' });
     expect(await screen.findByText('Việc hôm nay')).toBeInTheDocument();
     expect(todo).not.toHaveTextContent('Việc ngày mai');
-    expect(todo).toHaveTextContent('Còn 2 việc');
+    // Hôm nay: Task không hạn và Task quá hạn luôn thấy, không hạn có dấu "Không có hạn"
+    expect(todo).toHaveTextContent('Việc không hạn');
+    expect(todo).toHaveTextContent('Việc quá hạn');
+    expect(todo).toHaveTextContent('Không có hạn');
+    expect(todo).toHaveTextContent('Còn 1 việc');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ngày sau' }));
     expect(await screen.findByText('Việc ngày mai')).toBeInTheDocument();
     expect(screen.queryByText('Việc hôm nay')).not.toBeInTheDocument();
+    expect(screen.queryByText('Việc không hạn')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Tất cả ngày' }));
     expect(await screen.findByText('Việc không hạn')).toBeInTheDocument();
@@ -134,7 +159,7 @@ describe('Tasks list (to-do style)', () => {
 
   it('list: rescheduling warns when a session ends up after the new deadline', async () => {
     const far = DateTime.now().plus({ days: 5 }).toUTC().toISO()!;
-    const withSession = makeTask({ id: 'q', title: 'Việc có phiên', missed: true });
+    const withSession = makeTask({ id: 'q', title: 'Việc có phiên', missed: false, deadline: null });
     const moved = { ...withSession, deadline: DateTime.now().plus({ days: 1 }).set({ hour: 23, minute: 59 }).toUTC().toISO()!, missed: false };
     mockFetch(
       settingsHandler,

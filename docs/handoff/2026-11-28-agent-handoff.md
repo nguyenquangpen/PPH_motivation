@@ -8,7 +8,7 @@ Read this before touching the owner's live PPH data, the Google Calendar sync, o
 |---|---|
 | Installed desktop app (the real one the owner uses) | `%LOCALAPPDATA%\Programs\Personal Productivity Hub\Personal Productivity Hub.exe` |
 | Live data (SQLite, WAL) | `%APPDATA%\Personal Productivity Hub\data\hub.db` (+ `secret.key`, `backups\`) |
-| Local API of the running app | `http://127.0.0.1:4317/api/v1` (localhost only, no auth, optional `Idempotency-Key` header) |
+| Local API of the running app | `http://127.0.0.1:4317/api/v1` (loopback only, no auth). Host header must be `127.0.0.1`, `localhost` or `::1` (any port) else 403. **Every POST/PUT/PATCH/DELETE needs the header `X-PPH-Client: <any non-empty value>`** else 403 (the only exempt write is the integration ingest `POST /integrations/events`, which uses an API key). Optional `Idempotency-Key`; see section 2 |
 | Release clone used for builds | any fresh clone of `main`; installer lands in `apps/desktop/release/PPH-Setup-<ver>.exe` |
 
 The installed app reads data by product name, so installing a new build over the old one keeps all data (goals, tasks, Google connection).
@@ -29,8 +29,8 @@ Since 2026-11-26 the owner's personal-development plan is loaded into the live a
 2. Read current state: `GET /goals`, `GET /goals/:id` (milestones), `GET /tasks`, `GET /tasks/:id/sessions`.
 3. **Back up first** with the SQLite online backup API (safe while the app runs):
    `sqlite3.connect(src).backup(sqlite3.connect(dst))` → `data\backups\manual-<reason>-<date>.db`, then `pragma integrity_check`.
-4. Create tasks (`POST /tasks`) + one session each (`POST /tasks/:id/sessions`, ISO with `+07:00`). Move existing ones with `PATCH /tasks/:id` and `PATCH /sessions/:id` — don't delete (keeps history).
-5. Use deterministic `Idempotency-Key`s so a re-run is safe.
+4. Send `X-PPH-Client: weekly-plan` (any non-empty value) on every write request — without it the API answers 403. Create tasks (`POST /tasks`) + one session each (`POST /tasks/:id/sessions`, ISO with `+07:00`). Move existing ones with `PATCH /tasks/:id` and `PATCH /sessions/:id` — don't delete (keeps history).
+5. Use deterministic `Idempotency-Key`s so a re-run is safe. Since the overhaul (ticket 04) **every create endpoint** honours the key: Task, work session (also `/sessions/link` and `/suggestions/apply`), Goal, Milestone, category, reward item, reason tag, integration app and mapping rule. The same key + same method/URL/body returns the original object (HTTP 201, no new row, no new Google Event). Reusing a key for a different method, URL or body returns **422 `IDEMPOTENCY_KEY_REUSED`** — change the key when the request changes. Creating an integration API key never caches its response (it contains the plaintext key). Keys are kept 30 days, then purged.
 
 Conventions agreed with the owner:
 - Fixed-time things = one task per day with a session; flexible habits = one weekly task.

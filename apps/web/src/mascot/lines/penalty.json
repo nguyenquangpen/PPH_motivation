@@ -1,0 +1,17 @@
+[
+  "Ối! Mất {xp} XP vì \"{task}\" rồi. {name} xót ghê!",
+  "\"{task}\" trễ hạn nên bị trừ {xp} XP. {name} thương mà vẫn phải nói thật nha.",
+  "Bị phạt {xp} XP. Lần sau làm \"{task}\" sớm hơn một chút nhé!",
+  "Trừ {xp} XP vì \"{task}\" rồi đó. Đau ví XP không?",
+  "Huấn luyện viên {name} ghi sổ: -{xp} XP cho \"{task}\". Gỡ lại thôi nào!",
+  "Á! \"{task}\" làm bạn mất {xp} XP. Hít thở, rồi làm việc tiếp.",
+  "-{xp} XP. \"{task}\" hơi bị dỗi bạn rồi đó!",
+  "Phạt {xp} XP cho \"{task}\". {name} trêu nhẹ thôi, đứng dậy làm tiếp nào!",
+  "Mất {xp} XP rồi, tiếc ghê. Nhớ chọn việc vừa sức hơn cho \"{task}\" nha.",
+  "{name} thở dài: \"{task}\" bay mất {xp} XP. Làm một việc nhỏ để lấy lại phong độ!",
+  "Ting ting, phạt {xp} XP! \"{task}\" nhớ bạn lắm đó.",
+  "Trừ {xp} XP vì \"{task}\". Không sao, ai cũng có ngày vấp.",
+  "Bài học đắt giá: \"{task}\" tốn của bạn {xp} XP. Mai làm tốt hơn nha!",
+  "Hự! -{xp} XP. {name} ôm cái đuôi buồn thiu luôn.",
+  "Phạt {xp} XP cho \"{task}\". Gỡ gạc bằng việc xong ngay hôm nay nhé!"
+]

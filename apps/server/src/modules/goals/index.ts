@@ -15,6 +15,11 @@ export const goalsModule: HubModule = {
   },
   wire(ctx) {
     ctx.events.on('goal.contribution_changed', (p) => ctx.services.goals.onContributionChanged(p));
+    ctx.events.on('task.status_changed', (p) => {
+      if (p.to !== 'IN_PROGRESS' && p.to !== 'COMPLETED') return;
+      const goalId = (ctx.db.prepare('SELECT goal_id FROM tasks WHERE id = ?').get(p.taskId) as { goal_id: string | null } | undefined)?.goal_id;
+      ctx.services.goals.autoActivate(goalId ?? null);
+    });
     ctx.scheduler.register({ name: 'goal-warnings', run: () => void ctx.services.goals.evaluateWarnings() });
   },
   routes(app, ctx) {
@@ -26,7 +31,7 @@ export const goalsModule: HubModule = {
     app.post('/api/v1/categories', async (req, reply) => {
       const body = CreateCategorySchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().createCategory(body))();
+      return idempotent(ctx, req, () => svc().createCategory(body));
     });
     app.patch('/api/v1/categories/:id', async (req) => {
       const { id } = P.parse(req.params);
@@ -49,7 +54,7 @@ export const goalsModule: HubModule = {
     app.post('/api/v1/goals', async (req, reply) => {
       const body = CreateGoalSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().create(body))();
+      return idempotent(ctx, req, () => svc().create(body));
     });
     app.get('/api/v1/goals/:id', async (req) => {
       const { id } = P.parse(req.params);

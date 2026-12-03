@@ -14,7 +14,7 @@ describe('Settings page (simplified)', () => {
     renderWithProviders(<SettingsPage />);
     const sw = await screen.findByRole('switch', { name: 'Trừ XP khi bỏ lỡ việc' });
     expect(sw).toBeChecked();
-    expect(screen.getByText(/trừ một nửa XP của việc đó/)).toBeInTheDocument();
+    expect(screen.getByText(/trừ toàn bộ XP của việc đó/)).toBeInTheDocument();
 
     const general = screen.getByRole('heading', { name: 'Chung' }).closest('section')!;
     expect(within(general).queryAllByRole('spinbutton')).toHaveLength(0);

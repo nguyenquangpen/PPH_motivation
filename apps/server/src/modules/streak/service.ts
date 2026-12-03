@@ -108,6 +108,18 @@ export class StreakService {
     return { current: this.current(active, freezes, today), longest, freezesLeft: this.freezesLeft(monthOf(today)), calendar, goalStreaks };
   }
 
+  /**
+   * Hoàn thành lùi làm một ngày đã trôi qua trở thành active: Freeze đã tiêu cho ngày đó không còn cần → xóa (hoàn lượt) kèm activity.
+   */
+  refundFreezeForActiveDay(date: string): void {
+    const row = this.ctx.db.prepare('SELECT 1 FROM streak_freezes WHERE date = ?').get(date);
+    if (!row) return;
+    this.ctx.db.prepare('DELETE FROM streak_freezes WHERE date = ?').run(date);
+    this.ctx.services.activity.log({
+      type: 'STREAK_FREEZE_REFUNDED', message: `Hoàn Streak Freeze của ngày ${date} (ngày này nay đã có hoạt động)`, after: { date },
+    });
+  }
+
   // ---------------- job ----------------
 
   /**

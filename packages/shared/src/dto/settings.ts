@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+/** 5 con vật của bộ CraftPix; id trùng tên thư mục sprite. */
+export const MASCOT_ANIMALS = ['fox', 'hare', 'deer', 'boar', 'black_grouse'] as const;
+export type MascotAnimal = (typeof MASCOT_ANIMALS)[number];
+export const MASCOT_NAME_MAX = 20;
+
 export const SettingsObject = z.object({
   multiplier: z.number().positive().max(100),
   refDuration: z.number().int().min(1).max(1440),
@@ -26,6 +31,11 @@ export const SettingsObject = z.object({
   insufficientMinMinutes: z.number().int().min(0).max(1440),
   insufficientMinPercent: z.number().int().min(0).max(100),
   overloadPercent: z.number().int().min(1).max(500),
+  // ---- Phase 6: nhân vật Sócc (ticket 20) ----
+  mascotEnabled: z.boolean(),
+  // ---- Ticket 26: chọn nhân vật + đặt tên ----
+  mascotAnimal: z.enum(MASCOT_ANIMALS),
+  mascotName: z.string().trim().min(1).max(MASCOT_NAME_MAX),
 });
 
 /** Giờ làm việc theo thứ: mon..sun → danh sách khung HH:mm–HH:mm (end tối đa 24:00). Kiểm tra chồng khung ở service. */
@@ -53,7 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   multiplier: 1.0, refDuration: 60, minFactor: 0.5, maxFactor: 2.0,
   smallThreshold: 20, poolTarget: 100, poolRewardXp: 120,
   defaultMilestoneXp: 300, defaultGoalXp: 1000, xpPerLevel: 1000,
-  penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 24,
+  penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 12,
   freezesPerMonth: 2, behindMargin: 15, nearDueDays: 14,
   presetMajor: 100, presetMedium: 50, presetMinor: 10,
   timezone: 'Asia/Ho_Chi_Minh',
@@ -61,6 +71,9 @@ export const DEFAULT_SETTINGS: Settings = {
   insufficientMinMinutes: 15,
   insufficientMinPercent: 10,
   overloadPercent: 100,
+  mascotEnabled: true,
+  mascotAnimal: 'fox',
+  mascotName: 'Sócc',
 };
 
 export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
@@ -73,5 +86,6 @@ export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
   goalWarning: ['behindMargin', 'nearDueDays'],
   preset: ['presetMajor', 'presetMedium', 'presetMinor'],
   general: ['timezone'],
+  mascot: ['mascotEnabled', 'mascotAnimal', 'mascotName'],
   scheduling: ['workingHours', 'insufficientMinMinutes', 'insufficientMinPercent', 'overloadPercent'],
 };

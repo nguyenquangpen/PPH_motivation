@@ -130,7 +130,7 @@ describe('NFR Release 2', () => {
     t.fake.setLatency(30_000);
     t.s.calendar.startBackground(); // như Hub thật: "đánh thức" worker ngay sau mỗi thay đổi
     try {
-      const created = await elapsed(() => t.api.post('/api/v1/tasks', { title: 'Task có phiên', priority: 'HIGH', contribution: 100, estimatedDuration: 60 }));
+      const created = await elapsed(() => t.api.post('/api/v1/tasks', { title: 'Task có phiên', priority: 'HIGH', contribution: 100, estimatedDuration: 60, deadline: '2026-11-20' }));
       expect(created.r.status).toBe(201);
       const withSession = await elapsed(() =>
         t.api.post(`/api/v1/tasks/${created.r.body.id}/sessions`, { start: local('2026-11-11T19:00'), end: local('2026-11-11T20:00') }));
@@ -208,7 +208,7 @@ describe('NFR Release 2', () => {
     restart();
     await drain(2);
     const r1 = sessionRow(t, ids[1]!);
-    const moved = await hubApp.inject({ method: 'PATCH', url: `/api/v1/sessions/${ids[1]}`, payload: {
+    const moved = await hubApp.inject({ method: 'PATCH', url: `/api/v1/sessions/${ids[1]}`, headers: { 'x-pph-client': 'pph-test' }, payload: {
       start: new Date(new Date(r1.start).getTime() + 1800_000).toISOString(), end: new Date(new Date(r1.end).getTime() + 1800_000).toISOString(),
     } });
     expect(moved.statusCode).toBe(200);

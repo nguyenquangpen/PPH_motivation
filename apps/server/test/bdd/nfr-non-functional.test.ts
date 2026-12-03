@@ -101,7 +101,7 @@ describe('NFR Reliability & Data', () => {
     const clock = new FixedClock(DEFAULT_NOW);
     const db1 = openDb(file);
     const { ctx: c1 } = buildApp(db1, clock);
-    const task = db1.transaction(() => c1.services.tasks.create({ title: 'T', priority: 'HIGH', contribution: 100, estimatedDuration: 60 }))();
+    const task = db1.transaction(() => c1.services.tasks.create({ title: 'T', priority: 'HIGH', contribution: 100, estimatedDuration: 60, deadline: '2026-11-20' }))();
     db1.transaction(() => c1.services.tasks.complete(task.id))();
     db1.transaction(() => c1.services.ledger.addXp({ type: 'REDEEM', amount: 10, sourceType: 'REDEMPTION', sourceId: null }))();
     // "Tắt đột ngột": không đóng kết nối, mở kết nối mới tới cùng file
@@ -162,7 +162,7 @@ describe('NFR Reliability & Data', () => {
     const t = createTestApp('2026-11-05T17:30:00.000Z'); // 00:30 ngày 06/11 tại +07:00
     const task = t.f.task({ contribution: 100 });
     t.f.complete(task.id);
-    expect(t.s.ledger.xpToday()).toBe(100);
+    expect(t.s.ledger.xpToday()).toBe(5);
     const cal = t.s.streak.get().calendar;
     expect(cal.find((d) => d.date === '2026-11-06')?.state).toBe('ACTIVE');
     expect(cal.find((d) => d.date === '2026-11-05')?.state ?? 'EMPTY').toBe('EMPTY');

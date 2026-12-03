@@ -241,10 +241,10 @@ export class IntegrationService {
     if (c > 0) {
       contributionEntryId = ledger.addContribution(goal.id, null, c);
       this.faultHook?.('after_contribution', eventId);
-      if (xpSvc.isSmall(c, s)) {
+      if (xpSvc.legacyIsSmall(c, s)) {
         poolEntryId = ledger.poolAdd(null, c);
       } else {
-        const amount = xpSvc.nominalXp(c, duration, null, s);
+        const amount = xpSvc.legacyNominalXp(c, duration, s);
         xpTxId = ledger.addXp({ type: 'TASK_REWARD', amount, sourceType: 'INTEGRATION_EVENT', sourceId: eventId, reason: `${label} — ${app.name}` })?.id ?? null;
       }
       this.faultHook?.('after_xp', eventId);

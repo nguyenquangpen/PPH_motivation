@@ -8,10 +8,10 @@ describe('F-05 Task Management', () => {
   scenario('[F-05] Tạo Task hợp lệ', async () => {
     const t = createTestApp();
     const g = t.f.goal();
-    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120 });
+    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120, deadline: '2026-11-20' });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('TODO');
-    expect(res.body.expectedXp.nominalXp).toBe(200);
+    expect(res.body.expectedXp.nominalXp).toBe(20); // Cao × Goal Bình thường
     const list = await t.api.get('/api/v1/tasks');
     expect(list.body.map((x: any) => x.id)).toContain(res.body.id);
   });
@@ -26,8 +26,9 @@ describe('F-05 Task Management', () => {
 
   scenario('[F-05] Biên Contribution', async () => {
     const t = createTestApp();
-    const st = async (c: number) => (await t.api.post('/api/v1/tasks', { ...base, contribution: c })).status;
-    expect([await st(-1), await st(0), await st(10000), await st(10001)]).toEqual([400, 201, 201, 400]);
+    // Overhaul 09: Contribution tự tính theo ưu tiên; giá trị client gửi (kể cả ngoài biên) bị bỏ qua.
+    const c = async (v: number) => (await t.api.post('/api/v1/tasks', { ...base, contribution: v })).body.contribution;
+    expect([await c(-1), await c(0), await c(10000), await c(10001)]).toEqual([50, 50, 50, 50]);
   });
 
   scenario('[F-05] Biên Estimated Duration', async () => {
@@ -39,15 +40,17 @@ describe('F-05 Task Management', () => {
   scenario('[F-05] Preset Contribution', async () => {
     const t = createTestApp();
     expect((await t.api.get('/api/v1/settings')).body.presetMajor).toBe(100);
-    const res = await t.api.post('/api/v1/tasks', { ...base, contribution: 80 });
-    expect(res.body.contribution).toBe(80);
+    const res = await t.api.post('/api/v1/tasks', { ...base, contribution: 80 }); // priority MEDIUM
+    expect(res.body.contribution).toBe(50); // Overhaul 09: tự gán theo ưu tiên
   });
 
   scenario('[F-05] Task không gắn Goal', async () => {
     const t = createTestApp();
     const res = await t.api.post('/api/v1/tasks', base);
     expect(res.status).toBe(201);
-    expect(res.body.goalId).toBeNull();
+    // Overhaul 10: Task không chọn Goal tự vào Goal hệ thống "Việc chung".
+    const general = (await t.api.get('/api/v1/goals')).body.find((g: any) => g.isSystem);
+    expect(res.body.goalId).toBe(general.id);
   });
 
   scenario('[F-05] Goal không hợp lệ', async () => {
@@ -70,10 +73,11 @@ describe('F-05 Task Management', () => {
 
   scenario('[F-05] Priority không ảnh hưởng XP', async () => {
     const t = createTestApp();
-    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'CRITICAL', contribution: 50, estimatedDuration: 60 });
-    const b = await t.api.post('/api/v1/tasks', { ...base, priority: 'LOW', contribution: 50, estimatedDuration: 60 });
-    expect(a.body.expectedXp.nominalXp).toBe(50);
-    expect(b.body.expectedXp.nominalXp).toBe(50);
+    // Luật v0.2: XP = XP gốc theo ưu tiên × mức Goal; Task không chọn Goal thuộc "Việc chung" (Thấp ×0.5).
+    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'HIGH', estimatedDuration: 60, deadline: '2026-11-20' });
+    const b = await t.api.post('/api/v1/tasks', { ...base, priority: 'LOW', estimatedDuration: 60 });
+    expect(a.body.expectedXp.nominalXp).toBe(10);
+    expect(b.body.expectedXp.nominalXp).toBe(3);
   });
 
   scenario('[F-05] Deadline chỉ chọn ngày', async () => {
@@ -106,7 +110,7 @@ describe('F-05 Task Management', () => {
     const res = await t.api.del(`/api/v1/tasks/${task.id}?confirm=true`);
     expect(res.status).toBe(200);
     expect(t.f.count("contribution_ledger WHERE type='REVERSAL' AND amount=-100")).toBe(1);
-    expect(t.f.xpTx('REWARD_REVERSAL').map((x) => x.lifetime_delta)).toEqual([-200]);
+    expect(t.f.xpTx('REWARD_REVERSAL').map((x) => x.lifetime_delta)).toEqual([-10]);
     expect(t.f.count('tasks WHERE id = ? AND deleted_at IS NOT NULL', task.id)).toBe(1);
     expect(t.s.ledger.isReversed(penalty.id)).toBe(false);
   });

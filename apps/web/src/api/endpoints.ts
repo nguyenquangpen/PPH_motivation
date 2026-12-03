@@ -71,9 +71,9 @@ export const api = {
   deleteTask: (id: string, confirm?: boolean) =>
     request<unknown>(`/tasks/${enc(id)}`, { method: 'DELETE', query: { confirm: confirm ? 'true' : undefined }, idempotent: true }),
   startTask: (id: string) => request<TaskDto>(`/tasks/${enc(id)}/start`, { method: 'POST', body: {} }),
-  completeTask: (id: string, actualDuration?: number) =>
+  completeTask: (id: string, actualDuration?: number, completedAt?: string) =>
     request<TaskDto>(`/tasks/${enc(id)}/complete`, {
-      method: 'POST', body: actualDuration ? { actualDuration } : {}, idempotent: true,
+      method: 'POST', body: { ...(actualDuration ? { actualDuration } : {}), ...(completedAt ? { completedAt } : {}) }, idempotent: true,
     }),
   undoTask: (id: string) => request<TaskDto>(`/tasks/${enc(id)}/undo`, { method: 'POST', body: {}, idempotent: true }),
   cancelTask: (id: string, reasonTagId?: string) =>

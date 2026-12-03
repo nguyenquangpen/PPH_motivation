@@ -7,7 +7,7 @@
 
 ## Cài đặt
 
-Yêu cầu Node.js ≥ 22.
+Yêu cầu Node.js ≥ 22 (khai báo ở `engines` trong `package.json`; file `.nvmrc` ghi major 22 cho nvm/fnm và CI).
 
 ```bash
 npm install
@@ -50,10 +50,15 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 - Electron đang ghim ở **42.x** vì `better-sqlite3` chưa có bản build sẵn cho Electron mới hơn (biên dịch từ source thất bại do thay đổi API V8). Nâng cấp khi better-sqlite3 hỗ trợ: đổi version trong `apps/desktop/package.json`.
 - Chạy Electron từ terminal tích hợp/extension của VS Code: dùng `npm run desktop:start` (script tự bỏ biến `ELECTRON_RUN_AS_NODE` mà VS Code đặt).
 
+## CI và phát hành
+
+- **CI** (`.github/workflows/ci.yml`, runner Windows) chạy khi mở PR hoặc push `main`: job `test` (typecheck + `test:unit`, đính kèm báo cáo BDD) rồi job `e2e` (Edge của runner, đính kèm ảnh chụp). Không tải binary Electron, không cần secret. Bắt buộc job `test` trước khi merge: cấu hình trong GitHub → Settings → Branches.
+- **Release** (`.github/workflows/release.yml`): bump `version` trong `apps/desktop/package.json`, commit, rồi `git tag v<version> && git push origin v<version>`. Workflow fail nếu tag khác version gói desktop, build `PPH-Setup-<version>.exe` và tạo **bản nháp** GitHub Release kèm bộ cài. Không ký code, không tự cập nhật; workflow không cài hay chạy app. Cài đè lên máy dùng thật vẫn làm thủ công theo `docs/handoff/2026-11-28-agent-handoff.md` §4.
+
 ## Dữ liệu & backup
 
 - Database SQLite: `data/hub.db`.
-- Backup tự động mỗi ngày vào `data/backups/hub-YYYY-MM-DD.db` (giữ 14 bản). Backup ngay: `POST /api/v1/system/backup`.
+- Backup tự động mỗi ngày vào `data/backups/hub-YYYY-MM-DD.db` (giữ 14 bản). Backup ngay: `POST /api/v1/system/backup` (request ghi dưới `/api` cần header `X-PPH-Client: <tên>`; Host chỉ nhận `127.0.0.1`/`localhost`/`::1`).
 - Khôi phục: dừng server, copy file backup thành `data/hub.db`, khởi động lại.
 - Khi khởi động, server chạy bù các việc định kỳ bị lỡ khi máy tắt (đánh giá phạt, Streak Freeze, cảnh báo).
 
@@ -61,6 +66,8 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 
 ```bash
 npm test             # toàn bộ test: server + web + E2E trên Microsoft Edge (cần Edge cài sẵn)
+npm run test:unit    # chỉ server + web (không cần Edge)
+npm run test:e2e     # chỉ E2E (cần Edge)
 npx vitest run --project e2e   # chỉ E2E; ảnh chụp từng màn hình ở e2e/.shots/
 npm run test:bdd     # chạy test và cập nhật passes/overallPass trong các file BDD JSON
 npm run typecheck

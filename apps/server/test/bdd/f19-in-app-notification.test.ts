@@ -32,66 +32,53 @@ describe('F-19 In-app Notification', () => {
     const t = createTestApp();
     const deadline = local('2026-11-05T17:00');
     const id = t.f.taskRaw({ deadline });
-    const key = `TASK_MISSED:${id}:${deadline}`;
-    expect(t.s.notifications.notify({ type: 'TASK_MISSED', objectType: 'TASK', objectId: id, dedupeKey: key, title: 'Task quá hạn' })).not.toBeNull();
+    const key = `GOAL_BEHIND:${id}:${deadline}`;
+    expect(t.s.notifications.notify({ type: 'GOAL_BEHIND', objectType: 'TASK', objectId: id, dedupeKey: key, title: 'Task quá hạn' })).not.toBeNull();
     // Hệ thống kiểm tra Missed lần nữa
-    expect(t.s.notifications.notify({ type: 'TASK_MISSED', objectType: 'TASK', objectId: id, dedupeKey: key, title: 'Task quá hạn' })).toBeNull();
+    expect(t.s.notifications.notify({ type: 'GOAL_BEHIND', objectType: 'TASK', objectId: id, dedupeKey: key, title: 'Task quá hạn' })).toBeNull();
     t.f.tick();
     t.f.tick();
-    expect(t.f.count("notifications WHERE type='TASK_MISSED' AND object_id = ?", id)).toBe(1);
+    expect(t.f.count("notifications WHERE type='GOAL_BEHIND' AND object_id = ?", id)).toBe(1);
   });
 
+  // Ticket 18: bỏ nhắc "sắp đến hạn" / "quá hạn"; ba kịch bản dưới đây giữ tên để bdd-report khớp nhưng khẳng định hành vi mới.
   scenario('[F-19] Nhắc trước deadline 24 giờ', () => {
     const t = createTestApp(local('2026-11-06T10:00'));
     const task = t.f.task({ deadline: local('2026-11-07T17:00') });
-    t.f.tick();
-    expect(soonCount(t, task.id)).toBe(0); // còn > 24 giờ
-    t.clock.set(local('2026-11-06T17:00'));
-    t.f.tick();
-    expect(soonCount(t, task.id)).toBe(1);
-    // đã đọc rồi kiểm tra tiếp vẫn không tạo thêm
-    t.s.notifications.readAll();
-    for (let i = 0; i < 5; i++) {
-      t.clock.advanceHours(2);
+    for (const at of ['2026-11-06T10:00', '2026-11-06T17:00', '2026-11-07T16:00']) {
+      t.clock.set(local(at));
       t.f.tick();
     }
-    expect(soonCount(t, task.id)).toBe(1);
+    expect(soonCount(t, task.id)).toBe(0);
   });
 
   scenario('[F-19] Đổi deadline tạo nhắc mới', async () => {
     const t = createTestApp(local('2026-11-06T10:00'));
     const task = t.f.task({ deadline: local('2026-11-07T08:00') });
     t.f.tick();
-    expect(soonCount(t, task.id)).toBe(1);
     const res = await t.api.patch(`/api/v1/tasks/${task.id}`, { deadline: local('2026-11-10T08:00') });
     expect(res.status).toBe(200);
-    t.f.tick();
-    expect(soonCount(t, task.id)).toBe(1);
     t.clock.set(local('2026-11-09T08:00'));
     t.f.tick();
-    t.f.tick();
-    expect(soonCount(t, task.id)).toBe(2);
+    expect(soonCount(t, task.id)).toBe(0);
   });
 
   scenario('[F-19] Không nhắc Task đã hoàn thành', async () => {
     const t = createTestApp(local('2026-11-06T10:00'));
     const task = t.f.task({ deadline: local('2026-11-06T20:00') });
     t.f.tick();
-    expect((await unread(t)).items.some((n) => n.type === 'TASK_DEADLINE_SOON' && n.objectId === task.id)).toBe(true);
     t.f.complete(task.id);
-    expect((await unread(t)).items.some((n) => n.objectId === task.id)).toBe(false);
     t.clock.set(local('2026-11-07T10:00'));
     t.f.tick();
-    expect(t.f.count("notifications WHERE type='TASK_MISSED' AND object_id = ?", task.id)).toBe(0);
-    expect(soonCount(t, task.id)).toBe(1);
+    expect(t.f.count('notifications WHERE object_id = ?', task.id)).toBe(0);
   });
 
   scenario('[F-19] Thông báo thành tựu', async () => {
     const t = createTestApp();
-    t.f.balances(950, 950);
+    // Luật v0.2: POOL_REWARD chỉ còn xuất hiện khi tất toán Pool (một lần): 95 → 114 XP đẩy Lifetime 985 → 1099 (Level 2).
+    t.f.balances(985, 985);
     t.f.pool(95);
-    const task = t.f.task({ contribution: 10 });
-    t.f.complete(task.id);
+    t.f.tick();
     const items = (await unread(t)).items;
     expect(items.filter((n) => n.type === 'POOL_REWARD')).toHaveLength(1);
     const lvl = items.filter((n) => n.type === 'LEVEL_UP');

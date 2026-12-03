@@ -54,7 +54,7 @@ describe('F-20 Goal & Task Detail', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       title: 'Viết báo cáo', priority: 'MEDIUM', contribution: 100, goalId: g, estimatedDuration: 120,
-      actualDuration: 45, status: 'COMPLETED', xpReceived: 75,
+      actualDuration: 45, status: 'COMPLETED', xpReceived: 10,
     });
     expect(res.body.history.map((h: { fromStatus: string | null; toStatus: string }) => [h.fromStatus, h.toStatus])).toEqual([
       [null, 'TODO'], ['TODO', 'IN_PROGRESS'], ['IN_PROGRESS', 'COMPLETED'],
@@ -67,8 +67,8 @@ describe('F-20 Goal & Task Detail', () => {
     const id = t.f.taskRaw({ contribution: 10, estimated: 30, deadline: '2026-11-05T10:00:00.000Z', reasonTagId: tag });
     const res = await t.api.get(`/api/v1/tasks/${id}`);
     expect(res.status).toBe(200);
-    // '0 XP + 10 vào Pool'
-    expect(res.body.expectedXp).toMatchObject({ isSmall: true, immediateXp: 0, poolContribution: 10 });
+    // Không còn Task nhỏ/Pool: Trung bình × "Việc chung" (Thấp) = 5 XP
+    expect(res.body.expectedXp).toMatchObject({ isSmall: false, immediateXp: 5, poolContribution: 0 });
     expect(res.body.missed).toBe(true);
     // Lý do 'Trì hoãn' (TaskDto trả id tag; UI tra tên qua /missed-reasons)
     expect(res.body.missedReasonTagId).toBe(tag);

@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import type { Priority, TaskDto, TaskStatus } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
-import { CancelDialog, useTaskActions } from './taskActions';
+import { CancelDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { QueryView, useToast } from './ui';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { fmtDue, fmtSession } from '../lib/format';
@@ -32,19 +32,18 @@ const COLUMNS: { status: TaskStatus; label: string; bar: string; limit?: number 
   { status: 'CANCELLED', label: 'Đã hủy', bar: 'border-t-slate-400', limit: 15 },
 ];
 const PRIORITY_CHIP: Record<Priority, string> = {
-  CRITICAL: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
   HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
   MEDIUM: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
   LOW: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
-const PRIORITY_TEXT: Record<Priority, string> = { CRITICAL: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+const PRIORITY_TEXT: Record<Priority, string> = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
 
 /** Kanban board: columns = status, drag a card to another column to change its status. */
 export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate: () => void }) {
   const tz = useTimezone();
   const toast = useToast();
   const goals = useGoals();
-  const { start, complete, undo } = useTaskActions();
+  const { start, complete } = useTaskActions();
   const goalName = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g.title])), [goals.data]);
   const [goalId, setGoalId] = useState('');
   const [search, setSearch] = useState('');
@@ -54,6 +53,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const [overCard, setOverCard] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(loadOrder);
   const [cancelTask, setCancelTask] = useState<TaskDto | null>(null);
+  const [undoTask, setUndoTask] = useState<TaskDto | null>(null);
   const q = useQuery({ queryKey: [...qk.tasks, { goalId }], queryFn: () => api.listTasks({ goalId: goalId || undefined }) });
   const now = DateTime.now().setZone(tz);
   const today = now.toISODate() ?? '';
@@ -66,7 +66,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const changeStatus = (t: TaskDto, to: TaskStatus) => {
     if (t.status === to) return;
     if (to === 'IN_PROGRESS' && t.status === 'TODO') start.mutate(t.id);
-    else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') undo.mutate(t.id);
+    else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') setUndoTask(t);
     else if (to === 'COMPLETED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) complete.mutate({ id: t.id });
     else if (to === 'CANCELLED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) setCancelTask(t);
     else if (to === 'TODO') toast('Không thể đưa về “Cần làm” — luồng là Cần làm → Đang làm → Hoàn thành', 'error');
@@ -82,7 +82,11 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
         // Day filter: "Cần làm" by deadline day, "Hoàn thành" by completion day. Đang làm / Đã hủy always show.
         const inDay = (t: TaskDto) => {
           if (!day) return true;
-          if (t.status === 'TODO') return dayOf(t.deadline) === day;
+          if (t.status === 'TODO') {
+            // Xem hôm nay: luôn thấy Task quá hạn và Task không hạn (không giấu việc đang mở).
+            if (day === today && (!t.deadline || t.missed || DateTime.fromISO(t.deadline) < now)) return true;
+            return dayOf(t.deadline) === day;
+          }
           if (t.status === 'COMPLETED') return dayOf(t.completedAt) === day;
           return true;
         };
@@ -166,6 +170,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                             {t.goalId && goalName.get(t.goalId) && (
                               <span className="max-w-[10rem] truncate rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-700" title={goalName.get(t.goalId)}>◎ {goalName.get(t.goalId)}</span>
                             )}
+                            {!t.deadline && t.status === 'TODO' && <span className="ml-auto muted">Không có hạn</span>}
                             {t.deadline && !done && (
                               <span className={`ml-auto tabular-nums ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'muted'}`}>⏱ {fmtDue(t.deadline, tz)}</span>
                             )}
@@ -178,7 +183,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                     {c.rows.length === 0 && <li className="py-6 text-center text-xs muted">{dragId ? 'Thả vào đây' : 'Trống'}</li>}
                     {c.status === 'TODO' && hiddenTodo > 0 && (
                       <li className="py-1 text-center text-xs muted">
-                        Còn {hiddenTodo} việc ở ngày khác / quá hạn / không có hạn —{' '}
+                        Còn {hiddenTodo} việc ở ngày khác —{' '}
                         <button className="link" onClick={() => setDay('')}>xem tất cả</button>
                       </li>
                     )}
@@ -188,6 +193,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
               ))}
             </div>
             {cancelTask && <CancelDialog task={cancelTask} onClose={() => setCancelTask(null)} />}
+            {undoTask && <UndoConfirmDialog task={undoTask} onClose={() => setUndoTask(null)} />}
           </div>
         );
       }}

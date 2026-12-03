@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GoalStatus, MilestoneCondition, MilestoneStatus } from '../enums.js';
+import { GoalStatus, MilestoneCondition, MilestoneStatus, XpLevel } from '../enums.js';
 import { Description, IsoDate, NonNegXp, Uuid } from './common.js';
 
 // ---------- Category ----------
@@ -16,6 +16,8 @@ export const CreateGoalSchema = z.object({
   targetDate: IsoDate.nullish(),
   targetContribution: z.number().int().min(1).max(1_000_000),
   goalRewardXp: NonNegXp.nullish(),
+  /** Mức XP của Goal; mặc định NORMAL. */
+  xpLevel: z.enum(XpLevel).optional(),
   icon: z.string().max(50).nullish(),
   color: z.string().max(30).nullish(),
 });
@@ -45,6 +47,14 @@ export type GoalDto = {
   id: string; title: string; description: string | null; categoryId: string; categoryName: string;
   status: GoalStatus; startDate: string | null; targetDate: string | null; targetContribution: number;
   goalRewardXp: number | null; icon: string | null; color: string | null;
+  /** Goal hệ thống "Việc chung": không target/hạn/Milestone, không xóa/lưu trữ/hoàn thành được. */
+  isSystem: boolean;
+  /** Ticket 24: màu Event Google (colorId 1..11) ứng với Goal; null với Goal hệ thống. */
+  googleColorId: string | null;
+  /** Có Goal Active khác cùng màu Google (Event màu đó sẽ rơi vào "Việc chung"). */
+  googleColorShared: boolean;
+  googleColorSharedWith: string[];
+  xpLevel: XpLevel;
   completedAt: string | null; completedContributionSnapshot: number | null; goalRewardGranted: boolean;
   progress: GoalProgressDto; createdAt: string; updatedAt: string;
 };

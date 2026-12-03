@@ -27,7 +27,7 @@ export const tasksModule: HubModule = {
     app.post('/api/v1/tasks', async (req, reply) => {
       const body = CreateTaskSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().create(body))();
+      return idempotent(ctx, req, () => svc().create(body));
     });
     app.get('/api/v1/tasks/:id', async (req) => {
       const { id } = P.parse(req.params);

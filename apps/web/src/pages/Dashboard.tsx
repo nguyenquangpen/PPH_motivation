@@ -38,8 +38,24 @@ function TodaySection({ today, tz }: { today: DashboardDto['today']; tz: string 
         <Stat label="Đã hoàn thành hôm nay" value={today.completedToday} />
         <Stat label="Quá hạn" value={<span className={today.missed > 0 ? 'text-rose-600' : ''}>{today.missed}</span>} />
       </div>
+      {today.overdue.length > 0 && (
+        <section aria-label="Quá hạn cần xử lý" className="mb-3 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 dark:border-rose-900 dark:bg-rose-950/30">
+          <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-300">Quá hạn cần xử lý <span className="font-normal">({today.overdue.length})</span></h3>
+          <ul className="divide-y divide-rose-100 dark:divide-rose-900/50">
+            {today.overdue.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <Link to={`/tasks/${t.id}`} className="block truncate font-medium hover:underline">{t.title}</Link>
+                  <div className="text-xs muted">{t.deadline && <span>Hạn {fmtDateTime(t.deadline, tz)}</span>}</div>
+                </div>
+                <Link to={`/tasks/${t.id}`} className="btn-ghost btn-sm" aria-label="Xem lại">Xem lại</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {today.tasks.length === 0 ? (
-        <Empty>Không có Task nào cho hôm nay.</Empty>
+        <Empty>Không có Task nào đến hạn hôm nay.</Empty>
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {today.tasks.map((t) => <TodayRow key={t.id} t={t} tz={tz} />)}
@@ -69,7 +85,6 @@ function TodayRow({ t, tz }: { t: TaskDto; tz: string }) {
 }
 
 function RewardSection({ r, tz }: { r: DashboardDto['reward']; tz: string }) {
-  const poolPct = r.poolTarget > 0 ? (Math.max(r.pool, 0) / r.poolTarget) * 100 : 0;
   return (
     <section className="card" aria-labelledby="reward-h">
       <h2 id="reward-h" className="card-title">Phần thưởng</h2>
@@ -78,13 +93,6 @@ function RewardSection({ r, tz }: { r: DashboardDto['reward']; tz: string }) {
         <Stat label="Lifetime XP" value={fmtNum(r.lifetimeXp)} to={TX_LINK} />
         <Stat label="Spendable XP" value={<span className={r.spendableXp < 0 ? 'text-rose-600' : ''}>{fmtNum(r.spendableXp)}</span>} to={TX_LINK} />
         <Stat label="XP hôm nay" value={fmtNum(r.xpToday)} to={TX_LINK} />
-      </div>
-      <div className="mt-3">
-        <div className="mb-1 flex justify-between text-xs">
-          <span className="muted">Pool</span>
-          <Link to={TX_LINK} className="font-semibold hover:underline">Pool {r.pool}/{r.poolTarget}</Link>
-        </div>
-        <ProgressBar percent={poolPct} size="sm" />
       </div>
       <h3 className="mb-1 mt-4 text-sm font-semibold">Giao dịch gần nhất</h3>
       {r.recent.length === 0 ? (
@@ -146,7 +154,6 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
         <section className="card" aria-labelledby="alerts-h">
           <h2 id="alerts-h" className="card-title">Cảnh báo</h2>
           <ul className="flex flex-col gap-1 text-sm">
-            <li>Thông báo chưa đọc: <strong>{d.alerts.unreadNotifications}</strong></li>
             <li>
               <Link to="/tasks?missed=true" className={`link ${d.alerts.missedReview > 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : ''}`}>
                 Cần review: {d.alerts.missedReview}

@@ -9,10 +9,11 @@ import { GOAL_CHANGE, qk, useInvalidate, useTimezone } from '../api/queries';
 import { errorMessage, isApiError } from '../api/client';
 import { ActivityList } from '../components/ActivityList';
 import { GoalForm } from '../components/GoalForm';
+import { GoogleColorInfo } from '../components/GoogleColorInfo';
 import { TaskForm } from '../components/TaskForm';
 import { Badge, Empty, ErrorText, Field, Modal, ProgressBar, QueryView, useToast } from '../components/ui';
 import {
-  activityTypeLabel, daysRemainingLabel, fmtDate, fmtDateTime, fmtNum, GOAL_STATUS_LABEL, TASK_STATUS_LABEL, WARNING_LABEL,
+  activityTypeLabel, daysRemainingLabel, fmtDate, fmtDateTime, fmtNum, GOAL_STATUS_LABEL, TASK_STATUS_LABEL, WARNING_LABEL, XP_LEVEL_LABEL,
 } from '../lib/format';
 
 const COND_LABEL: Record<MilestoneCondition, string> = {
@@ -167,13 +168,24 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
         <h1 className="text-2xl font-bold">{g.icon ? `${g.icon} ` : ''}{g.title}</h1>
         <Badge>{GOAL_STATUS_LABEL[g.status]}</Badge>
         <Badge color="blue">{g.categoryName}</Badge>
+        <Badge color="amber"><span data-testid="goal-xp-level">Mức XP: {XP_LEVEL_LABEL[g.xpLevel]}</span></Badge>
         {p.warnings.map((w) => <Badge key={w} color="amber">{WARNING_LABEL[w] ?? w}</Badge>)}
-        <div className="ml-auto flex gap-2">
-          <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
-          <CompleteGoalButton g={g} />
-        </div>
+        {!g.isSystem && (
+          <div className="ml-auto flex gap-2">
+            <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
+            <CompleteGoalButton g={g} />
+          </div>
+        )}
       </div>
 
+      <GoogleColorInfo g={g} />
+
+      {g.isSystem ? (
+        <section className="card text-sm" data-testid="system-goal-info">
+          Goal hệ thống cho Task không chọn Goal. Không có mục tiêu, hạn hay Milestone; không thể xóa hoặc lưu trữ.
+          <div className="mt-2 text-xs muted">Đã đóng góp: <strong>{fmtNum(p.completedContribution)}</strong></div>
+        </section>
+      ) : (
       <section className="card">
         <ProgressBar percent={p.displayPercent} overflow={p.overflowContribution} warn={p.warnings.length > 0} size="lg" />
         <div className="mt-3 grid grid-cols-6 gap-3 text-sm">
@@ -192,8 +204,9 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
         </div>
         {g.description && <p className="mt-3 whitespace-pre-wrap text-sm">{g.description}</p>}
       </section>
+      )}
 
-      <Milestones g={g} />
+      {!g.isSystem && <Milestones g={g} />}
 
       <section className="card">
         <div className="mb-2 flex items-center justify-between">

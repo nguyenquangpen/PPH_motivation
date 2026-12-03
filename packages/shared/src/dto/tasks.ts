@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Priority, TaskStatus, MissedReviewAction } from '../enums.js';
-import { Contribution, Description, Duration, IsoDateTime, Uuid } from './common.js';
+import { Description, Duration, IsoDateTime, Uuid } from './common.js';
 
 /** deadline: ISO datetime có offset, hoặc chỉ ngày YYYY-MM-DD (→ 23:59 theo timezone Owner) */
 export const DeadlineInput = z.union([IsoDateTime, z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
@@ -8,8 +8,10 @@ export const DeadlineInput = z.union([IsoDateTime, z.string().regex(/^\d{4}-\d{2
 export const CreateTaskSchema = z.object({
   title: z.string().trim().min(1, 'Title bắt buộc').max(200),
   description: Description,
-  priority: z.enum(Priority),
-  contribution: Contribution,
+  /** CRITICAL chỉ được parse để service trả 422 rõ ràng (đã gộp vào HIGH). */
+  priority: z.enum(['CRITICAL', ...Priority]),
+  /** Chỉ để tương thích ngược: server bỏ qua, Contribution tự tính theo priority. */
+  contribution: z.number().optional(),
   goalId: Uuid.nullish(),
   milestoneIds: z.array(Uuid).optional(),
   estimatedDuration: Duration,
@@ -20,7 +22,11 @@ export type CreateTaskInput = z.infer<typeof CreateTaskSchema>;
 export const UpdateTaskSchema = CreateTaskSchema.partial().extend({ actualDuration: Duration.nullish() });
 export type UpdateTaskInput = z.infer<typeof UpdateTaskSchema>;
 
-export const CompleteTaskSchema = z.object({ actualDuration: Duration.optional() });
+export const CompleteTaskSchema = z.object({
+  actualDuration: Duration.optional(),
+  /** Hoàn thành lùi: từ đầu ngày hôm qua (múi giờ Owner) đến bây giờ, không trước lúc tạo Task. */
+  completedAt: IsoDateTime.optional(),
+});
 export const CancelTaskSchema = z.object({ reasonTagId: Uuid.optional() });
 export const MissedReviewSchema = z.object({
   reasonTagId: Uuid,

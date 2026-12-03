@@ -65,11 +65,10 @@ describe('F-24 Pull changes from Google (Google wins)', () => {
     await pull(t);
     await push(t);
 
-    expect(taskStatus(t, taskId)).toEqual({ status: 'TODO', deleted_at: null });
-    expect(sessionRow(t, session.id).deleted_at).not.toBeNull();
+    // Ticket 25: Event của Task chưa quá hạn bị xóa → xóa Task (không phạt), không còn thông báo "lịch đã bị xóa"
+    expect(taskStatus(t, taskId).deleted_at).not.toBeNull();
     expect(mapping(t, session.id)!.status).toBe('DETACHED');
-    const n = t.db.prepare("SELECT title FROM notifications WHERE type = 'CALENDAR_EVENT_DELETED'").all() as { title: string }[];
-    expect(n.map((x) => x.title)).toEqual(['Lịch của Task T đã bị xóa trên Google Calendar']);
+    expect(notifCount(t, 'CALENDAR_EVENT_DELETED')).toBe(0);
     expect(t.fake.countCalls('createEvent')).toBe(1);
   });
 
@@ -85,13 +84,13 @@ describe('F-24 Pull changes from Google (Google wins)', () => {
 
   scenario('[F-24] Chuyển sang lịch khác', async () => {
     const t = await connectedApp();
-    const { session, eventId } = await syncedSession(t);
+    const { taskId, session, eventId } = await syncedSession(t);
     await pull(t);
     t.fake.moveToCalendar(eventId, 'Gia đình');
     await pull(t);
-    expect(sessionRow(t, session.id).deleted_at).not.toBeNull();
+    // Ticket 25: biến mất khỏi lịch PPH = bị xóa khỏi PPH → theo luật xóa Event
     expect(mapping(t, session.id)!.status).toBe('DETACHED');
-    expect(notifCount(t, 'CALENDAR_EVENT_DELETED')).toBe(1);
+    expect(t.db.prepare('SELECT deleted_at FROM tasks WHERE id = ?').get(taskId)).not.toEqual({ deleted_at: null });
   });
 
   scenario('[F-24] Sửa tiêu đề trên Google', async () => {
@@ -140,7 +139,7 @@ describe('F-24 Pull changes from Google (Google wins)', () => {
 
   scenario('[F-24] Nhịp đọc thay đổi', async () => {
     const t = await connectedApp();
-    const pulls = () => t.fake.countCalls('listChanges');
+    const pulls = () => t.fake.calls.filter((c) => c.method === 'listChanges' && c.calendarId === 'primary').length;
     // Hub khởi động: tick catch-up
     t.f.tick();
     await t.s.calendar.idle();
