@@ -8,7 +8,7 @@ import { errorMessage } from '../api/client';
 import { qk, SESSION_CHANGE, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
 import { TaskForm } from '../components/TaskForm';
 import { TaskDrawer } from '../components/TaskDrawer';
-import { useTaskActions } from '../components/taskActions';
+import { MissedReviewDialog, useTaskActions } from '../components/taskActions';
 import { Badge, Modal, QueryView, useToast } from '../components/ui';
 import { fmtDue } from '../lib/format';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
@@ -112,6 +112,8 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(loadOrder);
+  // Task quá hạn: mọi cách đổi ngày (kéo thả...) phải qua Missed Review có lý do; hạn mới được điền sẵn.
+  const [review, setReview] = useState<{ task: TaskDto; deadline: string | null } | null>(null);
   const goals = useGoals();
   const goalName = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g.title])), [goals.data]);
 
@@ -154,6 +156,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
         if (cand > now) deadline = cand.toISO({ suppressMilliseconds: true });
       }
     }
+    if (t.missed) { setReview({ task: t, deadline }); return; }
     move.mutate({ id: t.id, deadline });
     toast(date ? `Đã chuyển “${t.title}” sang ${date.toFormat('dd/MM')}` : `Đã bỏ hạn của “${t.title}”`);
   };
@@ -206,6 +209,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
 
           return (
             <>
+              {review && <MissedReviewDialog task={review.task} initialDeadline={review.deadline} onClose={() => setReview(null)} />}
               <div className="mb-3 flex flex-wrap items-center gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">
                 {TABS.map((x) => (
                   <button

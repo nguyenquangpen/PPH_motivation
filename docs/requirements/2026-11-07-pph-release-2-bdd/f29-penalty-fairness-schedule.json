@@ -1,99 +1,53 @@
 [
   {
     "category": "functional",
-    "feature": "F-29 Penalty Fairness for Infeasible Schedules",
-    "description": "Không phạt khi lịch không khả thi",
+    "feature": "F-29 Penalty Fairness for Infeasible Schedules (bỏ tự miễn phạt)",
+    "description": "Luật XP v0.2: không còn tự gán lý do/miễn phạt khi lịch không khả thi; cảnh báo chỉ để tham khảo, lý do \"Lịch quá tải/Assistant đề xuất sai\" chỉ miễn khi Owner tự chọn",
     "overallPass": true,
     "bdd": [
       {
-        "scenario": "[F-29] Thiếu thời gian → miễn phạt",
-        "description": "Tự gán lý do hệ thống",
+        "scenario": "[F-29] Thiếu thời gian → vẫn bị phạt",
+        "description": "Không còn tự miễn",
         "steps": {
           "given": [
-            "Penalty bật, Grace 24h",
-            "Task T estimated 120 có phiên 30 phút (cảnh báo thiếu thời gian), Deadline đã qua 25 giờ, chưa có lý do"
+            "Penalty bật 100%, Grace 12h",
+            "Task T estimated 120 có phiên 30 phút (cảnh báo thiếu thời gian), XP danh nghĩa 5, quá Deadline + Grace, chưa có lý do, Spendable 100"
           ],
           "when": [
             "Scheduler đánh giá phạt"
           ],
           "then": [
-            "Không có giao dịch PENALTY cho T",
-            "T có lý do 'Lịch quá tải/Assistant đề xuất sai'"
+            "Có giao dịch PENALTY −5",
+            "T không tự được gán lý do nào"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-29] Ngày quá tải → miễn phạt",
-        "description": "Phiên nằm trong ngày quá tải",
+        "scenario": "[F-29] Ngày quá tải → vẫn bị phạt",
+        "description": "Phiên nằm trong ngày quá tải không còn miễn",
         "steps": {
           "given": [
-            "Task T có phiên đủ thời gian nhưng nằm trong một ngày quá tải, đã quá Deadline + Grace"
+            "Penalty bật 100%, Grace 12h",
+            "Task T có phiên đủ thời gian nhưng nằm trong ngày quá tải, quá Deadline + Grace, Spendable 100"
           ],
           "when": [
             "Scheduler đánh giá phạt"
           ],
           "then": [
-            "Không phạt, T được gán lý do hệ thống"
+            "Có giao dịch PENALTY",
+            "T không tự được gán lý do nào"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-29] Đã chấp nhận vẫn miễn",
-        "description": "Chấp nhận lịch không làm mất miễn trừ",
+        "scenario": "[F-29] Đã chấp nhận cảnh báo vẫn bị phạt",
+        "description": "Chấp nhận lịch không đổi luật phạt",
         "steps": {
           "given": [
-            "Task T có cảnh báo thiếu thời gian đã được 'Chấp nhận', quá Deadline + Grace"
-          ],
-          "when": [
-            "Scheduler đánh giá phạt"
-          ],
-          "then": [
-            "Không phạt"
-          ]
-        },
-        "passes": true
-      },
-      {
-        "scenario": "[F-29] Hủy Task Missed có lịch không khả thi",
-        "description": "Không phạt khi hủy",
-        "steps": {
-          "given": [
-            "Task T đang Missed, có cảnh báo thiếu thời gian"
-          ],
-          "when": [
-            "Owner hủy T với lý do 'Trì hoãn'"
-          ],
-          "then": [
-            "Không có giao dịch PENALTY",
-            "Lý do của T là 'Lịch quá tải/Assistant đề xuất sai'"
-          ]
-        },
-        "passes": true
-      },
-      {
-        "scenario": "[F-29] Không có phiên → quy tắc cũ",
-        "description": "Task không xếp lịch vẫn bị phạt bình thường",
-        "steps": {
-          "given": [
-            "Task T không có phiên, Contribution 100, estimated 120, quá Deadline + Grace, chưa có lý do"
-          ],
-          "when": [
-            "Scheduler đánh giá phạt"
-          ],
-          "then": [
-            "Có PENALTY −100"
-          ]
-        },
-        "passes": true
-      },
-      {
-        "scenario": "[F-29] Lịch đủ, ngày không quá tải → phạt",
-        "description": "Không miễn khi lịch khả thi",
-        "steps": {
-          "given": [
-            "Task T có phiên đủ thời gian, không ngày nào quá tải, quá Deadline + Grace, chưa có lý do"
+            "Penalty bật 100%, Grace 12h",
+            "Task T có cảnh báo thiếu thời gian đã được \"Chấp nhận\", quá Deadline + Grace, Spendable 100"
           ],
           "when": [
             "Scheduler đánh giá phạt"
@@ -105,11 +59,81 @@
         "passes": true
       },
       {
+        "scenario": "[F-29] Hủy Task Missed có lịch không khả thi",
+        "description": "Hủy với lý do không miễn thì phạt ngay",
+        "steps": {
+          "given": [
+            "Penalty bật 100%, Grace 12h",
+            "Task T đang Missed, có cảnh báo thiếu thời gian, Spendable 100"
+          ],
+          "when": [
+            "Owner hủy T với lý do \"Trì hoãn\""
+          ],
+          "then": [
+            "Có giao dịch PENALTY ngay",
+            "Lý do của T vẫn là \"Trì hoãn\""
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-29] Không có phiên → phạt bình thường",
+        "description": "Task không xếp lịch bị phạt như mọi Task",
+        "steps": {
+          "given": [
+            "Penalty bật 100%, Grace 12h",
+            "Task T không có phiên, XP danh nghĩa 5, quá Deadline + Grace, chưa có lý do, Spendable 100"
+          ],
+          "when": [
+            "Scheduler đánh giá phạt"
+          ],
+          "then": [
+            "Có PENALTY −5"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-29] Lịch đủ, ngày không quá tải → phạt",
+        "description": "Phạt như bình thường",
+        "steps": {
+          "given": [
+            "Penalty bật 100%, Grace 12h",
+            "Task T có phiên đủ thời gian, không ngày nào quá tải, quá Deadline + Grace, chưa có lý do, Spendable 100"
+          ],
+          "when": [
+            "Scheduler đánh giá phạt"
+          ],
+          "then": [
+            "Có giao dịch PENALTY"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-29] Chọn tay lý do lịch quá tải → miễn phạt",
+        "description": "Tag hệ thống vẫn chọn tay được và được miễn",
+        "steps": {
+          "given": [
+            "Penalty bật 100%, Grace 12h",
+            "Task T quá Deadline + Grace đã bị phạt"
+          ],
+          "when": [
+            "Owner chọn lý do \"Lịch quá tải/Assistant đề xuất sai\" trong Missed Review"
+          ],
+          "then": [
+            "Phạt được hoàn đúng giao dịch"
+          ]
+        },
+        "passes": true
+      },
+      {
         "scenario": "[F-29] Tag hệ thống",
         "description": "Không xóa được",
         "steps": {
           "given": [
-            "Tag 'Lịch quá tải/Assistant đề xuất sai'"
+            "Penalty bật 100%, Grace 12h",
+            "Tag \"Lịch quá tải/Assistant đề xuất sai\""
           ],
           "when": [
             "Owner xóa tag đó"

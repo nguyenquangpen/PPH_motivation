@@ -132,17 +132,8 @@ export class PenaltyService {
       if (sys) this.ctx.services.tasks.setReasonTag(t.id, sys);
       return;
     }
-    if (this.exemptForInfeasibleSchedule(t.id)) return;
     if (this.isExempt(t.missed_reason_tag_id)) return;
     this.applyPenalty(t, deadline);
-  }
-
-  /** Release 2 / F-29: lịch không khả thi → tự gán tag hệ thống SCHEDULE_INFEASIBLE và miễn phạt. */
-  private exemptForInfeasibleSchedule(taskId: string): boolean {
-    if (!this.ctx.services.scheduling.isInfeasible(taskId)) return false;
-    const sys = this.systemTagId('SCHEDULE_INFEASIBLE');
-    if (sys) this.ctx.services.tasks.setReasonTag(taskId, sys);
-    return true;
   }
 
   /** Event task.cancelled: Missed + tag không miễn → phạt ngay (không chờ Grace). */
@@ -150,10 +141,21 @@ export class PenaltyService {
     if (!p.wasMissed || !p.deadline) return;
     const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
     if (!this.evaluation(t.id, p.deadline)) this.insertEvaluation(t.id, p.deadline);
-    if (this.ctx.services.settings.get().penaltyEnabled && this.exemptForInfeasibleSchedule(t.id)) return;
     if (!this.shouldPenalize(t, p.reasonTagId)) return;
     if (this.activePenaltyId(t.id, p.deadline)) return;
     this.applyPenalty(t, p.deadline);
+  }
+
+  /**
+   * Event task.rescheduled (Missed Review RESCHEDULE): chốt deadline cũ ngay. Lý do miễn → không phạt; không miễn → phạt ngay.
+   * (Không còn tự miễn phạt "lịch không khả thi" — chỉ lý do do Owner chọn mới miễn.)
+   */
+  onRescheduled(p: { taskId: string; before: string; reasonTagId: string }): void {
+    const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
+    if (!this.evaluation(t.id, p.before)) this.insertEvaluation(t.id, p.before);
+    if (!this.shouldPenalize(t, p.reasonTagId)) return;
+    if (this.activePenaltyId(t.id, p.before)) return;
+    this.applyPenalty(t, p.before);
   }
 
   /** Event task.reason_changed: hoàn phạt khi đổi sang tag miễn; phạt lại khi đổi về tag không miễn (đã qua đánh giá). */

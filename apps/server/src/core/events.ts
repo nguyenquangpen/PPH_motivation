@@ -7,6 +7,8 @@ export type DomainEvents = {
   'task.cancelled': { taskId: string; goalId: string | null; wasMissed: boolean; reasonTagId: string | null; deadline: string | null };
   'task.deleted': { taskId: string; goalId: string | null };
   'task.deadline_changed': { taskId: string; before: string | null; after: string | null };
+  /** Missed Review RESCHEDULE: deadline cũ (before) của Task quá hạn được chốt ngay theo lý do đã chọn. */
+  'task.rescheduled': { taskId: string; before: string; after: string; reasonTagId: string };
   'task.reason_changed': { taskId: string; before: string | null; after: string | null };
   'task.status_changed': { taskId: string; from: TaskStatus | null; to: TaskStatus };
   'task.links_changed': { taskId: string; goalId: string | null };

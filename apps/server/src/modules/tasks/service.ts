@@ -212,6 +212,10 @@ export class TaskService {
         const normalized = normalizeDeadline(input.deadline, this.ctx.tz());
         next.deadline = normalized === r.deadline ? r.deadline : this.parseFutureDeadline(input.deadline);
       }
+      // Task quá hạn: mọi cách đổi/xóa deadline phải qua Missed Review có lý do (nếu không, dời hạn là cách né phạt).
+      if (next.deadline !== r.deadline && this.isMissed(r, now)) {
+        throw rule(ErrorCode.REASON_REQUIRED, 'Task đã quá hạn — đổi deadline phải qua Missed Review và chọn lý do', { taskId: id, deadline: r.deadline });
+      }
     }
 
     // Luật Task Cao chỉ kiểm khi ưu tiên hoặc deadline thật sự đổi (Task Cao cũ không hạn vẫn sửa được tiêu đề).
@@ -386,6 +390,8 @@ export class TaskService {
         before: { deadline: r.deadline }, after: { deadline: newDeadline },
       });
       this.ctx.events.emit('task.deadline_changed', { taskId: id, before: r.deadline, after: newDeadline });
+      // Chốt deadline cũ ngay: lý do miễn → không phạt; không miễn → phạt ngay (không chờ Grace).
+      this.ctx.events.emit('task.rescheduled', { taskId: id, before: r.deadline!, after: newDeadline, reasonTagId: input.reasonTagId });
     }
     return this.get(id);
   }

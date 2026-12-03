@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskForm } from '../src/components/TaskForm';
 import { expectedXp, expectedXpLabel } from '../src/lib/xp';
@@ -16,6 +16,19 @@ describe('Task edit form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ title: 'Tên mới' });
+  });
+});
+
+describe('Overdue task edit (ticket 15)', () => {
+  it('changing the deadline of an overdue task opens Missed Review instead of PATCHing the deadline', async () => {
+    const calls = mockFetch(settingsHandler, (c) => (c.url === '/api/v1/missed-reasons' ? { body: [{ id: 'r1', name: 'Trì hoãn', exempt: false, isSystem: false }] } : undefined));
+    renderWithProviders(<TaskForm task={makeTask({ deadline: '2020-01-01T10:00:00.000Z', status: 'TODO', missed: true, priority: 'MEDIUM' })} />);
+    await userEvent.selectOptions(await screen.findByLabelText('Loại deadline'), 'date');
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-02-03' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    const dlg = await screen.findByRole('dialog', { name: /Review Task quá hạn/ });
+    expect(within(dlg).getByRole('button', { name: 'Deadline mới' })).toHaveTextContent('03/02/2030');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 });
 

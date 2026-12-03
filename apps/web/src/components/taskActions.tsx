@@ -131,7 +131,9 @@ export function CancelDialog({ task, onClose }: { task: TaskDto; onClose: () => 
   );
 }
 
-export function MissedReviewDialog({ task, onClose }: { task: TaskDto; onClose: () => void }) {
+/** `initialDeadline`: hạn mới điền sẵn (YYYY-MM-DD hoặc ISO) khi Owner kéo thả/sửa ngày của Task quá hạn. */
+export function MissedReviewDialog({ task, onClose, initialDeadline }: { task: TaskDto; onClose: () => void; initialDeadline?: string | null }) {
+  const { settings } = useSettings();
   const inv = useInvalidate();
   const toast = useToast();
   const tz = useTimezone();
@@ -140,9 +142,14 @@ export function MissedReviewDialog({ task, onClose }: { task: TaskDto; onClose: 
   // Task đã hủy chỉ được đổi lý do (F-15 rule 5) → action KEEP
   const cancelled = task.status === 'CANCELLED';
   const [action, setAction] = useState<MissedReviewAction>(cancelled ? 'KEEP' : 'RESCHEDULE');
-  const [deadline, setDeadline] = useState(
-    DateTime.now().setZone(tz).plus({ days: 1 }).set({ hour: 23, minute: 59 }).toFormat("yyyy-MM-dd'T'HH:mm"),
-  );
+  const [deadline, setDeadline] = useState(() => {
+    if (initialDeadline) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(initialDeadline)
+        ? `${initialDeadline}T23:59`
+        : DateTime.fromISO(initialDeadline).setZone(tz).toFormat("yyyy-MM-dd'T'HH:mm");
+    }
+    return DateTime.now().setZone(tz).plus({ days: 1 }).set({ hour: 23, minute: 59 }).toFormat("yyyy-MM-dd'T'HH:mm");
+  });
   const m = useMutation({
     mutationFn: () =>
       api.missedReview(task.id, {
@@ -161,6 +168,12 @@ export function MissedReviewDialog({ task, onClose }: { task: TaskDto; onClose: 
   return (
     <Modal title={cancelled ? `Đổi lý do bỏ lỡ: ${task.title}` : `Review Task quá hạn: ${task.title}`} onClose={onClose}>
       <div className="flex flex-col gap-3">
+        {!cancelled && (
+          <p className="text-xs muted">
+            Dời hạn hoặc hủy với lý do không được miễn sẽ bị trừ ngay toàn bộ XP của việc này (cả XP khả dụng lẫn tích lũy); lý do được miễn thì không bị trừ.
+            “Giữ nguyên” sẽ chờ hết {settings.gracePeriodHours} giờ ân hạn.
+          </p>
+        )}
         <Field label="Lý do">
           <select value={tagId} onChange={(e) => setTagId(e.target.value)}>
             <option value="">— Chọn lý do —</option>

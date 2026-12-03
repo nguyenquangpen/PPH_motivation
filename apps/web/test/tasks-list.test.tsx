@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateTime } from 'luxon';
 import { TasksPage } from '../src/pages/Tasks';
@@ -54,18 +54,33 @@ describe('Tasks list (to-do style)', () => {
     expect(await screen.findByRole('dialog', { name: 'Chi tiết Task' })).toBeInTheDocument();
   });
 
-  it('dragging a task onto "Ngày mai" PATCHes its deadline', async () => {
+  it('dragging a normal task onto "Ngày mai" PATCHes its deadline', async () => {
     const calls = mockFetch(
       ...base,
-      (c) => (c.method === 'PATCH' && c.url === '/api/v1/tasks/c' ? { body: tasks[2] } : undefined),
+      (c) => (c.method === 'PATCH' && c.url === '/api/v1/tasks/a' ? { body: tasks[0] } : undefined),
+    );
+    renderWithProviders(<TasksPage />, '/tasks?view=list');
+    const row = (await screen.findByText('Việc không hạn')).closest('li')!;
+    fireEvent.dragStart(row);
+    fireEvent.drop(await screen.findByText('Ngày mai'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/v1/tasks/a')).toBe(true));
+    const patch = calls.find((c) => c.method === 'PATCH')!;
+    expect(JSON.stringify(patch.body)).toContain(DateTime.now().plus({ days: 1 }).toISODate()!.slice(0, 7));
+  });
+
+  it('dragging an OVERDUE task opens Missed Review with the new date pre-filled instead of PATCHing', async () => {
+    const calls = mockFetch(
+      ...base,
+      (c) => (c.url === '/api/v1/missed-reasons' ? { body: [{ id: 'r1', name: 'Trì hoãn', exempt: false, isSystem: false }] } : undefined),
     );
     renderWithProviders(<TasksPage />, '/tasks?view=list');
     const row = (await screen.findByText('Việc quá hạn')).closest('li')!;
     fireEvent.dragStart(row);
     fireEvent.drop(await screen.findByText('Ngày mai'));
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/v1/tasks/c')).toBe(true));
-    const patch = calls.find((c) => c.method === 'PATCH')!;
-    expect(JSON.stringify(patch.body)).toContain(DateTime.now().plus({ days: 1 }).toISODate()!.slice(0, 7));
+    const dlg = await screen.findByRole('dialog', { name: /Review Task quá hạn/ });
+    expect(dlg).toHaveTextContent(/trừ ngay toàn bộ XP/);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect(within(dlg).getByRole('button', { name: 'Deadline mới' })).toHaveTextContent(DateTime.now().plus({ days: 1 }).toFormat('dd/MM/yyyy'));
   });
 
   it('board: columns by status; dragging a TODO card to "Đang làm" calls start; backwards is refused', async () => {
@@ -144,7 +159,7 @@ describe('Tasks list (to-do style)', () => {
 
   it('list: rescheduling warns when a session ends up after the new deadline', async () => {
     const far = DateTime.now().plus({ days: 5 }).toUTC().toISO()!;
-    const withSession = makeTask({ id: 'q', title: 'Việc có phiên', missed: true });
+    const withSession = makeTask({ id: 'q', title: 'Việc có phiên', missed: false, deadline: null });
     const moved = { ...withSession, deadline: DateTime.now().plus({ days: 1 }).set({ hour: 23, minute: 59 }).toUTC().toISO()!, missed: false };
     mockFetch(
       settingsHandler,

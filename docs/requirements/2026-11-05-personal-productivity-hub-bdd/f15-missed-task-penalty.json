@@ -238,7 +238,7 @@
             "Task T Missed, hiện tại 2026-11-06 10:00"
           ],
           "when": [
-            "Owner chọn lý do 'Ước lượng sai' và dời deadline sang 2026-11-08 17:00"
+            "Owner chọn lý do 'Bất khả kháng' (miễn) trong Missed Review và dời deadline sang 2026-11-08 17:00"
           ],
           "then": [
             "T không còn Missed",

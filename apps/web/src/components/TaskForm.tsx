@@ -1,5 +1,5 @@
 import { DateTimePicker } from './DateTimePicker';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Priority, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
 import { api } from '../api/endpoints';
@@ -8,6 +8,7 @@ import { qk, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/qu
 import { expectedXp, expectedXpLabel, XP_HELP } from '../lib/xp';
 import { isoToLocalInput, localInputToIso, PRIORITY_LABEL } from '../lib/format';
 import { ErrorText, Field, useToast } from './ui';
+import { MissedReviewDialog } from './taskActions';
 
 type DeadlineMode = 'none' | 'date' | 'datetime';
 
@@ -34,6 +35,8 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   const [deadlineDate, setDeadlineDate] = useState('');
   const [deadlineDt, setDeadlineDt] = useState(isoToLocalInput(task?.deadline, tz));
   const [showMore, setShowMore] = useState(!!task || !!defaultGoalId);
+  // Task quá hạn: đổi deadline không PATCH trực tiếp mà mở Missed Review với hạn mới điền sẵn.
+  const [review, setReview] = useState<{ deadline: string | null } | null>(null);
 
   const milestones = useQuery({
     queryKey: [...qk.milestones, goalId],
@@ -55,8 +58,10 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
     return localInputToIso(deadlineDt, tz);
   };
 
+  const pendingReview = useRef<{ deadline: string | null } | null>(null);
   const m = useMutation({
     mutationFn: async () => {
+      pendingReview.current = null;
       const base = {
         title: title.trim(),
         priority,
@@ -71,7 +76,10 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         if ((base.description ?? null) !== (task.description ?? null)) patch.description = base.description;
         const sameInstant = (a: string | null | undefined, b: string | null) =>
           a != null && b != null && new Date(a).getTime() === new Date(b).getTime();
-        if (base.deadline !== undefined && base.deadline !== task.deadline && !sameInstant(base.deadline, task.deadline)) patch.deadline = base.deadline;
+        if (base.deadline !== undefined && base.deadline !== task.deadline && !sameInstant(base.deadline, task.deadline)) {
+          if (task.missed) pendingReview.current = { deadline: base.deadline };
+          else patch.deadline = base.deadline;
+        }
         if (!locked) {
           if (est != null && est !== task.estimatedDuration) patch.estimatedDuration = est;
           if (act !== task.actualDuration) patch.actualDuration = act;
@@ -79,6 +87,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
           const nextMs = goalId ? milestoneIds : [];
           if (nextMs.slice().sort().join() !== task.milestoneIds.slice().sort().join()) patch.milestoneIds = nextMs;
         }
+        if (Object.keys(patch).length === 0 && pendingReview.current) return task;
         return api.updateTask(task.id, patch);
       }
       const body: CreateTaskInput = {
@@ -91,6 +100,10 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       return api.createTask(body);
     },
     onSuccess: (t) => {
+      if (pendingReview.current) {
+        setReview(pendingReview.current);
+        return inv(TASK_CHANGE);
+      }
       toast(task ? 'Đã lưu Task' : 'Đã tạo Task');
       if (!task) {
         setTitle(''); setDescription(''); setMilestoneIds([]); setMode('none');
@@ -113,6 +126,10 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
 
   return (
+    <>
+    {review && task && (
+      <MissedReviewDialog task={task} initialDeadline={review.deadline} onClose={() => { setReview(null); onDone?.(task); }} />
+    )}
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={task ? 'Sửa Task' : 'Tạo Task'}>
       {locked && (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
@@ -226,5 +243,6 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         </button>
       </div>
     </form>
+    </>
   );
 }

@@ -239,7 +239,7 @@ describe('F-15 Missed Task & Penalty', () => {
   scenario('[F-15] Dời deadline', async () => {
     const t = createTestApp(); // 2026-11-06 10:00 Asia/Ho_Chi_Minh
     const id = t.f.taskRaw({ deadline: iso(t.ctx.nowIso(), -1) });
-    const res = await review(t, id, 'Ước lượng sai', 'RESCHEDULE', '2026-11-08T17:00:00+07:00');
+    const res = await review(t, id, 'Bất khả kháng', 'RESCHEDULE', '2026-11-08T17:00:00+07:00');
     expect(res.status).toBe(200);
     expect(res.body.deadline).toBe('2026-11-08T10:00:00.000Z');
     expect(res.body.missed).toBe(false);
@@ -267,7 +267,7 @@ describe('F-15 Missed Task & Penalty', () => {
     const first = penalties(t, id);
     expect(first).toHaveLength(1);
     const deadline2 = iso(t.ctx.nowIso(), 5);
-    expect((await t.api.patch(`/api/v1/tasks/${id}`, { deadline: deadline2 })).status).toBe(200);
+    expect((await review(t, id, 'Trì hoãn', 'RESCHEDULE', deadline2)).status).toBe(200); // đã bị phạt → không phạt thêm cho deadline cũ
     t.clock.advanceHours(5 + 12);
     t.f.tick();
     t.f.tick();
