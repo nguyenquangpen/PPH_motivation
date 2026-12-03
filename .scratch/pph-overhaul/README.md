@@ -39,4 +39,6 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | 25 | Xóa/dời Event trên Google tuân theo luật phạt | 15, 24 |
 | 26 | Chọn nhân vật trong Cài đặt (để sau) | 20, 22 |
 
-Frontier (bắt đầu ngay): 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 18, 19, 20, 23.
+Trạng thái 2026-12-03: **tickets 01–26 đã làm xong** trên branch integration/overhaul-1 (chưa merge main; chưa kiểm tra tay trên app thật).
+
+Frontier ban đầu (bắt đầu ngay): 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 18, 19, 20, 23.
