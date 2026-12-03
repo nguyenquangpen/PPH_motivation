@@ -35,6 +35,14 @@ export function eventFromNotification(n: NotificationDto): MascotEvent | null {
       return { state: 'milestone_goal_done', mood: 'happy', vars: { task: strip(n.title, /^Đạt Milestone\s+(.*)$/) } };
     case 'GOAL_REACHED_100':
       return { state: 'milestone_goal_done', mood: 'happy', vars: { task: strip(n.title, /^Goal\s+(.*?)\s+đã đạt mục tiêu/) } };
+    case 'XP_PENALIZED': {
+      const m = /^Bị trừ\s+(\d+)\s*XP:\s*(.*)$/.exec(n.title);
+      return { state: 'penalty', mood: 'sad', vars: m ? { task: m[2]!, xp: Number(m[1]) } : {} };
+    }
+    case 'LEVEL_DOWN': {
+      const level = Number(n.objectId ?? /(\d+)\s*$/.exec(n.title)?.[1]);
+      return { state: 'level_down', mood: 'sad', vars: Number.isFinite(level) && level > 0 ? { level } : {} };
+    }
     default:
       return null;
   }

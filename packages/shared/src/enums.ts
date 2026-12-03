@@ -50,7 +50,7 @@ export const NotificationType = [
   // TASK_MISSED / TASK_DEADLINE_SOON: không còn được tạo (ticket 18); giữ lại để đọc được dữ liệu cũ.
   'TASK_MISSED', 'TASK_DEADLINE_SOON', 'GOAL_REACHED_100', 'GOAL_BEHIND', 'GOAL_NEAR_DUE',
   'MILESTONE_COMPLETED', 'LEVEL_UP', 'POOL_REWARD', 'CALENDAR_SYNC_ERROR', 'CALENDAR_EVENT_DELETED', 'EXTERNAL_APP_INACTIVE',
-  'SESSION_START', 'XP_PENALIZED',
+  'SESSION_START', 'XP_PENALIZED', 'LEVEL_DOWN',
 ] as const;
 export type NotificationType = (typeof NotificationType)[number];
 

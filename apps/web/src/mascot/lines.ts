@@ -6,13 +6,15 @@ import task_done from './lines/task_done.json';
 import overdue from './lines/overdue.json';
 import milestone_goal_done from './lines/milestone_goal_done.json';
 import level_up from './lines/level_up.json';
+import penalty from './lines/penalty.json';
+import level_down from './lines/level_down.json';
 
-/** Trạng thái lời thoại của Sócc. Ticket 22 thêm penalty và level_down. */
-export type LineState = 'greeting' | 'idle_chatter' | 'clicked' | 'session_start' | 'task_done' | 'overdue' | 'milestone_goal_done' | 'level_up';
+/** Trạng thái lời thoại của Sócc. */
+export type LineState = 'greeting' | 'idle_chatter' | 'clicked' | 'session_start' | 'task_done' | 'overdue' | 'milestone_goal_done' | 'level_up' | 'penalty' | 'level_down';
 export type LineVars = { task?: string; xp?: number; level?: number; n?: number };
 
 export const LINES: Record<LineState, string[]> = {
-  greeting, idle_chatter, clicked, session_start, task_done, overdue, milestone_goal_done, level_up,
+  greeting, idle_chatter, clicked, session_start, task_done, overdue, milestone_goal_done, level_up, penalty, level_down,
 };
 
 const PLACEHOLDER = /\{(task|xp|level|n)\}/g;
