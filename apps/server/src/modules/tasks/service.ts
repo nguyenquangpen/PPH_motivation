@@ -293,6 +293,18 @@ export class TaskService {
     this.ctx.events.emit('task.content_changed', { taskId: id });
   }
 
+  /** Ticket 25: Event Task chưa quá hạn bị dời trên Google → deadline = giờ kết thúc mới (Google thắng, không kiểm luật tương lai). */
+  setDeadlineFromCalendar(id: string, deadline: string): void {
+    const r = this.row(id);
+    if (r.deadline === deadline || !OPEN.includes(r.status) || this.isMissed(r)) return;
+    this.ctx.db.prepare('UPDATE tasks SET deadline=?, updated_at=? WHERE id=?').run(deadline, this.ctx.nowIso(), id);
+    this.ctx.services.activity.log({
+      type: 'TASK_RESCHEDULED', message: `Deadline cập nhật từ Google Calendar: ${r.title}`, taskId: id, goalId: r.goal_id,
+      before: { deadline: r.deadline }, after: { deadline },
+    });
+    this.ctx.events.emit('task.deadline_changed', { taskId: id, before: r.deadline, after: deadline });
+  }
+
   /** Xóa (soft). Task COMPLETED cần confirm → Undo nguyên tử rồi soft delete. Penalty giữ nguyên. */
   delete(id: string, confirm: boolean): { deleted: true } {
     const r = this.row(id);
@@ -407,11 +419,12 @@ export class TaskService {
   }
 
   /** Cancel: trước deadline không cần lý do; khi Missed bắt buộc lý do. Phạt do module penalty xử lý qua event. */
-  cancel(id: string, opts: { reasonTagId?: string } = {}): TaskDto {
+  cancel(id: string, opts: { reasonTagId?: string; withoutReason?: boolean } = {}): TaskDto {
     const r = this.row(id);
     this.assertFrom(r, OPEN, 'cancel');
     const wasMissed = this.isMissed(r);
-    if (wasMissed && !opts.reasonTagId) throw rule(ErrorCode.REASON_REQUIRED, 'Task đã quá hạn — cần chọn lý do khi hủy');
+    // withoutReason: Event bị xóa trên Google (ticket 25) — không có chỗ hỏi lý do, tính như hủy không lý do (bị phạt)
+    if (wasMissed && !opts.reasonTagId && !opts.withoutReason) throw rule(ErrorCode.REASON_REQUIRED, 'Task đã quá hạn — cần chọn lý do khi hủy');
     const tagId = opts.reasonTagId ?? r.missed_reason_tag_id;
     if (opts.reasonTagId) this.ensureTag(opts.reasonTagId);
     const now = this.ctx.nowIso();
