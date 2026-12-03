@@ -6,7 +6,7 @@ import { api, type TaskDetail } from '../api/endpoints';
 import { qk, TASK_CHANGE, useGoals, useInvalidate, useReasons, useTimezone } from '../api/queries';
 import { errorMessage, isApiError } from '../api/client';
 import { TaskForm } from '../components/TaskForm';
-import { CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from '../components/taskActions';
+import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from '../components/taskActions';
 import { TaskSessions } from '../components/TaskSessions';
 import { Badge, ErrorText, Modal, QueryView, useToast } from '../components/ui';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
@@ -31,6 +31,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
   const { start, complete, undo } = useTaskActions();
   const [actual, setActual] = useState(t.actualDuration != null ? String(t.actualDuration) : '');
   const [edit, setEdit] = useState(false);
+  const [backdate, setBackdate] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [review, setReview] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
@@ -101,6 +102,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
               >
                 ✓ Hoàn thành
               </button>
+              <button className="btn-ghost" onClick={() => setBackdate(true)}>Đã xong hôm qua</button>
               <button className="btn-ghost" onClick={() => setCancel(true)}>Hủy Task</button>
             </>
           )}
@@ -165,6 +167,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
           <TaskForm task={t} onDone={() => setEdit(false)} onCancel={() => setEdit(false)} />
         </Modal>
       )}
+      {backdate && <BackdateCompleteDialog task={t} onClose={() => setBackdate(false)} />}
       {cancel && <CancelDialog task={t} onClose={() => setCancel(false)} />}
       {review && <MissedReviewDialog task={t} onClose={() => setReview(false)} />}
       {confirmUndo && <UndoConfirmDialog task={t} onClose={() => setConfirmUndo(false)} />}

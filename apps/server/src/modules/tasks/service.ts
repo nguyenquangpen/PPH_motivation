@@ -5,7 +5,7 @@ import {
 import type { AppContext } from '../../core/context.js';
 import { notFound, rule, validation } from '../../core/errors.js';
 import { newId } from '../../core/ids.js';
-import { dayRangeUtc, localDate, normalizeDeadline } from '../../core/time.js';
+import { addDays, dayRangeUtc, localDate, normalizeDeadline } from '../../core/time.js';
 
 export type TaskRow = {
   id: string; title: string; description: string | null; priority: Priority; contribution: number;
@@ -276,22 +276,27 @@ export class TaskService {
     return this.get(id);
   }
 
-  complete(id: string, opts: { actualDuration?: number } = {}): TaskDto {
+  /**
+   * Hoàn thành Task. `completedAt` (tùy chọn) = hoàn thành lùi: trong [đầu ngày hôm qua theo múi giờ Owner, bây giờ], không trước lúc tạo Task.
+   * Thời điểm đó được dùng cho bản ghi hoàn thành, Streak và giới hạn XP theo ngày; `now` vẫn là thời điểm ghi giao dịch.
+   */
+  complete(id: string, opts: { actualDuration?: number; completedAt?: string } = {}): TaskDto {
     const r = this.row(id);
     this.assertFrom(r, OPEN, 'complete');
     const now = this.ctx.nowIso();
+    const at = opts.completedAt ? this.parseBackdate(opts.completedAt, r, now) : now;
     const ledger = this.ctx.services.ledger;
     if (opts.actualDuration !== undefined) {
       this.ctx.db.prepare('UPDATE tasks SET actual_duration = ? WHERE id = ?').run(opts.actualDuration, id);
     }
-    this.ctx.db.prepare("UPDATE tasks SET status='COMPLETED', completed_at=?, updated_at=? WHERE id=?").run(now, now, id);
+    this.ctx.db.prepare("UPDATE tasks SET status='COMPLETED', completed_at=?, updated_at=? WHERE id=?").run(at, now, id);
     this.addHistory(id, r.status, 'COMPLETED', null);
     this.ctx.services.activity.log({ type: 'TASK_COMPLETED', message: `Hoàn thành Task ${r.title}`, taskId: id, goalId: r.goal_id });
 
     const contributionEntryId = r.goal_id && r.contribution > 0 ? ledger.addContribution(r.goal_id, id, r.contribution) : null;
     // XP = XP gốc theo ưu tiên × mức XP của Goal tại thời điểm hoàn thành; thưởng ngay, không qua Pool.
     // Giới hạn chống lạm phát: mỗi Goal mỗi ngày (theo ngày hoàn thành, múi giờ Owner) chỉ ${MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY} lần hoàn thành đầu tiên có XP.
-    const capped = this.xpCompletionsOnDay(r.goal_id, now) >= MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY;
+    const capped = this.xpCompletionsOnDay(r.goal_id, at) >= MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY;
     let xpTxId: string | null = null;
     if (capped) {
       this.ctx.services.activity.log({
@@ -308,11 +313,26 @@ export class TaskService {
         `INSERT INTO task_completions (id, task_id, completed_at, contribution, goal_id, is_small, contribution_entry_id, xp_transaction_id, pool_entry_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(completionId, id, now, r.contribution, r.goal_id, 0, contributionEntryId, xpTxId, null);
+      .run(completionId, id, at, r.contribution, r.goal_id, 0, contributionEntryId, xpTxId, null);
     this.ctx.services.notifications.hideForObject('TASK', id, ['TASK_DEADLINE_SOON', 'TASK_MISSED']);
     this.ctx.events.emit('task.status_changed', { taskId: id, from: r.status, to: 'COMPLETED' });
-    this.ctx.events.emit('task.completed', { taskId: id, goalId: r.goal_id, completionId });
+    this.ctx.events.emit('task.completed', { taskId: id, goalId: r.goal_id, completionId, completedAt: at });
     return this.get(id);
+  }
+
+  /** Kiểm tra thời điểm hoàn thành lùi; lỗi → 422. Trả về ISO UTC chuẩn hóa. */
+  private parseBackdate(input: string, r: TaskRow, now: string): string {
+    const tz = this.ctx.tz();
+    const chosen = new Date(input).toISOString();
+    const earliest = dayRangeUtc(addDays(localDate(now, tz), -1), tz).start;
+    if (chosen > now || chosen < earliest || chosen < r.created_at) {
+      throw rule(
+        ErrorCode.VALIDATION,
+        'Thời điểm hoàn thành phải từ đầu ngày hôm qua đến bây giờ và không trước lúc tạo Task',
+        { completedAt: chosen, earliest: earliest > r.created_at ? earliest : r.created_at, latest: now },
+      );
+    }
+    return chosen;
   }
 
   /** Số lần hoàn thành còn hiệu lực đang giữ XP của Goal trong ngày lịch (múi giờ Owner) của `at`. Lần hoàn thành đã hoàn tác không tính. */

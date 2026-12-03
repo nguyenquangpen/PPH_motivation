@@ -22,7 +22,11 @@ export type CreateTaskInput = z.infer<typeof CreateTaskSchema>;
 export const UpdateTaskSchema = CreateTaskSchema.partial().extend({ actualDuration: Duration.nullish() });
 export type UpdateTaskInput = z.infer<typeof UpdateTaskSchema>;
 
-export const CompleteTaskSchema = z.object({ actualDuration: Duration.optional() });
+export const CompleteTaskSchema = z.object({
+  actualDuration: Duration.optional(),
+  /** Hoàn thành lùi: từ đầu ngày hôm qua (múi giờ Owner) đến bây giờ, không trước lúc tạo Task. */
+  completedAt: IsoDateTime.optional(),
+});
 export const CancelTaskSchema = z.object({ reasonTagId: Uuid.optional() });
 export const MissedReviewSchema = z.object({
   reasonTagId: Uuid,

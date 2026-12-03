@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CheckinDateParamSchema, CheckinSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { localDate } from '../../core/time.js';
 import { StreakService } from './service.js';
 
 const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -12,6 +13,10 @@ export const streakModule: HubModule = {
     ctx.services.streak = new StreakService(ctx);
   },
   wire(ctx) {
+    ctx.events.on('task.completed', (p) => {
+      const date = localDate(p.completedAt, ctx.tz());
+      if (date < localDate(ctx.nowIso(), ctx.tz())) ctx.services.streak.refundFreezeForActiveDay(date);
+    });
     ctx.scheduler.register({ name: 'streak.freeze', run: (nowIso) => ctx.services.streak.processEndedDays(nowIso) });
   },
   routes(app, ctx) {

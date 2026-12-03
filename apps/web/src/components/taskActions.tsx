@@ -26,7 +26,7 @@ export function useTaskActions() {
   const after = () => inv(TASK_CHANGE);
 
   const complete = useMutation({
-    mutationFn: (v: { id: string; actualDuration?: number }) => api.completeTask(v.id, v.actualDuration),
+    mutationFn: (v: { id: string; actualDuration?: number; completedAt?: string }) => api.completeTask(v.id, v.actualDuration, v.completedAt),
     onSuccess: (t) => { toast(completedMessage(t)); return after(); },
     onError,
   });
@@ -41,6 +41,31 @@ export function useTaskActions() {
     onError,
   });
   return { complete, start, undo };
+}
+
+/** Hoàn thành lùi: đánh dấu xong vào một giờ của hôm qua (Streak giữ nguyên chuỗi). Mặc định: hôm qua đúng giờ của deadline, hoặc 21:00. */
+export function BackdateCompleteDialog({ task, onClose }: { task: TaskDto; onClose: () => void }) {
+  const tz = useTimezone();
+  const { complete } = useTaskActions();
+  const yesterday = DateTime.now().setZone(tz).minus({ days: 1 });
+  const dl = task.deadline ? DateTime.fromISO(task.deadline).setZone(tz) : null;
+  const def = yesterday.set({ hour: dl ? dl.hour : 21, minute: dl ? dl.minute : 0, second: 0, millisecond: 0 });
+  const [value, setValue] = useState(def.toFormat("yyyy-LL-dd'T'HH:mm"));
+  const iso = localInputToIso(value, tz);
+  return (
+    <Modal title="Đã xong hôm qua" onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm">Ghi “{task.title}” là đã xong vào giờ này (chỉ từ đầu ngày hôm qua đến bây giờ). Streak của ngày đó được giữ.</p>
+        <DateTimePicker label="Hoàn thành lúc" value={value} onChange={setValue} />
+        <div className="flex justify-end gap-2">
+          <button className="btn-ghost" onClick={onClose}>Đóng</button>
+          <button className="btn-success" disabled={!iso || complete.isPending}
+            onClick={() => complete.mutate({ id: task.id, completedAt: iso }, { onSuccess: onClose })}>Xác nhận</button>
+        </div>
+        <ErrorText error={complete.error} />
+      </div>
+    </Modal>
+  );
 }
 
 /** One-click Complete button (Dashboard / lists). */

@@ -2,7 +2,7 @@ import type { NotificationType, TaskStatus } from '@pph/shared';
 
 /** Danh sách event domain. Handler chạy đồng bộ trong cùng transaction với nơi phát. */
 export type DomainEvents = {
-  'task.completed': { taskId: string; goalId: string | null; completionId: string };
+  'task.completed': { taskId: string; goalId: string | null; completionId: string; completedAt: string };
   'task.undone': { taskId: string; goalId: string | null; completionId: string };
   'task.cancelled': { taskId: string; goalId: string | null; wasMissed: boolean; reasonTagId: string | null; deadline: string | null };
   'task.deleted': { taskId: string; goalId: string | null };

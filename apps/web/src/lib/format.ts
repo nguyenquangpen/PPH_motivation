@@ -120,7 +120,7 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   TASK_CANCELLED: 'Hủy Task', TASK_DELETED: 'Xóa Task', TASK_RESCHEDULED: 'Dời deadline Task',
   TASK_REASON_CHANGED: 'Đổi lý do bỏ lỡ', TASK_PENALIZED: 'Phạt Task', TASK_PENALTY_REVERSED: 'Hoàn phạt Task',
   REASON_TAG_CREATED: 'Tạo lý do bỏ lỡ', REASON_TAG_UPDATED: 'Sửa lý do bỏ lỡ', REASON_TAG_DELETED: 'Xóa lý do bỏ lỡ',
-  XP_TASK_REWARD: 'XP: Thưởng Task', XP_POOL_REWARD: 'XP: Quy đổi điểm tích lũy cũ', POOL_SETTLED: 'Đổi luật XP', TASK_XP_CAPPED: 'Hết lượt XP trong ngày', LEVEL_DOWN: 'Tụt level', XP_MILESTONE_REWARD: 'XP: Thưởng Milestone',
+  XP_TASK_REWARD: 'XP: Thưởng Task', XP_POOL_REWARD: 'XP: Quy đổi điểm tích lũy cũ', POOL_SETTLED: 'Đổi luật XP', TASK_XP_CAPPED: 'Hết lượt XP trong ngày', LEVEL_DOWN: 'Tụt level', STREAK_FREEZE_REFUNDED: 'Hoàn Streak Freeze', XP_MILESTONE_REWARD: 'XP: Thưởng Milestone',
   XP_GOAL_REWARD: 'XP: Thưởng Goal', XP_REWARD_REVERSAL: 'XP: Đảo thưởng', XP_REDEEM: 'XP: Đổi quà',
   XP_REDEEM_REVERSAL: 'XP: Hoàn tác đổi quà', XP_PENALTY: 'XP: Phạt', XP_PENALTY_REVERSAL: 'XP: Hoàn phạt', LEVEL_UP: 'Lên level',
   SHOP_ITEM_CREATED: 'Tạo vật phẩm', SHOP_ITEM_UPDATED: 'Sửa vật phẩm', SHOP_ITEM_DELETED: 'Xóa vật phẩm',

@@ -188,4 +188,49 @@ describe('F-13 Streak', () => {
     expect(m['2026-11-06']).toBe('EMPTY');
     expect(m['2026-10-31']).toBe('EMPTY');
   });
+
+  // ---- Hoàn thành lùi (overhaul ticket 16) ----
+  scenario('[F-13] Hoàn thành lùi hôm qua giữ Streak', async () => {
+    const t = createTestApp(at('2026-11-03', '10:00'));
+    const a = t.f.task({ title: 'A' });
+    const late = t.f.task({ title: 'T' });
+    t.f.complete(a.id);
+    t.clock.set(at('2026-11-04', '10:00'));
+    completeOn(t, '2026-11-04');
+    t.clock.set(at('2026-11-06', '10:00'));
+    t.f.settings({ freezesPerMonth: 0 });
+    const res = await t.api.post(`/api/v1/tasks/${late.id}/complete`, { completedAt: at('2026-11-05', '21:00') });
+    expect(res.status).toBe(200);
+    expect(res.body.completedAt).toBe(new Date(at('2026-11-05', '21:00')).toISOString());
+    expect((t.db.prepare('SELECT completed_at FROM task_completions WHERE task_id = ?').get(late.id) as any).completed_at).toBe(new Date(at('2026-11-05', '21:00')).toISOString());
+    expect(dayState(t, '2026-11-05')).toBe('ACTIVE');
+    expect(t.s.streak.get().current).toBe(3);
+  });
+
+  scenario('[F-13] Hoàn thành lùi hoàn Freeze đã tiêu', async () => {
+    const t = createTestApp(at('2026-11-03', '10:00'));
+    const late = t.f.task({ title: 'T' });
+    completeOn(t, '2026-11-03');
+    completeOn(t, '2026-11-04');
+    t.clock.set(at('2026-11-06', '10:00'));
+    t.f.tick();
+    expect(t.s.streak.get().freezesLeft).toBe(1);
+    expect(dayState(t, '2026-11-05')).toBe('FREEZE');
+    await t.api.post(`/api/v1/tasks/${late.id}/complete`, { completedAt: at('2026-11-05', '21:00') });
+    expect(t.s.streak.get().freezesLeft).toBe(2);
+    expect(dayState(t, '2026-11-05')).toBe('ACTIVE');
+    expect(t.f.activity().some((a) => a.type === 'STREAK_FREEZE_REFUNDED')).toBe(true);
+    expect(t.s.streak.get().current).toBe(3);
+  });
+
+  scenario('[F-13] Hoàn thành lùi ngoài khoảng bị từ chối', async () => {
+    const t = createTestApp(at('2026-11-04', '10:00'));
+    const task = t.f.task();
+    t.clock.set(at('2026-11-06', '10:00'));
+    for (const bad of [at('2026-11-04', '23:59'), at('2026-11-06', '10:01'), at('2026-11-04', '09:00')]) {
+      expect((await t.api.post(`/api/v1/tasks/${task.id}/complete`, { completedAt: bad })).status).toBe(422);
+    }
+    expect(t.s.tasks.get(task.id).status).not.toBe('COMPLETED');
+    expect(t.f.xpTx()).toHaveLength(0);
+  });
 });
