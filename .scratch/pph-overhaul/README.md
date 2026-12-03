@@ -37,5 +37,6 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | 23 | Lịch "PPH" trên Google | — |
 | 24 | Event trong lịch "PPH" tự thành Task | 09, 10, 23 |
 | 25 | Xóa/dời Event trên Google tuân theo luật phạt | 15, 24 |
+| 26 | Chọn nhân vật trong Cài đặt (để sau) | 20, 22 |
 
 Frontier (bắt đầu ngay): 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 18, 19, 20, 23.

@@ -65,11 +65,12 @@
 
 **Sócc (web)**
 - **Assets:** CraftPix "Free Top-Down Hunt Animals Pixel Sprite Pack" (https://craftpix.net/freebies/free-top-down-hunt-animals-pixel-sprite-pack/), the fox. License (https://craftpix.net/file-licenses/ §2.2.1) forbids redistributing the art files, and the repo is public, so:
-  - sprite files live in a git-ignored folder (`apps/web/public/mascot/fox/`), downloaded once by the Owner;
+  - sprite files live in a git-ignored folder (`apps/web/public/mascot/sprites/<animal>/`), copied once from the Owner's download (currently in the git-ignored `docs/craftpix-*/` folder);
   - the installer build bundles them (allowed: use inside an application);
   - a committed placeholder (simple own SVG) is used when the folder is missing — dev, tests and CI.
   - A short README in the folder's parent explains where to download and which files to extract.
-- **Animation mapping** (exact frame size/rows: measure after download): idle → idle; walk/run → short walks along the bottom edge; happy → run/jump + "🎉" overlay; sad → hurt + "💧" overlay; talk → idle + bubble. Sprites drawn with CSS `steps()` on a sprite sheet; no animation library.
+- **Sprite format (measured 2026-12-03):** 5 animals — Fox, Hare, Deer, Boar, Black_grouse. Each animation is one PNG sheet (with and without shadow): **32×32 px frames, 4 rows = 4 directions** (down, up, left, right — from the Fox idle sheet), frame count = width / 32 (Idle 4, Walk/Run 5–6, Hurt 4, Death 6–7). States per animal: Idle, Walk, Run (not Black_grouse), Hurt, Death; extra: Boar Attack, Black_grouse Flight. Render scaled ×2–3 with `image-rendering: pixelated`.
+- **Animation mapping:** idle → idle; walk/run → short walks along the bottom edge; happy → run/jump + "🎉" overlay; sad → hurt + "💧" overlay; talk → idle + bubble. Sprites drawn with CSS `steps()` on a sprite sheet; no animation library.
 - **States and line files:** `apps/web/src/mascot/lines/<state>.json`, Vietnamese, ~15 lines each, placeholders `{task}`, `{xp}`, `{level}`, `{n}`. States: `greeting`, `idle_chatter`, `clicked`, `session_start`, `task_done`, `penalty`, `level_up`, `level_down`, `milestone_goal_done`, `overdue`.
 - **Random pick** avoids repeating the last line of the same state.
 - **Idle chatter:** random delay 10–30 min, only while `document.visibilityState === 'visible'`; timer restarts after any speech.
@@ -85,7 +86,8 @@
 ## Out of Scope
 
 - Sócc walking to UI elements or pointing at cards; menus or input in Sócc (decided against).
-- Voice/sound, multiple characters, choosing another animal in Settings.
+- Voice/sound, more than one character on screen at once.
+- Choosing another animal in Settings — planned as ticket 26 (later).
 - Notifications on mobile.
 
 ## Further Notes
