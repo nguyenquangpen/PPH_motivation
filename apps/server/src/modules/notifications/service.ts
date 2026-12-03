@@ -20,7 +20,7 @@ export type { NotificationDto };
 /**
  * F-19 In-app Notification.
  * notify()/hideForObject(): CORE — mọi module dùng.
- * Rule: LEVEL_UP, POOL_REWARD, SESSION_START. Chỉ SESSION_START/XP_PENALIZED không silent.
+ * Rule: LEVEL_UP, POOL_REWARD, SESSION_START, XP_PENALIZED, LEVEL_DOWN. Chỉ SESSION_START/XP_PENALIZED không silent.
  */
 export class NotificationService {
   constructor(private ctx: AppContext) {}
@@ -100,6 +100,22 @@ export class NotificationService {
         title: `Lên Level ${tx.levelAfter}`, body: null,
       });
     }
+  }
+
+  /** XP_PENALIZED (loud) từ xp.penalized, nêu Task và số XP thực trừ. */
+  onPenalized(p: { taskId: string; title: string; amount: number; transactionId: string }): void {
+    this.notify({
+      type: 'XP_PENALIZED', objectType: 'TASK', objectId: p.taskId, dedupeKey: `XP_PENALIZED:${p.transactionId}`,
+      title: `Bị trừ ${p.amount} XP: ${p.title}`, body: 'Task quá hạn bị phạt',
+    });
+  }
+
+  /** LEVEL_DOWN (silent, nguồn cho Sócc) từ level.down. */
+  onLevelDown(p: { levelBefore: number; levelAfter: number; taskId: string | null }): void {
+    this.notify({
+      type: 'LEVEL_DOWN', objectType: 'LEVEL', objectId: String(p.levelAfter), dedupeKey: `LEVEL_DOWN:${p.taskId ?? '-'}:${p.levelBefore}:${p.levelAfter}`,
+      title: `Tụt xuống Level ${p.levelAfter}`, body: null,
+    });
   }
 
   /** Job SESSION_START: phiên của Task mở có start trong (now − 5 phút, now] → báo 1 lần / (phiên, giờ bắt đầu). Dời phiên → giờ mới nên báo lại. */

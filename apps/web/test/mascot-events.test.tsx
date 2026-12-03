@@ -31,7 +31,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(
 
 describe('event line files', () => {
   it('every event state has its placeholders and still works with minimal values', async () => {
-    const need: Record<string, string> = { session_start: '{task}', task_done: '{xp}', overdue: '{n}', milestone_goal_done: '{task}', level_up: '{level}' };
+    const need: Record<string, string> = { session_start: '{task}', task_done: '{xp}', overdue: '{n}', milestone_goal_done: '{task}', level_up: '{level}', penalty: '{xp}', level_down: '{level}' };
     for (const [state, ph] of Object.entries(need)) {
       const lines = LINES[state as keyof typeof LINES];
       expect(lines.length, state).toBeGreaterThanOrEqual(10);
@@ -61,9 +61,15 @@ describe('event mapping', () => {
       .toMatchObject({ state: 'milestone_goal_done', vars: { task: 'Học N3' } });
   });
   it('ignores types Sócc does not announce in this ticket', () => {
-    for (const t of ['GOAL_BEHIND', 'GOAL_NEAR_DUE', 'POOL_REWARD', 'CALENDAR_SYNC_ERROR', 'TASK_MISSED', 'XP_PENALIZED'] as const) {
+    for (const t of ['GOAL_BEHIND', 'GOAL_NEAR_DUE', 'POOL_REWARD', 'CALENDAR_SYNC_ERROR', 'TASK_MISSED'] as const) {
       expect(eventFromNotification(notif(t, { title: 'x' })), t).toBeNull();
     }
+  });
+  it('maps XP_PENALIZED to penalty (task + xp) and LEVEL_DOWN to level_down, both sad', () => {
+    expect(eventFromNotification(notif('XP_PENALIZED', { title: 'Bị trừ 15 XP: Học kanji' })))
+      .toEqual({ state: 'penalty', mood: 'sad', vars: { task: 'Học kanji', xp: 15 } });
+    expect(eventFromNotification(notif('LEVEL_DOWN', { objectId: '4', title: 'Tụt xuống Level 4' })))
+      .toEqual({ state: 'level_down', mood: 'sad', vars: { level: 4 } });
   });
   it('completion carries task and XP (none for small tasks)', () => {
     expect(eventFromCompletion(makeTask({ title: 'Viết', xpReceived: 40 }))).toMatchObject({ state: 'task_done', mood: 'happy', vars: { task: 'Viết', xp: 40 } });
@@ -147,6 +153,26 @@ describe('Sócc reacts to events', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(FEED_MS + 100); });
     expect(matches(text(), 'session_start')).toBe(true);
     expect(screen.getByTestId('mascot-icon').textContent).toBe('⏰');
+  });
+
+  it('announces a penalty with task and XP, then the level drop, sad animation with a drop icon', async () => {
+    vi.useFakeTimers();
+    const items: NotificationDto[] = [];
+    mount(tasksHandler(() => 0), feedHandler(() => items));
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    items.unshift(notif('LEVEL_DOWN', { objectId: '4', title: 'Tụt xuống Level 4', createdAt: '2026-12-03T10:00:01.000Z' }));
+    items.push(notif('XP_PENALIZED', { title: 'Bị trừ 15 XP: Học kanji' }));
+    // danh sách mới nhất trước: [LEVEL_DOWN, XP_PENALIZED] → Sócc nói phạt trước, tụt Cấp sau
+    await act(async () => { await vi.advanceTimersByTimeAsync(FEED_MS + 100); });
+    expect(matches(text(), 'penalty')).toBe(true);
+    expect(text()).toContain('Học kanji');
+    expect(text()).toContain('15 XP');
+    expect(screen.getByTestId('mascot').dataset.mood).toBe('sad');
+    expect(screen.getByTestId('mascot-icon').textContent).toBe('💧');
+    await act(async () => { await vi.advanceTimersByTimeAsync(9_000); });
+    expect(matches(text(), 'level_down')).toBe(true);
+    expect(text()).toContain('4');
   });
 
   it('says an overdue line with {n} when the overdue count goes up, sad animation', async () => {
