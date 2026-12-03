@@ -12,7 +12,7 @@ export type GoalRow = {
   id: string; title: string; description: string | null; category_id: string; status: GoalStatus;
   start_date: string | null; target_date: string | null; target_contribution: number; goal_reward_xp: number | null;
   icon: string | null; color: string | null; completed_at: string | null; completed_contribution_snapshot: number | null;
-  goal_reward_granted: number; created_at: string; updated_at: string; deleted_at: string | null;
+  goal_reward_granted: number; is_system: number; created_at: string; updated_at: string; deleted_at: string | null;
 };
 
 type CategoryRow = { id: string; name: string; name_norm: string; color: string | null; created_at: string; deleted_at: string | null };
@@ -22,6 +22,8 @@ const STATUS_LABEL: Record<GoalStatus, string> = {
 };
 
 /** progress % làm tròn xuống 0,1 (tính bằng số nguyên để tránh sai số dấu phẩy động). */
+export const GENERAL_GOAL_TITLE = 'Việc chung';
+
 export const percentOf = (completed: number, target: number): number => Math.floor((completed * 1000) / target) / 10;
 
 /** Định dạng phần trăm kiểu VN: 1 chữ số thập phân, dấu phẩy. */
@@ -111,7 +113,7 @@ export class GoalService {
     return {
       id: r.id, title: r.title, description: r.description, categoryId: r.category_id, categoryName: cat?.name ?? '',
       status: r.status, startDate: r.start_date, targetDate: r.target_date, targetContribution: r.target_contribution,
-      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, completedAt: r.completed_at,
+      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, isSystem: r.is_system === 1, completedAt: r.completed_at,
       completedContributionSnapshot: r.completed_contribution_snapshot, goalRewardGranted: r.goal_reward_granted === 1,
       progress: this.progressOf(r), createdAt: r.created_at, updatedAt: r.updated_at,
     };
@@ -124,7 +126,7 @@ export class GoalService {
       where.push(`status IN (${filters.status.map(() => '?').join(',')})`);
       args.push(...filters.status);
     }
-    const rows = this.ctx.db.prepare(`SELECT * FROM goals WHERE ${where.join(' AND ')} ORDER BY created_at, rowid`).all(...args) as GoalRow[];
+    const rows = this.ctx.db.prepare(`SELECT * FROM goals WHERE ${where.join(' AND ')} ORDER BY is_system, created_at, rowid`).all(...args) as GoalRow[];
     return rows.map((r) => this.toDto(r));
   }
 
@@ -152,6 +154,13 @@ export class GoalService {
 
   private progressOf(r: GoalRow): GoalProgressDto {
     const completed = this.ctx.services.ledger.goalContribution(r.id);
+    if (r.is_system === 1) {
+      // Không target → không có % tiến độ / cảnh báo; chỉ giữ số đã đóng góp.
+      return {
+        completedContribution: completed, targetContribution: 0, progressPercent: 0, displayPercent: 0,
+        overflowContribution: 0, remainingContribution: 0, expectedPercent: null, daysRemaining: null, warnings: [],
+      };
+    }
     const target = r.target_contribution;
     const progressPercent = percentOf(completed, target);
     const s = this.ctx.services.settings.get();
@@ -188,6 +197,41 @@ export class GoalService {
     return r?.status === 'PAUSED';
   }
 
+  // ================= Goal hệ thống "Việc chung" =================
+
+  /** Trả id Goal "Việc chung"; tạo nếu chưa có (idempotent, tối đa một). Gọi trong transaction. */
+  ensureGeneralGoal(): string {
+    const have = this.ctx.db.prepare('SELECT id FROM goals WHERE is_system = 1').get() as { id: string } | undefined;
+    if (have) return have.id;
+    const cat = (this.ctx.db.prepare('SELECT id FROM goal_categories WHERE name_norm = ? AND deleted_at IS NULL').get(normName('Other')) ??
+      this.ctx.db.prepare('SELECT id FROM goal_categories WHERE deleted_at IS NULL ORDER BY created_at, rowid LIMIT 1').get()) as { id: string } | undefined;
+    const categoryId = cat?.id ?? this.createCategory({ name: 'Other' }).id;
+    const id = newId();
+    const now = this.ctx.nowIso();
+    this.ctx.db
+      .prepare(
+        `INSERT INTO goals (id, title, category_id, status, target_contribution, is_system, created_at, updated_at)
+         VALUES (?, ?, ?, 'ACTIVE', 0, 1, ?, ?)`,
+      )
+      .run(id, GENERAL_GOAL_TITLE, categoryId, now, now);
+    return id;
+  }
+
+  /** Startup: chuyển Task (chưa xóa) chưa có Goal vào "Việc chung". Trả số Task đã chuyển. */
+  adoptOrphanTasks(): number {
+    const orphans = this.ctx.db.prepare('SELECT COUNT(*) c FROM tasks WHERE goal_id IS NULL AND deleted_at IS NULL').get() as { c: number };
+    if (orphans.c === 0) return 0;
+    const id = this.ensureGeneralGoal();
+    this.ctx.db.prepare('UPDATE tasks SET goal_id = ? WHERE goal_id IS NULL AND deleted_at IS NULL').run(id);
+    return orphans.c;
+  }
+
+  private assertNotSystem(r: GoalRow, action: string): void {
+    if (r.is_system === 1) {
+      throw rule(ErrorCode.GOAL_SYSTEM_PROTECTED, `Goal hệ thống "${r.title}" không thể ${action}`, { goalId: r.id });
+    }
+  }
+
   // ================= Goal write =================
 
   private assertDates(start: string | null, target: string | null): void {
@@ -220,6 +264,7 @@ export class GoalService {
 
   update(id: string, input: UpdateGoalInput): GoalDto {
     const r = this.row(id);
+    if (Object.keys(input).length) this.assertNotSystem(r, 'chỉnh sửa');
     if (input.status === 'COMPLETED' && r.status !== 'COMPLETED') {
       throw rule(ErrorCode.GOAL_COMPLETE_VIA_ENDPOINT, "Không thể đặt Completed trực tiếp — hãy dùng chức năng 'Đánh dấu hoàn thành'");
     }
@@ -288,6 +333,7 @@ export class GoalService {
   /** Soft delete: Task, liên kết và ledger giữ nguyên. */
   delete(id: string): { deleted: true } {
     const r = this.row(id);
+    this.assertNotSystem(r, 'xóa');
     const now = this.ctx.nowIso();
     this.ctx.db.prepare('UPDATE goals SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, id);
     this.ctx.services.notifications.hideForObject('GOAL', id);
@@ -298,6 +344,7 @@ export class GoalService {
   /** F-03: xác nhận hoàn thành. GOAL_REWARD trao tối đa 1 lần trong vòng đời Goal. */
   complete(id: string, opts: { confirmBelow100?: boolean } = {}): GoalDto {
     const r = this.row(id);
+    this.assertNotSystem(r, 'hoàn thành');
     if (r.status === 'COMPLETED') throw conflict(ErrorCode.CONFLICT, 'Goal đã hoàn thành', { status: r.status });
     const completed = this.ctx.services.ledger.goalContribution(id);
     const pct = percentOf(completed, r.target_contribution);
@@ -327,7 +374,7 @@ export class GoalService {
   /** goal.contribution_changed: Activity tiến độ + gợi ý hoàn thành khi vượt 100%. */
   onContributionChanged(p: { goalId: string; before: number; after: number }): void {
     const r = this.ctx.db.prepare('SELECT * FROM goals WHERE id = ?').get(p.goalId) as GoalRow | undefined;
-    if (!r) return;
+    if (!r || r.is_system === 1) return;
     const before = percentOf(p.before, r.target_contribution);
     const after = percentOf(p.after, r.target_contribution);
     this.ctx.services.activity.log({

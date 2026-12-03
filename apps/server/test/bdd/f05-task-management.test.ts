@@ -48,7 +48,9 @@ describe('F-05 Task Management', () => {
     const t = createTestApp();
     const res = await t.api.post('/api/v1/tasks', base);
     expect(res.status).toBe(201);
-    expect(res.body.goalId).toBeNull();
+    // Overhaul 10: Task không chọn Goal tự vào Goal hệ thống "Việc chung".
+    const general = (await t.api.get('/api/v1/goals')).body.find((g: any) => g.isSystem);
+    expect(res.body.goalId).toBe(general.id);
   });
 
   scenario('[F-05] Goal không hợp lệ', async () => {

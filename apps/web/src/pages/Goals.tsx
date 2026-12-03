@@ -62,7 +62,7 @@ export function GoalsPage() {
                 <li key={g.id} className="min-w-0">
                   <GoalCard
                     g={g}
-                    actions={
+                    actions={g.isSystem ? undefined : (
                       <>
                         <button className="btn-ghost btn-sm" onClick={() => setEditing(g)}>Sửa</button>
                         <button
@@ -72,7 +72,7 @@ export function GoalsPage() {
                           Xóa
                         </button>
                       </>
-                    }
+                    )}
                   />
                 </li>
               ))}

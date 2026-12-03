@@ -21,6 +21,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   const toast = useToast();
   const goals = useGoals();
   const locked = task?.status === 'COMPLETED';
+  const generalGoalId = goals.data?.find((g) => g.isSystem)?.id;
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'MEDIUM');
@@ -146,9 +147,9 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       {showMore && (
         <div className="grid grid-cols-12 gap-3 rounded-md border border-dashed border-slate-300 p-3 dark:border-slate-700">
           <Field label="Goal" className="col-span-6">
-            <select value={goalId} disabled={locked} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
-              <option value="">— Không gắn Goal —</option>
-              {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+            <select value={goalId === generalGoalId ? '' : goalId} disabled={locked} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
+              <option value="">— Việc chung (mặc định) —</option>
+              {(goals.data ?? []).filter((g) => !g.isSystem).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
             </select>
           </Field>
           <div className="col-span-6 flex flex-col gap-1">

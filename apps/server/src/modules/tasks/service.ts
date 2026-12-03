@@ -132,8 +132,9 @@ export class TaskService {
   create(input: CreateTaskInput): TaskDto {
     const priority = this.checkPriority(input.priority);
     const now = this.ctx.nowIso();
-    const goalId = input.goalId ?? null;
-    if (goalId) this.ensureGoal(goalId);
+    // Mọi Task đều có Goal: không chọn → "Việc chung".
+    if (input.goalId) this.ensureGoal(input.goalId);
+    const goalId = input.goalId ?? this.ctx.services.goals.ensureGeneralGoal();
     const milestoneIds = input.milestoneIds ?? [];
     this.ensureMilestones(milestoneIds, goalId);
     const deadline = input.deadline ? this.parseFutureDeadline(input.deadline) : null;
@@ -174,6 +175,8 @@ export class TaskService {
       deadline: r.deadline,
     };
     if (input.goalId !== undefined && next.goal_id && next.goal_id !== r.goal_id) this.ensureGoal(next.goal_id);
+    // Task chưa hoàn thành mà không có Goal (bỏ chọn, hoặc Task cũ) → "Việc chung". Task đã hoàn thành giữ nguyên.
+    if (!next.goal_id && r.status !== 'COMPLETED') next.goal_id = this.ctx.services.goals.ensureGeneralGoal();
     const milestoneIds = input.milestoneIds ?? (next.goal_id === r.goal_id ? this.milestoneIds(id) : []);
     this.ensureMilestones(milestoneIds, next.goal_id);
     if (input.deadline !== undefined) next.deadline = input.deadline ? this.parseFutureDeadline(input.deadline) : null;

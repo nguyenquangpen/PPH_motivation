@@ -168,12 +168,20 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
         <Badge>{GOAL_STATUS_LABEL[g.status]}</Badge>
         <Badge color="blue">{g.categoryName}</Badge>
         {p.warnings.map((w) => <Badge key={w} color="amber">{WARNING_LABEL[w] ?? w}</Badge>)}
-        <div className="ml-auto flex gap-2">
-          <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
-          <CompleteGoalButton g={g} />
-        </div>
+        {!g.isSystem && (
+          <div className="ml-auto flex gap-2">
+            <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
+            <CompleteGoalButton g={g} />
+          </div>
+        )}
       </div>
 
+      {g.isSystem ? (
+        <section className="card text-sm" data-testid="system-goal-info">
+          Goal hệ thống cho Task không chọn Goal. Không có mục tiêu, hạn hay Milestone; không thể xóa hoặc lưu trữ.
+          <div className="mt-2 text-xs muted">Đã đóng góp: <strong>{fmtNum(p.completedContribution)}</strong></div>
+        </section>
+      ) : (
       <section className="card">
         <ProgressBar percent={p.displayPercent} overflow={p.overflowContribution} warn={p.warnings.length > 0} size="lg" />
         <div className="mt-3 grid grid-cols-6 gap-3 text-sm">
@@ -192,8 +200,9 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
         </div>
         {g.description && <p className="mt-3 whitespace-pre-wrap text-sm">{g.description}</p>}
       </section>
+      )}
 
-      <Milestones g={g} />
+      {!g.isSystem && <Milestones g={g} />}
 
       <section className="card">
         <div className="mb-2 flex items-center justify-between">

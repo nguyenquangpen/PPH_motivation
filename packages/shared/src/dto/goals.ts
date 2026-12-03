@@ -45,6 +45,8 @@ export type GoalDto = {
   id: string; title: string; description: string | null; categoryId: string; categoryName: string;
   status: GoalStatus; startDate: string | null; targetDate: string | null; targetContribution: number;
   goalRewardXp: number | null; icon: string | null; color: string | null;
+  /** Goal hệ thống "Việc chung": không target/hạn/Milestone, không xóa/lưu trữ/hoàn thành được. */
+  isSystem: boolean;
   completedAt: string | null; completedContributionSnapshot: number | null; goalRewardGranted: boolean;
   progress: GoalProgressDto; createdAt: string; updatedAt: string;
 };

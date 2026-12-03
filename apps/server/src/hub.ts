@@ -67,6 +67,8 @@ export async function startHub(opts: HubOptions): Promise<Hub> {
   const log = opts.log ?? ((m: string) => console.log(m));
   const db = openDb(join(opts.dataDir, 'hub.db'), { migrationsDir: opts.migrationsDir });
   const { app, ctx } = buildApp(db, opts.clock ?? new SystemClock(), { dataDir: opts.dataDir, calendarProvider: opts.calendarProvider, secretStore: opts.secretStore, initialTimezone: detectTimezone() });
+  // Overhaul 10: Goal hệ thống "Việc chung" + chuyển Task chưa có Goal vào đó (idempotent).
+  db.transaction(() => { ctx.services.goals.ensureGeneralGoal(); ctx.services.goals.adoptOrphanTasks(); })();
   ctx.services.calendar.startBackground(); // Release 2: worker đẩy lịch ~10 giây + đẩy ngay sau mỗi thay đổi
   const backupDir = join(opts.dataDir, 'backups');
 
