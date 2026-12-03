@@ -15,6 +15,11 @@ export const goalsModule: HubModule = {
   },
   wire(ctx) {
     ctx.events.on('goal.contribution_changed', (p) => ctx.services.goals.onContributionChanged(p));
+    ctx.events.on('task.status_changed', (p) => {
+      if (p.to !== 'IN_PROGRESS' && p.to !== 'COMPLETED') return;
+      const goalId = (ctx.db.prepare('SELECT goal_id FROM tasks WHERE id = ?').get(p.taskId) as { goal_id: string | null } | undefined)?.goal_id;
+      ctx.services.goals.autoActivate(goalId ?? null);
+    });
     ctx.scheduler.register({ name: 'goal-warnings', run: () => void ctx.services.goals.evaluateWarnings() });
   },
   routes(app, ctx) {
