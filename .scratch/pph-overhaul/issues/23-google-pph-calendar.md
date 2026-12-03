@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tạo lịch "PPH" một lần (tạo lại nếu đã bị xóa), lưu id
-- [ ] Event mới của Hub đẩy vào lịch PPH
-- [ ] Migration: Event tương lai trên lịch chính được tạo lại trong PPH và xóa khỏi lịch chính; Event quá khứ giữ nguyên
-- [ ] Lịch PPH luôn được kéo về và tính là giờ bận
-- [ ] Test với fake calendar provider
+- [x] Tạo lịch "PPH" một lần (tạo lại nếu đã bị xóa), lưu id
+- [x] Event mới của Hub đẩy vào lịch PPH
+- [x] Migration: Event tương lai trên lịch chính được tạo lại trong PPH và xóa khỏi lịch chính; Event quá khứ giữ nguyên
+- [x] Lịch PPH luôn được kéo về và tính là giờ bận
+- [x] Test với fake calendar provider

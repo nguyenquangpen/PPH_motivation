@@ -122,6 +122,13 @@ export class GoogleCalendarProvider implements CalendarProvider {
     });
   }
 
+  async createCalendar(name: string, timeZone: string): Promise<{ id: string; name: string }> {
+    return this.call(async (api) => {
+      const r = await api.calendars.insert({ requestBody: { summary: name, timeZone } });
+      return { id: r.data.id!, name: r.data.summary ?? name };
+    });
+  }
+
   async createEvent(input: EventInput): Promise<ProviderEvent> {
     return this.call(async (api) => {
       const r = await api.events.insert({ calendarId: input.calendarId, requestBody: body(input) });
