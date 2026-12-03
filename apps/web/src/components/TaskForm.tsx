@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Priority, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
 import { api } from '../api/endpoints';
+import { isApiError } from '../api/client';
 import { qk, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
 import { expectedXp, expectedXpLabel, XP_HELP } from '../lib/xp';
 import { isoToLocalInput, localInputToIso, PRIORITY_LABEL } from '../lib/format';
@@ -45,6 +46,8 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   // XP dự kiến = ưu tiên × mức XP của Goal đang chọn (không chọn → "Việc chung", mức Thấp). Thời lượng không ảnh hưởng.
   const goalLevel = (goalId ? goals.data?.find((g) => g.id === goalId) : goals.data?.find((g) => g.isSystem))?.xpLevel ?? 'LOW';
   const preview = useMemo(() => expectedXp(priority, goalLevel), [priority, goalLevel]);
+
+  const hasDeadline = mode === 'date' ? !!deadlineDate : mode === 'datetime' ? !!deadlineDt : false;
 
   const deadlineValue = (): string | null | undefined => {
     if (mode === 'none') return task?.deadline ? null : undefined;
@@ -99,6 +102,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
   const formError =
     !title.trim() ? 'Nhập tiêu đề' :
+    priority === 'HIGH' && !hasDeadline ? 'Task Cao cần có deadline' :
     est == null || est < 1 || est > 1440 ? 'Thời lượng ước tính phải là số nguyên 1–1.440 phút' :
     actual && (act == null || act < 1 || act > 1440) ? 'Thời lượng thực tế phải là số nguyên 1–1.440 phút' : null;
 
@@ -126,12 +130,15 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
               <button
                 key={p} type="button" role="radio" aria-checked={priority === p}
                 className={priority === p ? 'btn-primary flex-1' : 'btn-ghost flex-1'}
+                disabled={p === 'HIGH' && priority !== 'HIGH' && !hasDeadline}
+                title={p === 'HIGH' && !hasDeadline ? 'Task Cao cần có deadline — chọn ngày ở "Trường tùy chọn"' : undefined}
                 onClick={() => setPriority(p)}
               >
                 {PRIORITY_LABEL[p]}
               </button>
             ))}
           </div>
+          {!hasDeadline && <span className="text-xs muted">Muốn chọn “Cao”: đặt deadline trước (tối đa 3 Task Cao mỗi ngày).</span>}
         </div>
         <Field label="Thời lượng ước tính (phút)" className="col-span-6 lg:col-span-3">
           <input type="number" min={1} max={1440} value={estimated} disabled={locked} onChange={(e) => setEstimated(e.target.value)} />
@@ -159,7 +166,10 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
           <div className="col-span-6 flex flex-col gap-1">
             <span className="text-sm font-medium">Deadline</span>
             <div className="flex flex-wrap items-center gap-2">
-              <select value={mode} onChange={(e) => setMode(e.target.value as DeadlineMode)} aria-label="Loại deadline">
+              <select
+                value={mode} aria-label="Loại deadline"
+                onChange={(e) => { const v = e.target.value as DeadlineMode; setMode(v); if (v === 'none' && priority === 'HIGH') setPriority('MEDIUM'); }}
+              >
                 <option value="none">Không có</option>
                 <option value="date">Chỉ ngày (23:59)</option>
                 <option value="datetime">Ngày giờ</option>
@@ -200,7 +210,14 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         </div>
       )}
 
-      <ErrorText error={m.error} />
+      {isApiError(m.error) && m.error.code === 'HIGH_PRIORITY_LIMIT' ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+          <span>{m.error.message}</span>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => { setPriority('MEDIUM'); m.reset(); }}>Hạ xuống Trung bình</button>
+        </div>
+      ) : (
+        <ErrorText error={m.error} />
+      )}
       <div className="flex items-center justify-end gap-2">
         {formError && title && <span className="text-xs text-rose-600">{formError}</span>}
         {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Hủy</button>}

@@ -4,10 +4,10 @@
 
 **Blocked by:** 12 — Công thức XP mới: ưu tiên × mức Goal
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Task Cao thứ 4 cùng ngày (theo ngày của deadline, múi giờ Owner) → 422 `HIGH_PRIORITY_LIMIT`, UI gợi ý hạ xuống Trung bình
-- [ ] Task Cao không hạn → 422 `HIGH_NEEDS_DEADLINE`; UI khóa "Cao" khi chưa chọn ngày
-- [ ] Lần hoàn thành thứ 4+ của cùng Goal trong ngày: 0 XP, vẫn cộng tiến độ và Streak, có thông điệp giải thích
-- [ ] Ngày hoàn thành lùi (backdate) dùng ngày đã chọn
-- [ ] Hoàn tác một lần có XP không "nâng" lần bị giới hạn sau đó
+- [x] Task Cao thứ 4 cùng ngày (theo ngày của deadline, múi giờ Owner) → 422 `HIGH_PRIORITY_LIMIT`, UI gợi ý hạ xuống Trung bình
+- [x] Task Cao không hạn → 422 `HIGH_NEEDS_DEADLINE`; UI khóa "Cao" khi chưa chọn ngày
+- [x] Lần hoàn thành thứ 4+ của cùng Goal trong ngày: 0 XP, vẫn cộng tiến độ và Streak, có thông điệp giải thích
+- [x] Ngày hoàn thành lùi (backdate) dùng ngày đã chọn
+- [x] Hoàn tác một lần có XP không "nâng" lần bị giới hạn sau đó

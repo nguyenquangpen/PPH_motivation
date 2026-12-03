@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskForm } from '../src/components/TaskForm';
 import { expectedXp, expectedXpLabel } from '../src/lib/xp';
@@ -33,6 +33,9 @@ describe('Task create form', () => {
   it('picking a priority updates the XP preview (priority × Goal level; duration is irrelevant)', async () => {
     mockFetch(settingsHandler, (c) => (c.url === '/api/v1/goals' ? { body: [makeGoal({ id: 'g-gen', isSystem: true, xpLevel: 'LOW' })] } : undefined));
     renderWithProviders(<TaskForm />);
+    await userEvent.click(await screen.findByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.selectOptions(await screen.findByLabelText('Loại deadline'), 'date');
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-01-10' } });
     await userEvent.click(await screen.findByRole('radio', { name: 'Cao' }));
     expect(screen.getByRole('radio', { name: 'Cao' })).toHaveAttribute('aria-checked', 'true');
     const est = screen.getByLabelText('Thời lượng ước tính (phút)');
@@ -49,17 +52,55 @@ describe('Task create form', () => {
       ? { body: [makeGoal({ id: 'g-gen', isSystem: true, xpLevel: 'LOW' }), makeGoal({ id: 'g-jp', title: 'Tiếng Nhật', xpLevel: 'HIGH' })] }
       : undefined));
     renderWithProviders(<TaskForm />);
-    await userEvent.click(await screen.findByRole('radio', { name: 'Cao' }));
-    await userEvent.click(screen.getByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.selectOptions(await screen.findByLabelText('Loại deadline'), 'date');
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-01-10' } });
+    await userEvent.click(screen.getByRole('radio', { name: 'Cao' }));
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Goal' }), 'g-jp');
     await waitFor(() => expect(screen.getByTestId('expected-xp')).toHaveTextContent('30 XP'));
     expect(screen.getByTestId('expected-xp')).not.toHaveTextContent(/Pool/);
+  });
+
+  it('"Cao" is locked until a deadline is chosen, and lowering the deadline unlocks nothing', async () => {
+    mockFetch(settingsHandler);
+    renderWithProviders(<TaskForm />);
+    const high = await screen.findByRole('radio', { name: 'Cao' });
+    expect(high).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Loại deadline'), 'date');
+    expect(screen.getByRole('radio', { name: 'Cao' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-01-10' } });
+    expect(screen.getByRole('radio', { name: 'Cao' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Cao' }));
+    expect(screen.getByRole('radio', { name: 'Cao' })).toHaveAttribute('aria-checked', 'true');
+    // bỏ deadline → tự hạ về Trung bình
+    await userEvent.selectOptions(screen.getByLabelText('Loại deadline'), 'none');
+    expect(screen.getByRole('radio', { name: 'Trung bình' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Cao' })).toBeDisabled();
+  });
+
+  it('shows a one-click suggestion to lower to Trung bình when the daily High limit is hit', async () => {
+    mockFetch(settingsHandler, (c) => (c.method === 'POST' && c.url === '/api/v1/tasks'
+      ? { status: 422, body: { error: { code: 'HIGH_PRIORITY_LIMIT', message: 'Ngày 2030-01-10 đã có 3 Task Cao — hãy hạ Task này xuống Trung bình', details: { date: '2030-01-10' } } } }
+      : undefined));
+    renderWithProviders(<TaskForm />);
+    await userEvent.type(await screen.findByLabelText('Tiêu đề'), 'Việc thứ tư');
+    await userEvent.click(screen.getByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Loại deadline'), 'date');
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-01-10' } });
+    await userEvent.click(screen.getByRole('radio', { name: 'Cao' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo Task' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Hạ xuống Trung bình' }));
+    expect(screen.getByRole('radio', { name: 'Trung bình' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('submits without a contribution value', async () => {
     const calls = mockFetch(settingsHandler);
     renderWithProviders(<TaskForm />);
     await userEvent.type(await screen.findByLabelText('Tiêu đề'), 'Học kanji');
+    await userEvent.click(screen.getByRole('button', { name: /Trường tùy chọn/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Loại deadline'), 'date');
+    fireEvent.change(screen.getByLabelText('Ngày deadline'), { target: { value: '2030-01-10' } });
     await userEvent.click(screen.getByRole('radio', { name: 'Cao' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tạo Task' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/tasks')).toBe(true));

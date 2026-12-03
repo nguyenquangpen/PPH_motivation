@@ -130,7 +130,7 @@ describe('NFR Release 2', () => {
     t.fake.setLatency(30_000);
     t.s.calendar.startBackground(); // như Hub thật: "đánh thức" worker ngay sau mỗi thay đổi
     try {
-      const created = await elapsed(() => t.api.post('/api/v1/tasks', { title: 'Task có phiên', priority: 'HIGH', contribution: 100, estimatedDuration: 60 }));
+      const created = await elapsed(() => t.api.post('/api/v1/tasks', { title: 'Task có phiên', priority: 'HIGH', contribution: 100, estimatedDuration: 60, deadline: '2026-11-20' }));
       expect(created.r.status).toBe(201);
       const withSession = await elapsed(() =>
         t.api.post(`/api/v1/tasks/${created.r.body.id}/sessions`, { start: local('2026-11-11T19:00'), end: local('2026-11-11T20:00') }));

@@ -21,6 +21,10 @@ export const XP_LEVEL_WEIGHT: Record<XpLevel, number> = { HIGH: 1.5, NORMAL: 1, 
 export const taskXp = (priority: Priority, level: XpLevel): number =>
   Math.floor(PRIORITY_BASE_XP[priority] * XP_LEVEL_WEIGHT[level] + 0.5 + 1e-9);
 
+/** Chống lạm phát (overhaul v0.2): tối đa 3 Task Cao mỗi ngày; mỗi Goal mỗi ngày chỉ 3 lần hoàn thành đầu tiên có XP. */
+export const MAX_HIGH_TASKS_PER_DAY = 3;
+export const MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY = 3;
+
 /** Contribution (tiến độ Goal) tự gán theo ưu tiên của Task. */
 export const PRIORITY_CONTRIBUTION: Record<Priority, number> = { LOW: 20, MEDIUM: 50, HIGH: 100 };
 
@@ -68,7 +72,7 @@ export const ActivityType = [
   'TASK_CREATED', 'TASK_UPDATED', 'TASK_COMPLETED', 'TASK_UNDONE', 'TASK_CANCELLED', 'TASK_DELETED', 'TASK_RESCHEDULED',
   'TASK_REASON_CHANGED', 'TASK_PENALIZED', 'TASK_PENALTY_REVERSED',
   'REASON_TAG_CREATED', 'REASON_TAG_UPDATED', 'REASON_TAG_DELETED',
-  'POOL_SETTLED', 'XP_TASK_REWARD', 'XP_POOL_REWARD', 'XP_MILESTONE_REWARD', 'XP_GOAL_REWARD', 'XP_REWARD_REVERSAL',
+  'POOL_SETTLED', 'TASK_XP_CAPPED', 'XP_TASK_REWARD', 'XP_POOL_REWARD', 'XP_MILESTONE_REWARD', 'XP_GOAL_REWARD', 'XP_REWARD_REVERSAL',
   'XP_REDEEM', 'XP_REDEEM_REVERSAL', 'XP_PENALTY', 'XP_PENALTY_REVERSAL', 'LEVEL_UP',
   'SHOP_ITEM_CREATED', 'SHOP_ITEM_UPDATED', 'SHOP_ITEM_DELETED', 'REDEMPTION_CREATED', 'REDEMPTION_REVERSED',
   'STREAK_FREEZE_USED', 'CHECKIN_CREATED', 'CHECKIN_UPDATED', 'SETTINGS_CHANGED', 'INTEGRATION_EVENT_PROCESSED',

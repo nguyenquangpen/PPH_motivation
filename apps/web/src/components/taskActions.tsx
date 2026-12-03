@@ -12,6 +12,7 @@ import { ErrorText, Field, Modal, useToast } from './ui';
 
 function completedMessage(t: TaskDto | undefined): string {
   if (!t) return 'Đã hoàn thành Task';
+  if (t.xpReceived === 0) return `Đã hoàn thành “${t.title}” · 0 XP — đã đủ 3 việc có XP cho Goal này hôm nay (vẫn tính tiến độ và Streak)`;
   const xp = t.xpReceived ?? t.expectedXp?.immediateXp;
   return `Đã hoàn thành “${t.title}”${xp != null ? ` · +${xp} XP` : ''}`;
 }

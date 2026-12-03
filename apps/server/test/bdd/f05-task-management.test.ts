@@ -8,7 +8,7 @@ describe('F-05 Task Management', () => {
   scenario('[F-05] Tạo Task hợp lệ', async () => {
     const t = createTestApp();
     const g = t.f.goal();
-    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120 });
+    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120, deadline: '2026-11-20' });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('TODO');
     expect(res.body.expectedXp.nominalXp).toBe(20); // Cao × Goal Bình thường
@@ -74,7 +74,7 @@ describe('F-05 Task Management', () => {
   scenario('[F-05] Priority không ảnh hưởng XP', async () => {
     const t = createTestApp();
     // Luật v0.2: XP = XP gốc theo ưu tiên × mức Goal; Task không chọn Goal thuộc "Việc chung" (Thấp ×0.5).
-    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'HIGH', estimatedDuration: 60 });
+    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'HIGH', estimatedDuration: 60, deadline: '2026-11-20' });
     const b = await t.api.post('/api/v1/tasks', { ...base, priority: 'LOW', estimatedDuration: 60 });
     expect(a.body.expectedXp.nominalXp).toBe(10);
     expect(b.body.expectedXp.nominalXp).toBe(3);

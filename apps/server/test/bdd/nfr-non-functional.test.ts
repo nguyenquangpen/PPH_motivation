@@ -101,7 +101,7 @@ describe('NFR Reliability & Data', () => {
     const clock = new FixedClock(DEFAULT_NOW);
     const db1 = openDb(file);
     const { ctx: c1 } = buildApp(db1, clock);
-    const task = db1.transaction(() => c1.services.tasks.create({ title: 'T', priority: 'HIGH', contribution: 100, estimatedDuration: 60 }))();
+    const task = db1.transaction(() => c1.services.tasks.create({ title: 'T', priority: 'HIGH', contribution: 100, estimatedDuration: 60, deadline: '2026-11-20' }))();
     db1.transaction(() => c1.services.tasks.complete(task.id))();
     db1.transaction(() => c1.services.ledger.addXp({ type: 'REDEEM', amount: 10, sourceType: 'REDEMPTION', sourceId: null }))();
     // "Tắt đột ngột": không đóng kết nối, mở kết nối mới tới cùng file
