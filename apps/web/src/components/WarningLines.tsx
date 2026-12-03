@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/endpoints';
-import { qk } from '../api/queries';
+import { qk, useOverdueCount } from '../api/queries';
 
 /**
  * Ticket 19: dòng cảnh báo ở đầu mọi trang — chỉ hiển thị chữ (không link, không lọc).
@@ -9,9 +9,8 @@ import { qk } from '../api/queries';
  * Không có gì cần cảnh báo → không render gì.
  */
 export function WarningLines() {
-  const overdue = useQuery({ queryKey: [...qk.tasks, 'overdue-count'], queryFn: () => api.listTasks({ missed: true }), refetchInterval: 60_000 });
+  const n = useOverdueCount();
   const cal = useQuery({ queryKey: [...qk.calendar, 'status'], queryFn: api.calendarStatus, retry: false, refetchInterval: 60_000 });
-  const n = overdue.data?.length ?? 0;
   const syncError = cal.data?.status === 'ERROR' ? (cal.data.error ?? 'không rõ nguyên nhân') : null;
   if (n === 0 && !syncError) return null;
   return (

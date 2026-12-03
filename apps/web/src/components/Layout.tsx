@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { applyTheme, loadTheme, type Theme } from '../lib/theme';
 import { WarningLines } from './WarningLines';
+import { Mascot } from '../mascot/Mascot';
+import { useSettings } from '../api/queries';
 import { ResizeHandle, useResizable } from '../lib/useResizable';
 
 const NAV = [
@@ -18,6 +20,7 @@ export function Layout() {
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   useEffect(() => applyTheme(theme), [theme]);
 
+  const { settings } = useSettings();
   const [menu, setMenu] = useState(false); // mobile off-canvas menu
   const rz = useResizable({ storageKey: 'pph.sidebarWidth', initial: 208, min: 150, max: 380, dir: 1 });
 
@@ -68,6 +71,7 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
+      {settings.mascotEnabled && <Mascot />}
     </div>
   );
 }

@@ -90,10 +90,34 @@ export function GeneralSection() {
           <div className="flex flex-col gap-4">
             <TimezoneRow settings={s} />
             <PenaltyRow settings={s} />
+            <MascotRow settings={s} />
           </div>
         )}
       </QueryView>
     </section>
+  );
+}
+
+function MascotRow({ settings }: { settings: Settings }) {
+  const inv = useInvalidate();
+  const toast = useToast();
+  const save = useMutation({
+    mutationFn: (on: boolean) => api.updateSettings({ mascotEnabled: on }),
+    onSuccess: (_d, on) => { toast(on ? 'Sócc đã quay lại' : 'Đã ẩn Sócc'); return inv(['settings']); },
+  });
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-center gap-2">
+        <span className="w-48 text-sm font-medium">Hiện Sócc</span>
+        <input
+          type="checkbox" role="switch" aria-checked={settings.mascotEnabled} checked={settings.mascotEnabled}
+          disabled={save.isPending} onChange={(e) => save.mutate(e.target.checked)} aria-label="Hiện Sócc"
+        />
+        <span className="text-sm muted">{settings.mascotEnabled ? 'Bật' : 'Tắt'}</span>
+      </label>
+      <p className="text-xs muted">Chú cáo huấn luyện viên ở góc dưới phải. Tắt thì thông báo sẽ hiện bằng thông báo Windows.</p>
+      <ErrorText error={save.error} />
+    </div>
   );
 }
 
