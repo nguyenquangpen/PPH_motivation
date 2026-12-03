@@ -127,14 +127,14 @@ export class LedgerService {
     return { items: rows.map(toDto), page, pageSize, total };
   }
 
-  /** XP kiếm hôm nay: Σ lifetime_delta > 0 trong ngày lịch hiện tại (timezone Owner). */
+  /** XP kiếm hôm nay (ròng): Σ lifetime_delta > 0 cộng các giao dịch đảo thưởng (REWARD_REVERSAL) trong ngày lịch hiện tại (timezone Owner). Phạt không bị trừ vào đây. */
   xpToday(): number {
     const tz = this.ctx.tz();
     const { start, end } = dayRangeUtc(localDate(this.ctx.nowIso(), tz), tz);
     const r = this.ctx.db
-      .prepare('SELECT COALESCE(SUM(lifetime_delta),0) s FROM xp_transactions WHERE lifetime_delta > 0 AND created_at >= ? AND created_at < ?')
+      .prepare('SELECT COALESCE(SUM(lifetime_delta),0) s FROM xp_transactions WHERE (lifetime_delta > 0 OR type = \'REWARD_REVERSAL\') AND created_at >= ? AND created_at < ?')
       .get(start, end) as { s: number };
-    return r.s;
+    return Math.max(0, r.s); // hoàn tác hôm nay việc làm hôm qua không làm số này âm
   }
 
   private insertXp(type: XpTxType, lifetime: number, spendable: number, sourceType: XpSourceType, sourceId: string | null,

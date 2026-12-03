@@ -61,7 +61,7 @@ export function CharacterPicker({ settings }: { settings: Settings }) {
           id="mascot-name" value={name} maxLength={MASCOT_NAME_MAX}
           onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveName(); }}
         />
-        <button type="button" className="btn" disabled={save.isPending} onClick={saveName}>Lưu tên</button>
+        <button type="button" className="btn-ghost" disabled={save.isPending} onClick={saveName}>Lưu tên</button>
       </div>
       <p className="text-xs muted">Câu nói của nhân vật dùng tên này. Con nào chưa có file sprite thì bị mờ.</p>
       {nameError && <p role="alert" className="text-xs text-red-600">{nameError}</p>}
