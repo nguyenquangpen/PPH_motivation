@@ -28,10 +28,14 @@ describe('Tasks list (to-do style)', () => {
     expect(screen.getByRole('tab', { name: /Hôm nay/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText('Việc ngày mai')).not.toBeInTheDocument();
     expect(screen.queryByText('Việc đã xong')).not.toBeInTheDocument();
+    // Task không hạn nằm ở nhóm "Không có hạn" ngay tab Hôm nay
+    const none = screen.getByRole('region', { name: 'Không có hạn' });
+    expect(none).toHaveTextContent('Việc không hạn');
 
     await userEvent.click(screen.getByRole('tab', { name: /Sắp tới/ }));
     expect(await screen.findByText('Việc ngày mai')).toBeInTheDocument();
-    expect(screen.getByText('Việc không hạn')).toBeInTheDocument();
+    expect(screen.queryByText('Việc không hạn')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Không có hạn' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: /Hoàn thành/ }));
     expect(await screen.findByText('Việc đã xong')).toBeInTheDocument();
@@ -45,7 +49,7 @@ describe('Tasks list (to-do style)', () => {
 
   it('clicking a row opens the detail drawer', async () => {
     mockFetch(...base);
-    renderWithProviders(<TasksPage />, '/tasks?tab=upcoming');
+    renderWithProviders(<TasksPage />, '/tasks?tab=today');
     await userEvent.click(await screen.findByText('Việc không hạn'));
     expect(await screen.findByRole('dialog', { name: 'Chi tiết Task' })).toBeInTheDocument();
   });
@@ -96,6 +100,7 @@ describe('Tasks list (to-do style)', () => {
       makeTask({ id: 'x', title: 'Việc hôm nay', deadline: todayNoon }),
       makeTask({ id: 'y', title: 'Việc ngày mai', deadline: tomorrow }),
       makeTask({ id: 'z', title: 'Việc không hạn', deadline: null }),
+      makeTask({ id: 'o', title: 'Việc quá hạn', deadline: '2020-01-01T00:00:00.000Z', missed: true }),
     ];
     mockFetch(
       settingsHandler,
@@ -106,11 +111,16 @@ describe('Tasks list (to-do style)', () => {
     const todo = await screen.findByRole('region', { name: 'Cần làm' });
     expect(await screen.findByText('Việc hôm nay')).toBeInTheDocument();
     expect(todo).not.toHaveTextContent('Việc ngày mai');
-    expect(todo).toHaveTextContent('Còn 2 việc');
+    // Hôm nay: Task không hạn và Task quá hạn luôn thấy, không hạn có dấu "Không có hạn"
+    expect(todo).toHaveTextContent('Việc không hạn');
+    expect(todo).toHaveTextContent('Việc quá hạn');
+    expect(todo).toHaveTextContent('Không có hạn');
+    expect(todo).toHaveTextContent('Còn 1 việc');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ngày sau' }));
     expect(await screen.findByText('Việc ngày mai')).toBeInTheDocument();
     expect(screen.queryByText('Việc hôm nay')).not.toBeInTheDocument();
+    expect(screen.queryByText('Việc không hạn')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Tất cả ngày' }));
     expect(await screen.findByText('Việc không hạn')).toBeInTheDocument();

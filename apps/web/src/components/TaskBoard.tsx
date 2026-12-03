@@ -82,7 +82,11 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
         // Day filter: "Cần làm" by deadline day, "Hoàn thành" by completion day. Đang làm / Đã hủy always show.
         const inDay = (t: TaskDto) => {
           if (!day) return true;
-          if (t.status === 'TODO') return dayOf(t.deadline) === day;
+          if (t.status === 'TODO') {
+            // Xem hôm nay: luôn thấy Task quá hạn và Task không hạn (không giấu việc đang mở).
+            if (day === today && (!t.deadline || t.missed || DateTime.fromISO(t.deadline) < now)) return true;
+            return dayOf(t.deadline) === day;
+          }
           if (t.status === 'COMPLETED') return dayOf(t.completedAt) === day;
           return true;
         };
@@ -166,6 +170,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                             {t.goalId && goalName.get(t.goalId) && (
                               <span className="max-w-[10rem] truncate rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-700" title={goalName.get(t.goalId)}>◎ {goalName.get(t.goalId)}</span>
                             )}
+                            {!t.deadline && t.status === 'TODO' && <span className="ml-auto muted">Không có hạn</span>}
                             {t.deadline && !done && (
                               <span className={`ml-auto tabular-nums ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'muted'}`}>⏱ {fmtDue(t.deadline, tz)}</span>
                             )}
@@ -178,7 +183,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                     {c.rows.length === 0 && <li className="py-6 text-center text-xs muted">{dragId ? 'Thả vào đây' : 'Trống'}</li>}
                     {c.status === 'TODO' && hiddenTodo > 0 && (
                       <li className="py-1 text-center text-xs muted">
-                        Còn {hiddenTodo} việc ở ngày khác / quá hạn / không có hạn —{' '}
+                        Còn {hiddenTodo} việc ở ngày khác —{' '}
                         <button className="link" onClick={() => setDay('')}>xem tất cả</button>
                       </li>
                     )}

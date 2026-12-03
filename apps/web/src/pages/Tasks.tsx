@@ -27,7 +27,7 @@ const GROUP_LABEL: Record<Group, string> = {
   none: 'Không có hạn', done: 'Đã xong',
 };
 const TAB_GROUPS: Record<Tab, Group[]> = {
-  today: ['overdue', 'today'], upcoming: ['tomorrow', 'week', 'later', 'none'], done: ['done'], all: GROUP_ORDER,
+  today: ['overdue', 'today', 'none'], upcoming: ['tomorrow', 'week', 'later'], done: ['done'], all: GROUP_ORDER,
 };
 const PRIORITY_DOT: Record<Priority, string> = {
   CRITICAL: 'bg-rose-500', HIGH: 'bg-amber-500', MEDIUM: 'bg-indigo-400', LOW: 'bg-slate-300 dark:bg-slate-600',

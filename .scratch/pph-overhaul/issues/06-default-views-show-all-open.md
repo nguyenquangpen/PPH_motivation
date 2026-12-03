@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cột "Cần làm" khi xem hôm nay có Task quá hạn và Task không hạn (đánh dấu "Không có hạn")
-- [ ] Tab "Hôm nay" có nhóm "Không có hạn"; tab "Sắp tới" không còn nhóm này
-- [ ] Tổng quan liệt kê Task quá hạn tách riêng khỏi Task đến hạn hôm nay
-- [ ] Task vừa tạo không hạn vẫn thấy ngay ở màn hình đang đứng
+- [x] Cột "Cần làm" khi xem hôm nay có Task quá hạn và Task không hạn (đánh dấu "Không có hạn")
+- [x] Tab "Hôm nay" có nhóm "Không có hạn"; tab "Sắp tới" không còn nhóm này
+- [x] Tổng quan liệt kê Task quá hạn tách riêng khỏi Task đến hạn hôm nay
+- [x] Task vừa tạo không hạn vẫn thấy ngay ở màn hình đang đứng

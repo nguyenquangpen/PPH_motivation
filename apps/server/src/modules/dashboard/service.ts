@@ -14,7 +14,9 @@ export class DashboardService {
     const today = localDate(this.ctx.nowIso(), tz);
     const settings = s.settings.get();
 
-    const dueTasks = s.tasks.list({ due: 'today' }).filter((t) => t.status !== 'CANCELLED');
+    // Task mở đã quá hạn (mọi ngày) tách riêng; danh sách "đến hạn hôm nay" không lặp lại chúng.
+    const overdue = s.tasks.list({ missed: true });
+    const dueTasks = s.tasks.list({ due: 'today' }).filter((t) => t.status !== 'CANCELLED' && !t.missed);
     const completedToday = s.tasks.count({ completedToday: true });
     const missed = s.tasks.count({ missed: true });
 
@@ -22,7 +24,7 @@ export class DashboardService {
     const streak = s.streak.get();
 
     return {
-      today: { date: today, dueToday: dueTasks.length, completedToday, missed, tasks: dueTasks },
+      today: { date: today, dueToday: dueTasks.length, completedToday, missed, tasks: dueTasks, overdue },
       goals: s.goals.list({ status: ['ACTIVE', 'NOT_STARTED', 'PAUSED'] }),
       reward: {
         lifetimeXp: b.lifetime, spendableXp: b.spendable, level: s.ledger.levelOf(b.lifetime), xpPerLevel: settings.xpPerLevel,
