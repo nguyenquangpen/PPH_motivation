@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SessionInputSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { SessionService } from './service.js';
 
 export const sessionsModule: HubModule = {
@@ -21,7 +22,7 @@ export const sessionsModule: HubModule = {
     app.post('/api/v1/tasks/:id/sessions', async (req, reply) => {
       const { id } = P.parse(req.params);
       const body = SessionInputSchema.parse(req.body);
-      const res = ctx.db.transaction(() => svc().create(id, body))();
+      const res = idempotent(ctx, req, () => svc().create(id, body));
       reply.code(201);
       return res;
     });

@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cùng key + cùng request → trả về đối tượng gốc, không tạo mới
-- [ ] Cùng key nhưng khác method/route/body → 422 `IDEMPOTENCY_KEY_REUSED`
-- [ ] Tạo API key tích hợp không lưu response (chứa key dạng rõ)
-- [ ] Job xóa bản ghi idempotency cũ hơn 30 ngày
-- [ ] Tài liệu handoff/setup cập nhật hành vi mới
+- [x] Cùng key + cùng request → trả về đối tượng gốc, không tạo mới
+- [x] Cùng key nhưng khác method/route/body → 422 `IDEMPOTENCY_KEY_REUSED`
+- [x] Tạo API key tích hợp không lưu response (chứa key dạng rõ)
+- [x] Job xóa bản ghi idempotency cũ hơn 30 ngày
+- [x] Tài liệu handoff/setup cập nhật hành vi mới

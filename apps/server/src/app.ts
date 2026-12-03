@@ -6,6 +6,7 @@ import type { Clock } from './core/clock.js';
 import type { DB } from './core/db.js';
 import { DomainError } from './core/errors.js';
 import { EventBus } from './core/events.js';
+import { purgeOperations } from './core/idempotency.js';
 import { Scheduler } from './core/scheduler.js';
 import { seedIfEmpty } from './core/seed.js';
 import { MODULES } from './modules/index.js';
@@ -26,6 +27,8 @@ export function buildContext(db: DB, clock: Clock, options: AppOptions = {}): Ap
   seedIfEmpty(db, ctx.nowIso(), { timezone: options.initialTimezone });
   for (const m of MODULES) m.init(ctx);
   for (const m of MODULES) m.wire?.(ctx);
+  // Bản ghi idempotency chỉ giữ 30 ngày.
+  ctx.scheduler.register({ name: 'idempotency.purge', run: (now) => void purgeOperations(db, now, 30) });
   return ctx;
 }
 

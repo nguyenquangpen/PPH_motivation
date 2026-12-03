@@ -26,7 +26,7 @@ export const goalsModule: HubModule = {
     app.post('/api/v1/categories', async (req, reply) => {
       const body = CreateCategorySchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().createCategory(body))();
+      return idempotent(ctx, req, () => svc().createCategory(body));
     });
     app.patch('/api/v1/categories/:id', async (req) => {
       const { id } = P.parse(req.params);
@@ -49,7 +49,7 @@ export const goalsModule: HubModule = {
     app.post('/api/v1/goals', async (req, reply) => {
       const body = CreateGoalSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().create(body))();
+      return idempotent(ctx, req, () => svc().create(body));
     });
     app.get('/api/v1/goals/:id', async (req) => {
       const { id } = P.parse(req.params);

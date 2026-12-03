@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AcceptWarningSchema, ApplySuggestionSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { SchedulingService } from './service.js';
 
 export const schedulingModule: HubModule = {
@@ -23,7 +24,7 @@ export const schedulingModule: HubModule = {
     app.post('/api/v1/tasks/:id/suggestions/apply', async (req, reply) => {
       const { id } = P.parse(req.params);
       const body = ApplySuggestionSchema.parse(req.body);
-      const res = ctx.db.transaction(() => svc().applySuggestion(id, body.sessions))();
+      const res = idempotent(ctx, req, () => svc().applySuggestion(id, body.sessions));
       reply.code(201);
       return res;
     });

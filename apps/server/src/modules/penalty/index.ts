@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CreateReasonTagSchema, UpdateReasonTagSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { PenaltyService } from './service.js';
 
 /** F-15 Missed & Penalty, F-16 Missed Reason Tags: routes /api/v1/missed-reasons*, event handlers, scheduler jobs. */
@@ -27,7 +28,7 @@ export const penaltyModule: HubModule = {
     });
     app.post('/api/v1/missed-reasons', async (req, reply) => {
       const body = CreateReasonTagSchema.parse(req.body);
-      const res = ctx.db.transaction(() => svc().createTag(body))();
+      const res = idempotent(ctx, req, () => svc().createTag(body));
       reply.code(201);
       return res;
     });
