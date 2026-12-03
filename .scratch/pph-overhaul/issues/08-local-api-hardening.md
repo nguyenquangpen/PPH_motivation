@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Host header khác 127.0.0.1/localhost/::1 → 403 (bỏ qua port)
-- [ ] POST/PUT/PATCH/DELETE dưới prefix API thiếu `X-PPH-Client` → 403; endpoint ingest tích hợp được miễn (dùng API key)
-- [ ] Web client luôn gửi header; không có CORS header thoải mái
-- [ ] Tài liệu setup + handoff (script lập kế hoạch tuần) cập nhật header mới
+- [x] Host header khác 127.0.0.1/localhost/::1 → 403 (bỏ qua port)
+- [x] POST/PUT/PATCH/DELETE dưới prefix API thiếu `X-PPH-Client` → 403; endpoint ingest tích hợp được miễn (dùng API key)
+- [x] Web client luôn gửi header; không có CORS header thoải mái
+- [x] Tài liệu setup + handoff (script lập kế hoạch tuần) cập nhật header mới

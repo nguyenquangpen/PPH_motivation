@@ -56,7 +56,8 @@ export function buildUrl(path: string, query?: Query): string {
 }
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  // X-PPH-Client: server từ chối request ghi thiếu header này (chống CSRF từ trang web lạ).
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-PPH-Client': 'pph-web' };
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.idempotent) headers['Idempotency-Key'] = newIdempotencyKey();
 

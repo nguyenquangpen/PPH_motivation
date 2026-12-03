@@ -208,7 +208,7 @@ describe('NFR Release 2', () => {
     restart();
     await drain(2);
     const r1 = sessionRow(t, ids[1]!);
-    const moved = await hubApp.inject({ method: 'PATCH', url: `/api/v1/sessions/${ids[1]}`, payload: {
+    const moved = await hubApp.inject({ method: 'PATCH', url: `/api/v1/sessions/${ids[1]}`, headers: { 'x-pph-client': 'pph-test' }, payload: {
       start: new Date(new Date(r1.start).getTime() + 1800_000).toISOString(), end: new Date(new Date(r1.end).getTime() + 1800_000).toISOString(),
     } });
     expect(moved.statusCode).toBe(200);
