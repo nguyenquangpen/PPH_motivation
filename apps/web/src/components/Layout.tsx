@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { applyTheme, loadTheme, type Theme } from '../lib/theme';
-import { NotificationBell } from './NotificationBell';
+import { WarningLines } from './WarningLines';
 import { ResizeHandle, useResizable } from '../lib/useResizable';
 
 const NAV = [
@@ -62,9 +62,9 @@ export function Layout() {
           >
             {theme === 'dark' ? '☀ Sáng' : '☾ Tối'}
           </button>
-          <NotificationBell />
         </header>
         <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-5">
+          <div className="mb-3 empty:hidden"><WarningLines /></div>
           <Outlet />
         </main>
       </div>
