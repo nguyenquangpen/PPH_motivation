@@ -146,7 +146,7 @@ describe('F-02 Goal Progress', () => {
     const g = t.f.goal({ target: 1000 });
     const task = t.f.task({ goalId: g, contribution: 100 });
     t.f.complete(task.id);
-    const res = await t.api.patch(`/api/v1/tasks/${task.id}`, { contribution: 200 });
+    const res = await t.api.patch(`/api/v1/tasks/${task.id}`, { estimatedDuration: 200 });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('TASK_LOCKED');
     expect(res.body.error.message).toContain('hoàn tác');

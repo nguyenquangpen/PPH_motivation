@@ -32,12 +32,11 @@ const COLUMNS: { status: TaskStatus; label: string; bar: string; limit?: number 
   { status: 'CANCELLED', label: 'Đã hủy', bar: 'border-t-slate-400', limit: 15 },
 ];
 const PRIORITY_CHIP: Record<Priority, string> = {
-  CRITICAL: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
   HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
   MEDIUM: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
   LOW: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
-const PRIORITY_TEXT: Record<Priority, string> = { CRITICAL: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+const PRIORITY_TEXT: Record<Priority, string> = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
 
 /** Kanban board: columns = status, drag a card to another column to change its status. */
 export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate: () => void }) {

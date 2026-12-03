@@ -21,24 +21,39 @@ describe('Task edit form', () => {
 });
 
 describe('Task create form', () => {
-  it('shows "0 XP + 10 vào Pool" for contribution 10', async () => {
-    const calls = mockFetch(settingsHandler);
-    renderWithProviders(<TaskForm />);
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/settings')).toBe(true));
-
-    await userEvent.type(screen.getByLabelText('Đóng góp (Contribution)'), '10');
-    expect(screen.getByTestId('expected-xp')).toHaveTextContent('0 XP + 10 vào Pool');
-  });
-
-  it('preset buttons fill the contribution and the XP preview updates live', async () => {
+  it('has no Contribution field and offers exactly three priorities', async () => {
     mockFetch(settingsHandler);
     renderWithProviders(<TaskForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Major (100)' }));
-    expect(screen.getByLabelText('Đóng góp (Contribution)')).toHaveValue(100);
+    await screen.findByRole('radiogroup', { name: 'Độ ưu tiên' });
+    expect(screen.queryByLabelText('Đóng góp (Contribution)')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Major|Medium|Minor/ })).toBeNull();
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Thấp', 'Trung bình', 'Cao']);
+    expect(screen.getByRole('radio', { name: 'Trung bình' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('picking a priority updates the XP preview (Contribution derived 20/50/100)', async () => {
+    mockFetch(settingsHandler);
+    renderWithProviders(<TaskForm />);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Cao' }));
+    expect(screen.getByRole('radio', { name: 'Cao' })).toHaveAttribute('aria-checked', 'true');
     const est = screen.getByLabelText('Thời lượng ước tính (phút)');
     await userEvent.clear(est);
     await userEvent.type(est, '120');
     expect(screen.getByTestId('expected-xp')).toHaveTextContent('200 XP');
+    await userEvent.click(screen.getByRole('radio', { name: 'Thấp' }));
+    expect(screen.getByTestId('expected-xp')).toHaveTextContent('40 XP');
+  });
+
+  it('submits without a contribution value', async () => {
+    const calls = mockFetch(settingsHandler);
+    renderWithProviders(<TaskForm />);
+    await userEvent.type(await screen.findByLabelText('Tiêu đề'), 'Học kanji');
+    await userEvent.click(screen.getByRole('radio', { name: 'Cao' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo Task' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/tasks')).toBe(true));
+    const post = calls.find((c) => c.method === 'POST' && c.url === '/api/v1/tasks')!;
+    expect(JSON.stringify(post.body)).not.toContain('contribution');
+    expect(JSON.parse(JSON.stringify(post.body)).priority).toBe('HIGH');
   });
 
   it('matches the F-07 examples', () => {

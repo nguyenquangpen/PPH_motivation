@@ -1,11 +1,18 @@
 export const GoalStatus = ['NOT_STARTED', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED'] as const;
 export type GoalStatus = (typeof GoalStatus)[number];
 
+/** Mức XP của Goal: nhân XP của Task (Cao ×1.5, Bình thường ×1, Thấp ×0.5 — áp dụng ở ticket 12). */
+export const XpLevel = ['HIGH', 'NORMAL', 'LOW'] as const;
+export type XpLevel = (typeof XpLevel)[number];
+
 export const TaskStatus = ['TODO', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
 export type TaskStatus = (typeof TaskStatus)[number];
 
-export const Priority = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const;
+export const Priority = ['HIGH', 'MEDIUM', 'LOW'] as const;
 export type Priority = (typeof Priority)[number];
+
+/** Contribution (tiến độ Goal) tự gán theo ưu tiên của Task. */
+export const PRIORITY_CONTRIBUTION: Record<Priority, number> = { LOW: 20, MEDIUM: 50, HIGH: 100 };
 
 export const XpTxType = [
   'TASK_REWARD', 'POOL_REWARD', 'MILESTONE_REWARD', 'GOAL_REWARD', 'REWARD_REVERSAL',

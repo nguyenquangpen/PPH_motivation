@@ -1,5 +1,5 @@
 import {
-  ErrorCode, type CreateTaskInput, type Priority, type TaskDto, type TaskHistoryDto, type TaskStatus, type UpdateTaskInput,
+  ErrorCode, PRIORITY_CONTRIBUTION, type CreateTaskInput, type Priority, type TaskDto, type TaskHistoryDto, type TaskStatus, type UpdateTaskInput,
   type MissedReviewAction,
 } from '@pph/shared';
 import type { AppContext } from '../../core/context.js';
@@ -123,10 +123,18 @@ export class TaskService {
 
   // ---------------- write ----------------
 
+  /** CRITICAL đã gộp vào HIGH (overhaul v0.2): API từ chối bằng 422. */
+  private checkPriority(p: Priority | 'CRITICAL'): Priority {
+    if (p === 'CRITICAL') throw rule(ErrorCode.VALIDATION, 'Mức ưu tiên Khẩn cấp đã gộp vào Cao — hãy dùng HIGH', { priority: p });
+    return p;
+  }
+
   create(input: CreateTaskInput): TaskDto {
+    const priority = this.checkPriority(input.priority);
     const now = this.ctx.nowIso();
-    const goalId = input.goalId ?? null;
-    if (goalId) this.ensureGoal(goalId);
+    // Mọi Task đều có Goal: không chọn → "Việc chung".
+    if (input.goalId) this.ensureGoal(input.goalId);
+    const goalId = input.goalId ?? this.ctx.services.goals.ensureGeneralGoal();
     const milestoneIds = input.milestoneIds ?? [];
     this.ensureMilestones(milestoneIds, goalId);
     const deadline = input.deadline ? this.parseFutureDeadline(input.deadline) : null;
@@ -136,7 +144,7 @@ export class TaskService {
         `INSERT INTO tasks (id, title, description, priority, contribution, goal_id, estimated_duration, deadline, status, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'TODO', ?, ?)`,
       )
-      .run(id, input.title.trim(), input.description ?? null, input.priority, input.contribution, goalId, input.estimatedDuration, deadline, now, now);
+      .run(id, input.title.trim(), input.description ?? null, priority, PRIORITY_CONTRIBUTION[priority], goalId, input.estimatedDuration, deadline, now, now);
     this.setMilestones(id, milestoneIds);
     this.addHistory(id, null, 'TODO', null);
     this.ctx.services.activity.log({ type: 'TASK_CREATED', message: `Tạo Task ${input.title.trim()}`, taskId: id, goalId });
@@ -148,24 +156,27 @@ export class TaskService {
     const now = this.ctx.nowIso();
     if (r.status === 'COMPLETED') {
       const locked: string[] = [];
-      if (input.contribution !== undefined && input.contribution !== r.contribution) locked.push('contribution');
       if (input.goalId !== undefined && (input.goalId ?? null) !== r.goal_id) locked.push('goalId');
       if (input.estimatedDuration !== undefined && input.estimatedDuration !== r.estimated_duration) locked.push('estimatedDuration');
       if (input.actualDuration !== undefined && (input.actualDuration ?? null) !== r.actual_duration) locked.push('actualDuration');
       if (input.milestoneIds !== undefined && [...input.milestoneIds].sort().join() !== this.milestoneIds(id).join()) locked.push('milestoneIds');
       if (locked.length) throw rule(ErrorCode.TASK_LOCKED, 'Task đã hoàn thành — hãy hoàn tác trước khi sửa', { fields: locked });
     }
+    const priority = input.priority === undefined ? r.priority : this.checkPriority(input.priority);
     const next = {
       title: input.title !== undefined ? input.title.trim() : r.title,
       description: input.description !== undefined ? input.description ?? null : r.description,
-      priority: input.priority ?? r.priority,
-      contribution: input.contribution ?? r.contribution,
+      priority,
+      // Contribution tự tính theo ưu tiên (client gửi bị bỏ qua); Task cũ giữ giá trị đã lưu cho tới khi đổi ưu tiên của Task đang mở.
+      contribution: priority !== r.priority && OPEN.includes(r.status) ? PRIORITY_CONTRIBUTION[priority] : r.contribution,
       goal_id: input.goalId !== undefined ? input.goalId ?? null : r.goal_id,
       estimated_duration: input.estimatedDuration ?? r.estimated_duration,
       actual_duration: input.actualDuration !== undefined ? input.actualDuration ?? null : r.actual_duration,
       deadline: r.deadline,
     };
     if (input.goalId !== undefined && next.goal_id && next.goal_id !== r.goal_id) this.ensureGoal(next.goal_id);
+    // Task chưa hoàn thành mà không có Goal (bỏ chọn, hoặc Task cũ) → "Việc chung". Task đã hoàn thành giữ nguyên.
+    if (!next.goal_id && r.status !== 'COMPLETED') next.goal_id = this.ctx.services.goals.ensureGeneralGoal();
     const milestoneIds = input.milestoneIds ?? (next.goal_id === r.goal_id ? this.milestoneIds(id) : []);
     this.ensureMilestones(milestoneIds, next.goal_id);
     if (input.deadline !== undefined) {

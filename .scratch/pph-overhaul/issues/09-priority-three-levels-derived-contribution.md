@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Migration đổi CRITICAL → HIGH; API từ chối CRITICAL
-- [ ] Tạo/sửa Task: Contribution = 20/50/100 theo ưu tiên; đổi ưu tiên Task đang mở thì tính lại; contribution client gửi bị bỏ qua
-- [ ] Task cũ giữ Contribution đã lưu
-- [ ] Form Task không còn ô Contribution, chọn ưu tiên bằng 3 lựa chọn
+- [x] Migration đổi CRITICAL → HIGH; API từ chối CRITICAL
+- [x] Tạo/sửa Task: Contribution = 20/50/100 theo ưu tiên; đổi ưu tiên Task đang mở thì tính lại; contribution client gửi bị bỏ qua
+- [x] Task cũ giữ Contribution đã lưu
+- [x] Form Task không còn ô Contribution, chọn ưu tiên bằng 3 lựa chọn

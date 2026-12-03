@@ -1,6 +1,6 @@
-import { type CreateMilestoneInput, type MilestoneCondition, type MilestoneDto, type MilestoneStatus } from '@pph/shared';
+import { ErrorCode, type CreateMilestoneInput, type MilestoneCondition, type MilestoneDto, type MilestoneStatus } from '@pph/shared';
 import type { AppContext } from '../../core/context.js';
-import { notFound, validation } from '../../core/errors.js';
+import { notFound, rule, validation } from '../../core/errors.js';
 import { newId } from '../../core/ids.js';
 
 type MilestoneRow = {
@@ -92,8 +92,9 @@ export class MilestoneService {
   // ---------------- write ----------------
 
   private assertGoal(goalId: string): void {
-    const g = this.ctx.db.prepare('SELECT 1 FROM goals WHERE id = ? AND deleted_at IS NULL').get(goalId);
+    const g = this.ctx.db.prepare('SELECT is_system FROM goals WHERE id = ? AND deleted_at IS NULL').get(goalId) as { is_system: number } | undefined;
     if (!g) throw notFound('Goal', { id: goalId });
+    if (g.is_system === 1) throw rule(ErrorCode.GOAL_SYSTEM_PROTECTED, 'Goal hệ thống "Việc chung" không có Milestone', { goalId });
   }
 
   private normalize(conditionType: MilestoneCondition, threshold: number | null | undefined): number | null {

@@ -30,9 +30,9 @@ const TAB_GROUPS: Record<Tab, Group[]> = {
   today: ['overdue', 'today', 'none'], upcoming: ['tomorrow', 'week', 'later'], done: ['done'], all: GROUP_ORDER,
 };
 const PRIORITY_DOT: Record<Priority, string> = {
-  CRITICAL: 'bg-rose-500', HIGH: 'bg-amber-500', MEDIUM: 'bg-indigo-400', LOW: 'bg-slate-300 dark:bg-slate-600',
+  HIGH: 'bg-amber-500', MEDIUM: 'bg-indigo-400', LOW: 'bg-slate-300 dark:bg-slate-600',
 };
-const PRIORITY_TEXT: Record<Priority, string> = { CRITICAL: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+const PRIORITY_TEXT: Record<Priority, string> = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
 
 const isOpen = (t: TaskDto) => t.status === 'TODO' || t.status === 'IN_PROGRESS';
 

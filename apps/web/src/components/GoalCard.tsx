@@ -7,6 +7,16 @@ import { daysRemainingLabel, fmtNum, GOAL_STATUS_LABEL, WARNING_LABEL } from '..
 export function GoalCard({ g, actions }: { g: GoalDto; actions?: React.ReactNode }) {
   const p = g.progress;
   const warn = p.warnings.length > 0;
+  if (g.isSystem) {
+    // "Việc chung": không target / hạn / thanh % — chỉ hiển thị số đóng góp.
+    return (
+      <div className="card flex min-w-0 flex-col gap-1 transition-shadow hover:shadow-md" data-testid="system-goal-card">
+        <Link to={`/goals/${g.id}`} className="block truncate font-semibold hover:underline" title={g.title}>{g.title}</Link>
+        <p className="text-xs muted">Nơi chứa Task không chọn Goal · {fmtNum(p.completedContribution)} đóng góp</p>
+        {actions && <div className="ml-auto flex gap-1">{actions}</div>}
+      </div>
+    );
+  }
   return (
     <div className="card flex min-w-0 flex-col gap-3 transition-shadow hover:shadow-md">
       <div className="flex items-start gap-3">

@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import type {
-  ActivityType, GoalStatus, Priority, TaskStatus, XpTxType, XpSourceType, NotificationType, StreakDayState,
+  ActivityType, GoalStatus, Priority, TaskStatus, XpLevel, XpTxType, XpSourceType, NotificationType, StreakDayState,
 } from '@pph/shared';
 
 export function fmtDateTime(iso: string | null | undefined, tz: string): string {
@@ -90,8 +90,9 @@ export const GOAL_STATUS_LABEL: Record<GoalStatus, string> = {
 export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy',
 };
+export const XP_LEVEL_LABEL: Record<XpLevel, string> = { HIGH: 'Cao', NORMAL: 'Bình thường', LOW: 'Thấp' };
 export const PRIORITY_LABEL: Record<Priority, string> = {
-  CRITICAL: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
+  HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
 };
 export const XP_TYPE_LABEL: Record<XpTxType, string> = {
   TASK_REWARD: 'Thưởng Task', POOL_REWARD: 'Thưởng Pool', MILESTONE_REWARD: 'Thưởng Milestone', GOAL_REWARD: 'Thưởng Goal',

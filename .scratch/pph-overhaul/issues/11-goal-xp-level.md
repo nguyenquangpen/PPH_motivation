@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Goal có thuộc tính mức XP HIGH/NORMAL/LOW, mặc định NORMAL
-- [ ] Form Goal và trang chi tiết hiển thị/sửa được
-- [ ] "Việc chung" cố định LOW
-- [ ] Activity ghi lại khi đổi mức
+- [x] Goal có thuộc tính mức XP HIGH/NORMAL/LOW, mặc định NORMAL
+- [x] Form Goal và trang chi tiết hiển thị/sửa được
+- [x] "Việc chung" cố định LOW
+- [x] Activity ghi lại khi đổi mức
