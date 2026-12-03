@@ -7,7 +7,7 @@
 
 ## Cài đặt
 
-Yêu cầu Node.js ≥ 22.
+Yêu cầu Node.js ≥ 22 (khai báo ở `engines` trong `package.json`; file `.nvmrc` ghi major 22 cho nvm/fnm và CI).
 
 ```bash
 npm install
@@ -50,6 +50,10 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 - Electron đang ghim ở **42.x** vì `better-sqlite3` chưa có bản build sẵn cho Electron mới hơn (biên dịch từ source thất bại do thay đổi API V8). Nâng cấp khi better-sqlite3 hỗ trợ: đổi version trong `apps/desktop/package.json`.
 - Chạy Electron từ terminal tích hợp/extension của VS Code: dùng `npm run desktop:start` (script tự bỏ biến `ELECTRON_RUN_AS_NODE` mà VS Code đặt).
 
+## CI và phát hành
+
+- **CI** (`.github/workflows/ci.yml`, runner Windows) chạy khi mở PR hoặc push `main`: job `test` (typecheck + `test:unit`, đính kèm báo cáo BDD) rồi job `e2e` (Edge của runner, đính kèm ảnh chụp). Không tải binary Electron, không cần secret. Bắt buộc job `test` trước khi merge: cấu hình trong GitHub → Settings → Branches.
+
 ## Dữ liệu & backup
 
 - Database SQLite: `data/hub.db`.
@@ -61,6 +65,8 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 
 ```bash
 npm test             # toàn bộ test: server + web + E2E trên Microsoft Edge (cần Edge cài sẵn)
+npm run test:unit    # chỉ server + web (không cần Edge)
+npm run test:e2e     # chỉ E2E (cần Edge)
 npx vitest run --project e2e   # chỉ E2E; ảnh chụp từng màn hình ở e2e/.shots/
 npm run test:bdd     # chạy test và cập nhật passes/overallPass trong các file BDD JSON
 npm run typecheck

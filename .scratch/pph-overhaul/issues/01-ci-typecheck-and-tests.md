@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (còn: lần chạy xanh trên PR cần Owner mở PR)
 
-- [ ] Workflow chạy trên pull request và push main, runner Windows, có cache npm, không tải binary Electron
-- [ ] Job `test`: cài từ lockfile, typecheck, test server + web; upload báo cáo BDD làm artifact
-- [ ] Job `e2e` riêng (cần `test`), upload ảnh chụp; lỗi E2E không che kết quả unit test
-- [ ] Version Node khai báo trong `engines` và file version, README ghi rõ
-- [ ] Có script chạy unit-only và E2E-only; `npm test` cũ vẫn chạy
+- [x] Workflow chạy trên pull request và push main, runner Windows, có cache npm, không tải binary Electron
+- [x] Job `test`: cài từ lockfile, typecheck, test server + web; upload báo cáo BDD làm artifact
+- [x] Job `e2e` riêng (cần `test`), upload ảnh chụp; lỗi E2E không che kết quả unit test
+- [x] Version Node khai báo trong `engines` và file version, README ghi rõ
+- [x] Có script chạy unit-only và E2E-only; `npm test` cũ vẫn chạy
 - [ ] PR thêm CI có lần chạy xanh

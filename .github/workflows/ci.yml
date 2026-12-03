@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # Không tải binary Electron: CI chỉ cần typecheck và test, không chạy app.
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Test server + web
+        run: npm run test:unit -- --reporter=default --reporter=json --outputFile=.vitest-results.json
+      - name: Báo cáo BDD
+        if: always() && hashFiles('.vitest-results.json') != ''
+        run: npx tsx scripts/bdd-report.ts
+      - name: Upload báo cáo BDD
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report
+          path: |
+            .vitest-results.json
+            docs/requirements/*-bdd/*.json
+          if-no-files-found: warn
+
+  e2e:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: E2E (Microsoft Edge của runner)
+        run: npm run test:e2e
+      - name: Upload ảnh chụp
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/.shots/
+          if-no-files-found: ignore
