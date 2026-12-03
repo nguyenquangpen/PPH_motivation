@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # tạo bản nháp Release
+
+env:
+  # Electron được tải bởi electron-builder trong bước dist (cache trong repo), không cần ở bước cài.
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Tag phải khớp version gói desktop
+        shell: bash
+        run: npx tsx scripts/check-release-tag.ts "${GITHUB_REF_NAME}"
+      - name: Build bộ cài (chỉ tạo file, không cài/chạy)
+        run: npm run desktop:dist
+      - name: Tạo bản nháp Release kèm bộ cài
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" apps/desktop/release/PPH-Setup-*.exe --draft --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes

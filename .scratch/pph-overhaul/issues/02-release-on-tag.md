@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (chưa chạy thật: cần tag thử)
 
-- [ ] Workflow chạy trên tag `v*`, build trên Windows
-- [ ] Fail nếu tag khác version của gói desktop
-- [ ] Installer được đính kèm bản nháp Release
-- [ ] Không code signing, không auto-update; tài liệu release cập nhật
+- [x] Workflow chạy trên tag `v*`, build trên Windows
+- [x] Fail nếu tag khác version của gói desktop
+- [x] Installer được đính kèm bản nháp Release
+- [x] Không code signing, không auto-update; tài liệu release cập nhật
