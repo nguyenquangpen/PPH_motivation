@@ -95,11 +95,11 @@ describe('F-22 Calendar Connection', () => {
     await t.s.calendar.connect();
     await push(t);
 
-    const yEvents = t.fake.hubEvents('primary', 'y@example.com');
+    const yEvents = t.fake.hubEvents(undefined, 'y@example.com');
     expect(yEvents).toHaveLength(1);
     expect(yEvents[0]!.hubSessionId).toBe(session.id);
     expect(t.fake.findEvent(eventId, 'owner@example.com')).toEqual(xEvent);
-    expect(t.fake.hubEvents('primary', 'owner@example.com')).toHaveLength(1);
+    expect(t.fake.hubEvents(undefined, 'owner@example.com')).toHaveLength(1);
   });
 
   scenario('[F-22] Bảo mật token', async () => {

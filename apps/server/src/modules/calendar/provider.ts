@@ -38,6 +38,8 @@ export interface CalendarProvider {
   /** Token mới nếu thư viện đã tự làm mới (để Hub lưu lại); null nếu không đổi. */
   takeRefreshedTokens(): string | null;
   listCalendars(): Promise<{ id: string; name: string; primary: boolean }[]>;
+  /** Tạo lịch phụ (vd. "PPH") với múi giờ cho trước; trả id lịch. */
+  createCalendar(name: string, timeZone: string): Promise<{ id: string; name: string }>;
   createEvent(input: EventInput): Promise<ProviderEvent>;
   updateEvent(eventId: string, input: EventInput): Promise<ProviderEvent>;
   deleteEvent(calendarId: string, eventId: string): Promise<void>;

@@ -140,7 +140,7 @@ describe('F-24 Pull changes from Google (Google wins)', () => {
 
   scenario('[F-24] Nhịp đọc thay đổi', async () => {
     const t = await connectedApp();
-    const pulls = () => t.fake.countCalls('listChanges');
+    const pulls = () => t.fake.calls.filter((c) => c.method === 'listChanges' && c.calendarId === 'primary').length;
     // Hub khởi động: tick catch-up
     t.f.tick();
     await t.s.calendar.idle();
