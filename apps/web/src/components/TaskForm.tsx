@@ -1,7 +1,7 @@
 import { DateTimePicker } from './DateTimePicker';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Priority, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
+import { Priority, PRIORITY_CONTRIBUTION, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { qk, TASK_CHANGE, useGoals, useInvalidate, useSettings, useTimezone } from '../api/queries';
 import { expectedXp, expectedXpLabel } from '../lib/xp';
@@ -24,7 +24,6 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'MEDIUM');
-  const [contribution, setContribution] = useState(task ? String(task.contribution) : '');
   const [estimated, setEstimated] = useState(task ? String(task.estimatedDuration) : '60');
   const [actual, setActual] = useState(task?.actualDuration != null ? String(task.actualDuration) : '');
   const [description, setDescription] = useState(task?.description ?? '');
@@ -41,12 +40,12 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
     enabled: !!goalId,
   });
 
-  const c = toInt(contribution);
   const est = toInt(estimated);
   const act = toInt(actual);
   const preview = useMemo(
-    () => (c != null && c >= 0 && est != null && est >= 1 ? expectedXp(c, est, act, settings) : null),
-    [c, est, act, settings],
+    // Contribution do server tự gán theo ưu tiên; Task cũ đã hoàn thành giữ giá trị đã lưu.
+    () => (est != null && est >= 1 ? expectedXp(task?.status === 'COMPLETED' ? task.contribution : PRIORITY_CONTRIBUTION[priority], est, act, settings) : null),
+    [priority, task, est, act, settings],
   );
 
   const deadlineValue = (): string | null | undefined => {
@@ -67,7 +66,6 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         const patch: UpdateTaskInput = { ...base };
         if (!locked) {
           Object.assign(patch, {
-            contribution: c ?? undefined,
             estimatedDuration: est ?? undefined,
             actualDuration: act ?? null,
             goalId: goalId || null,
@@ -79,7 +77,6 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       const body: CreateTaskInput = {
         ...base,
         description: base.description ?? undefined,
-        contribution: c ?? NaN,
         estimatedDuration: est ?? NaN,
         goalId: goalId || undefined,
         milestoneIds: goalId && milestoneIds.length ? milestoneIds : undefined,
@@ -89,7 +86,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
     onSuccess: (t) => {
       toast(task ? 'Đã lưu Task' : 'Đã tạo Task');
       if (!task) {
-        setTitle(''); setContribution(''); setDescription(''); setMilestoneIds([]); setMode('none');
+        setTitle(''); setDescription(''); setMilestoneIds([]); setMode('none');
       }
       onDone?.(t);
       return inv(TASK_CHANGE);
@@ -98,7 +95,6 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
   const formError =
     !title.trim() ? 'Nhập tiêu đề' :
-    c == null || c < 0 || c > 10000 ? 'Đóng góp phải là số nguyên 0–10.000' :
     est == null || est < 1 || est > 1440 ? 'Thời lượng ước tính phải là số nguyên 1–1.440 phút' :
     actual && (act == null || act < 1 || act > 1440) ? 'Thời lượng thực tế phải là số nguyên 1–1.440 phút' : null;
 
@@ -107,44 +103,37 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
     if (!formError) m.mutate();
   };
 
-  const presets = [
-    { label: 'Major', v: settings.presetMajor },
-    { label: 'Medium', v: settings.presetMedium },
-    { label: 'Minor', v: settings.presetMinor },
-  ];
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={task ? 'Sửa Task' : 'Tạo Task'}>
       {locked && (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-          Task đã hoàn thành: đóng góp, Goal, Milestone và thời lượng bị khóa. Hãy Hoàn tác trước nếu cần sửa.
+          Task đã hoàn thành: Goal, Milestone và thời lượng bị khóa. Hãy Hoàn tác trước nếu cần sửa.
         </p>
       )}
       <div className="grid grid-cols-12 gap-3">
         <Field label="Tiêu đề" className="col-span-12 lg:col-span-6">
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus={!task} />
         </Field>
-        <Field label="Độ ưu tiên" className="col-span-6 lg:col-span-3">
-          <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-            {Priority.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
-          </select>
-        </Field>
+        <div className="col-span-6 lg:col-span-3 flex flex-col gap-1" role="radiogroup" aria-label="Độ ưu tiên">
+          <span className="text-sm font-medium">Độ ưu tiên</span>
+          <div className="flex gap-1">
+            {[...Priority].reverse().map((p) => (
+              <button
+                key={p} type="button" role="radio" aria-checked={priority === p}
+                className={priority === p ? 'btn-primary flex-1' : 'btn-ghost flex-1'}
+                onClick={() => setPriority(p)}
+              >
+                {PRIORITY_LABEL[p]}
+              </button>
+            ))}
+          </div>
+        </div>
         <Field label="Thời lượng ước tính (phút)" className="col-span-6 lg:col-span-3">
           <input type="number" min={1} max={1440} value={estimated} disabled={locked} onChange={(e) => setEstimated(e.target.value)} />
         </Field>
-        <div className="col-span-12 flex flex-wrap items-end gap-2">
-          <Field label="Đóng góp (Contribution)" className="w-40">
-            <input type="number" min={0} max={10000} value={contribution} disabled={locked} onChange={(e) => setContribution(e.target.value)} />
-          </Field>
-          {presets.map((p) => (
-            <button
-              key={p.label} type="button" className="btn-ghost" disabled={locked}
-              onClick={() => setContribution(String(p.v))}
-            >
-              {p.label} ({p.v})
-            </button>
-          ))}
-          <div className="ml-auto rounded-md bg-indigo-50 px-3 py-1.5 text-sm dark:bg-indigo-950/50" data-testid="expected-xp">
+        <div className="col-span-12 flex flex-wrap items-center gap-2">
+          <div className="rounded-md bg-indigo-50 px-3 py-1.5 text-sm dark:bg-indigo-950/50" data-testid="expected-xp">
             XP dự kiến: <strong>{preview ? expectedXpLabel(preview) : '—'}</strong>
           </div>
         </div>
@@ -208,7 +197,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
       <ErrorText error={m.error} />
       <div className="flex items-center justify-end gap-2">
-        {formError && (title || contribution) && <span className="text-xs text-rose-600">{formError}</span>}
+        {formError && title && <span className="text-xs text-rose-600">{formError}</span>}
         {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Hủy</button>}
         <button type="submit" className="btn-primary" disabled={!!formError || m.isPending}>
           {task ? 'Lưu' : 'Tạo Task'}

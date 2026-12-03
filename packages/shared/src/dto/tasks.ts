@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Priority, TaskStatus, MissedReviewAction } from '../enums.js';
-import { Contribution, Description, Duration, IsoDateTime, Uuid } from './common.js';
+import { Description, Duration, IsoDateTime, Uuid } from './common.js';
 
 /** deadline: ISO datetime có offset, hoặc chỉ ngày YYYY-MM-DD (→ 23:59 theo timezone Owner) */
 export const DeadlineInput = z.union([IsoDateTime, z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
@@ -8,8 +8,10 @@ export const DeadlineInput = z.union([IsoDateTime, z.string().regex(/^\d{4}-\d{2
 export const CreateTaskSchema = z.object({
   title: z.string().trim().min(1, 'Title bắt buộc').max(200),
   description: Description,
-  priority: z.enum(Priority),
-  contribution: Contribution,
+  /** CRITICAL chỉ được parse để service trả 422 rõ ràng (đã gộp vào HIGH). */
+  priority: z.enum(['CRITICAL', ...Priority]),
+  /** Chỉ để tương thích ngược: server bỏ qua, Contribution tự tính theo priority. */
+  contribution: z.number().optional(),
   goalId: Uuid.nullish(),
   milestoneIds: z.array(Uuid).optional(),
   estimatedDuration: Duration,

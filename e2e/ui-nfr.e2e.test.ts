@@ -102,7 +102,7 @@ scenario('[NFR-005] Tạo Task trên một form', async () => {
   await page.getByRole('button', { name: '+ Tạo Task' }).click();
   const form = page.getByRole('form', { name: 'Tạo Task' });
   await form.getByLabel('Tiêu đề').fill('Task tạo từ E2E');
-  await form.getByLabel('Đóng góp (Contribution)').fill('30');
+  await form.getByRole('radio', { name: 'Thấp' }).click();
   await form.getByLabel('Thời lượng ước tính (phút)').fill('45');
   await page.screenshot({ path: join(SHOTS, 'nfr005-create-form.png'), fullPage: true });
   const pathBefore = new URL(page.url()).pathname;

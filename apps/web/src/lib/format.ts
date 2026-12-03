@@ -91,7 +91,7 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy',
 };
 export const PRIORITY_LABEL: Record<Priority, string> = {
-  CRITICAL: 'Khẩn cấp', HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
+  HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
 };
 export const XP_TYPE_LABEL: Record<XpTxType, string> = {
   TASK_REWARD: 'Thưởng Task', POOL_REWARD: 'Thưởng Pool', MILESTONE_REWARD: 'Thưởng Milestone', GOAL_REWARD: 'Thưởng Goal',

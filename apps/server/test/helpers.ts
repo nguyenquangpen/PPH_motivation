@@ -83,12 +83,15 @@ export function createTestApp(nowIso: string = DEFAULT_NOW, options: AppOptions 
     },
     /** Tạo Task qua service (deadline phải ở tương lai). */
     task: (o: { title?: string; contribution?: number; estimated?: number; goalId?: string | null; priority?: string; deadline?: string | null; milestoneIds?: string[] } = {}): TaskDto =>
-      db.transaction(() =>
-        s.tasks.create({
-          title: o.title ?? 'Task T', priority: (o.priority ?? 'MEDIUM') as any, contribution: o.contribution ?? 100,
+      db.transaction(() => {
+        const created = s.tasks.create({
+          title: o.title ?? 'Task T', priority: (o.priority ?? 'MEDIUM') as any,
           estimatedDuration: o.estimated ?? 60, goalId: o.goalId ?? null, deadline: o.deadline ?? null, milestoneIds: o.milestoneIds,
-        }),
-      )(),
+        });
+        // Contribution tự tính theo ưu tiên (overhaul 09); helper ghi đè như một Task cũ đã lưu Contribution tùy ý.
+        db.prepare('UPDATE tasks SET contribution = ? WHERE id = ?').run(o.contribution ?? 100, created.id);
+        return s.tasks.get(created.id);
+      })(),
     /** Ghi thẳng một Task với deadline tùy ý (kể cả quá khứ) — dùng cho kịch bản Missed. */
     taskRaw: (o: { title?: string; contribution?: number; estimated?: number; goalId?: string | null; status?: string; deadline?: string | null; reasonTagId?: string | null } = {}) => {
       const id = newId();
