@@ -36,4 +36,9 @@
 @keyframes mascot-frames {
   to { background-position-x: calc(var(--frames) * -32px); }
 }
-@media (prefers-reduced-motion: reduce) { .mascot-sprite { animation: none; } }
+/* Động tác theo tâm trạng: nhảy khi vui/nhắc, rung khi buồn */
+.mascot-hop { animation: mascot-hop 0.5s ease-in-out infinite; }
+.mascot-shake { animation: mascot-shake 0.4s ease-in-out infinite; }
+@keyframes mascot-hop { 50% { transform: translateY(-10px); } }
+@keyframes mascot-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .mascot-sprite, .mascot-hop, .mascot-shake { animation: none; } }

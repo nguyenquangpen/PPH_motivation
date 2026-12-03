@@ -4,9 +4,9 @@
 
 **Blocked by:** 18 — Chỉ nhắc khi đến giờ phiên làm việc; 20 — Sócc cơ bản
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] File câu nói cho `session_start`, `task_done`, `overdue`, `milestone_goal_done`, `level_up`
-- [ ] Placeholder `{task}` `{xp}` `{level}` `{n}` được điền
-- [ ] Vui → chạy/nhảy + biểu tượng; nói → bong bóng thoại
-- [ ] Sócc tắt hoặc app ẩn → SESSION_START qua thông báo Windows
+- [x] File câu nói cho `session_start`, `task_done`, `overdue`, `milestone_goal_done`, `level_up`
+- [x] Placeholder `{task}` `{xp}` `{level}` `{n}` được điền
+- [x] Vui → chạy/nhảy + biểu tượng; nói → bong bóng thoại
+- [x] Sócc tắt hoặc app ẩn → SESSION_START qua thông báo Windows

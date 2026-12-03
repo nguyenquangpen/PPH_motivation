@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
+import { DEFAULT_SETTINGS } from '@pph/shared';
 import { Layout } from '../src/components/Layout';
 import { makeTask, mockFetch, renderWithProviders, settingsHandler } from './helpers';
 
@@ -42,8 +43,8 @@ describe('Warning lines', () => {
     expect(screen.queryByText(/quá hạn/)).toBeNull();
   });
 
-  it('has no notification bell and does not fetch the notification list', async () => {
-    const calls = mockFetch(settingsHandler, tasks(1), calendar('ACTIVE'));
+  it('has no notification bell, and the list is fetched only as Sócc\'s event feed (not when Sócc is off)', async () => {
+    const calls = mockFetch((c) => (c.method === 'GET' && c.url === '/api/v1/settings' ? { body: { ...DEFAULT_SETTINGS, mascotEnabled: false } } : undefined), tasks(1), calendar('ACTIVE'));
     page();
     await screen.findByText('Bạn có 1 việc quá hạn');
     expect(screen.queryByLabelText(/Thông báo/)).toBeNull();

@@ -58,6 +58,10 @@ export type NotificationType = (typeof NotificationType)[number];
 export const LOUD_NOTIFICATION_TYPES: readonly NotificationType[] = ['SESSION_START', 'XP_PENALIZED'];
 export const isSilentNotification = (type: NotificationType): boolean => !LOUD_NOTIFICATION_TYPES.includes(type);
 
+/** Thông báo Windows: chỉ loại không silent, và chỉ khi cửa sổ đang ẩn/thu nhỏ hoặc Sócc tắt (Sócc nói thay khi đang hiện). */
+export const shouldShowWindowsToast = (o: { silent: boolean; windowVisible: boolean; mascotEnabled: boolean }): boolean =>
+  !o.silent && !(o.windowVisible && o.mascotEnabled);
+
 export const MissedReviewAction = ['RESCHEDULE', 'CANCEL', 'KEEP'] as const;
 export type MissedReviewAction = (typeof MissedReviewAction)[number];
 

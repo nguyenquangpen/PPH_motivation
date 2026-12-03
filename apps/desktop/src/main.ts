@@ -8,6 +8,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, shell, Tray } from 'electron';
+import { shouldShowWindowsToast } from '@pph/shared';
 import { startHub, type Hub, type HubNotification } from '../../server/src/hub.js';
 
 const PORT = Number(process.env.PPH_PORT ?? 4317);
@@ -123,7 +124,7 @@ function toast(n: HubNotification): void {
   if (SMOKE || n.silent || !Notification.isSupported()) return; // chỉ SESSION_START / XP_PENALIZED không silent
   // Sócc đang bật và cửa sổ đang hiện → Sócc nói thay thông báo Windows
   const windowVisible = !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized();
-  if (windowVisible && hub?.ctx.services.settings.get().mascotEnabled) return;
+  if (!shouldShowWindowsToast({ silent: n.silent, windowVisible, mascotEnabled: !!hub?.ctx.services.settings.get().mascotEnabled })) return;
   const t = new Notification({ title: n.title, body: n.body ?? '', icon: asset('icon.png'), silent: false });
   t.on('click', () => showWindow(routeFor(n)));
   t.show();
