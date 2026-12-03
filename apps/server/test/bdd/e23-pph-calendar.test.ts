@@ -96,11 +96,12 @@ describe('Ticket 23: lịch "PPH" trên Google', () => {
     await push(t);
     await pull(t);
     const id = pphId(t)!;
-    t.fake.owner.addExternalEvent({ calendarId: id, title: 'Họp ngoài', start: local('2026-11-10T14:00'), end: local('2026-11-10T15:00') });
+    // Event đã kết thúc trước 'bây giờ' (ticket 24: Event tương lai sẽ thành Task và không còn là giờ bận)
+    t.fake.owner.addExternalEvent({ calendarId: id, title: 'Họp ngoài', start: local('2026-11-09T06:00'), end: local('2026-11-09T07:00') });
     await pull(t);
     expect(t.s.calendar.status().busyCalendarIds).not.toContain(id);
-    const busy = t.s.calendar.busy(local('2026-11-10T00:00'), local('2026-11-11T00:00'));
-    expect(busy).toEqual([{ start: local('2026-11-10T14:00'), end: local('2026-11-10T15:00') }]);
+    const busy = t.s.calendar.busy(local('2026-11-09T00:00'), local('2026-11-10T00:00'));
+    expect(busy).toEqual([{ start: local('2026-11-09T06:00'), end: local('2026-11-09T07:00') }]);
   });
 
   it('Event của Hub trong PPH không bị tính là giờ bận của chính nó', async () => {

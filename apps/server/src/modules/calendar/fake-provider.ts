@@ -17,6 +17,8 @@ type Store = { calendars: { id: string; name: string; primary: boolean }[]; even
 export type ExternalEventInput = {
   calendarId?: string; title?: string; start: string; end: string; allDay?: boolean;
   transparency?: 'opaque' | 'transparent'; declined?: boolean;
+  /** Màu Event Google (1..11) Owner chọn */
+  colorId?: string;
   /** Lặp hằng ngày N lần (mỗi lần là một instance riêng như singleEvents=true) */
   dailyCount?: number;
 };
@@ -87,7 +89,7 @@ export class FakeCalendarProvider implements CalendarProvider {
         start: new Date(new Date(input.start).getTime() + shift).toISOString(),
         end: new Date(new Date(input.end).getTime() + shift).toISOString(),
         allDay: input.allDay ?? false, status: 'confirmed', transparency: input.transparency ?? 'opaque',
-        declinedBySelf: input.declined ?? false, hubSessionId: null, recurringInstance: n > 1, seq: 0,
+        declinedBySelf: input.declined ?? false, hubSessionId: null, recurringInstance: n > 1, seq: 0, colorId: input.colorId,
       });
       ids.push(id);
     }
@@ -256,5 +258,5 @@ export class FakeCalendarProvider implements CalendarProvider {
 
 const strip = (e: FakeEvent): ProviderEvent => ({
   id: e.id, calendarId: e.calendarId, start: e.start, end: e.end, allDay: e.allDay, status: e.status,
-  transparency: e.transparency, declinedBySelf: e.declinedBySelf, title: e.title, hubSessionId: e.hubSessionId,
+  transparency: e.transparency, declinedBySelf: e.declinedBySelf, title: e.title, hubSessionId: e.hubSessionId, colorId: e.colorId ?? null,
 });

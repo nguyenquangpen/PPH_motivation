@@ -23,6 +23,8 @@ export type ProviderEvent = {
   declinedBySelf: boolean;
   title: string;
   hubSessionId: string | null;
+  /** Google event colorId (1..11); null/undefined = màu mặc định của lịch */
+  colorId?: string | null;
 };
 
 /** onAuthUrl: được gọi khi đã có URL đăng nhập (UI mở trình duyệt); connect() chỉ xong khi Google redirect về. */

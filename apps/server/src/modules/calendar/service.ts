@@ -421,7 +421,11 @@ export class CalendarService {
     const s = this.sessionInfo(sessionId);
     if (s?.source === 'LINKED') {
       // F-34: không bao giờ sửa/xóa Event của Owner — xóa phiên chỉ gỡ liên kết
-      if (m && (op === 'DELETE' || !this.alive(s))) this.ctx.db.prepare('DELETE FROM calendar_mappings WHERE session_id = ?').run(sessionId);
+      if (m && (op === 'DELETE' || !this.alive(s))) {
+        // Event nhập từ lịch PPH (ticket 24): giữ mapping DETACHED làm dấu để lần đọc sau không nhập lại thành Task mới
+        if (m.calendar_id !== PRIMARY) this.ctx.db.prepare("UPDATE calendar_mappings SET status='DETACHED', pending_op=NULL, next_attempt_at=NULL, op_seq=op_seq+1 WHERE session_id = ?").run(sessionId);
+        else this.ctx.db.prepare('DELETE FROM calendar_mappings WHERE session_id = ?').run(sessionId);
+      }
       return;
     }
     if (!m) {
@@ -670,7 +674,36 @@ export class CalendarService {
       if (ev.status === 'cancelled' || !ev.start || !ev.end) del.run(cal, ev.id);
       else up.run(ev.id, cal, ev.start, ev.end, ev.allDay ? 1 : 0, ev.transparency, ev.declinedBySelf ? 1 : 0, ev.hubSessionId, ev.title);
       if (cal === PRIMARY || cal === this.conn().pph_calendar_id) this.applyHubEvent(cal, ev, ch.fullResync);
+      if (cal === this.conn().pph_calendar_id) this.importPphEvent(cal, ev);
     }
+  }
+
+  /**
+   * Ticket 24: Event Owner tự tạo trong lịch PPH (không của Hub, không cả ngày/đã hủy/đã qua, chưa có mapping) → Task + phiên LINKED.
+   * Chạy trong transaction của lần pull; idempotent theo (lịch, Event) vì mapping giữ lại cả khi Task/phiên bị gỡ.
+   */
+  private importPphEvent(cal: string, ev: ProviderEvent): void {
+    if (ev.status === 'cancelled' || ev.allDay || ev.hubSessionId || !ev.start || !ev.end) return;
+    const c = this.conn();
+    if (!c.account_email) return;
+    const now = this.ctx.nowIso();
+    if (ms(ev.end) <= ms(now)) return; // hạn Task phải ở tương lai
+    const minutes = Math.max(1, Math.ceil((ms(ev.end) - ms(ev.start)) / MIN));
+    if (minutes > 1440) return; // phiên tối đa 24 giờ
+    const seen = this.ctx.db.prepare('SELECT 1 FROM calendar_mappings WHERE calendar_id = ? AND event_id = ? AND account_email = ?').get(cal, ev.id, c.account_email);
+    if (seen) return;
+    const title = (ev.title ?? '').trim().slice(0, 200) || '(Không có tiêu đề)';
+    const goalId = this.ctx.services.goals.goalForGoogleColor(ev.colorId);
+    const task = this.ctx.services.tasks.create({ title, priority: 'MEDIUM', goalId, estimatedDuration: minutes, deadline: ev.end });
+    const session = this.ctx.services.sessions.createLinked(task.id, ev.start, ev.end);
+    this.ctx.db.prepare(
+      `INSERT INTO calendar_mappings (session_id, account_email, event_id, calendar_id, status, pending_op, attempts, synced_at, pushed_start, pushed_end)
+       VALUES (?, ?, ?, ?, 'SYNCED', NULL, 0, ?, ?, ?)`,
+    ).run(session.id, c.account_email, ev.id, cal, now, ev.start, ev.end);
+    this.ctx.services.activity.log({
+      type: 'TASK_IMPORTED_FROM_GOOGLE', message: `Tạo Task từ Google Calendar: ${title}`, taskId: task.id, goalId,
+      after: { eventId: ev.id, calendarId: cal, start: ev.start, end: ev.end },
+    });
   }
 
   private applyHubEvent(cal: string, ev: ProviderEvent, fullResync: boolean): void {

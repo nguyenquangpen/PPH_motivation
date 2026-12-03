@@ -118,7 +118,7 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   MILESTONE_REOPENED: 'Mở lại Milestone', MILESTONE_DELETED: 'Xóa Milestone',
   TASK_CREATED: 'Tạo Task', TASK_UPDATED: 'Sửa Task', TASK_ADJUSTED: 'Điều chỉnh Task đã xong', TASK_COMPLETED: 'Hoàn thành Task', TASK_UNDONE: 'Hoàn tác Task',
   TASK_CANCELLED: 'Hủy Task', TASK_DELETED: 'Xóa Task', TASK_RESCHEDULED: 'Dời deadline Task',
-  TASK_REASON_CHANGED: 'Đổi lý do bỏ lỡ', TASK_PENALIZED: 'Phạt Task', TASK_PENALTY_REVERSED: 'Hoàn phạt Task',
+  TASK_IMPORTED_FROM_GOOGLE: 'Tạo Task từ Google Calendar', TASK_REASON_CHANGED: 'Đổi lý do bỏ lỡ', TASK_PENALIZED: 'Phạt Task', TASK_PENALTY_REVERSED: 'Hoàn phạt Task',
   REASON_TAG_CREATED: 'Tạo lý do bỏ lỡ', REASON_TAG_UPDATED: 'Sửa lý do bỏ lỡ', REASON_TAG_DELETED: 'Xóa lý do bỏ lỡ',
   XP_TASK_REWARD: 'XP: Thưởng Task', XP_POOL_REWARD: 'XP: Quy đổi điểm tích lũy cũ', POOL_SETTLED: 'Đổi luật XP', TASK_XP_CAPPED: 'Hết lượt XP trong ngày', LEVEL_DOWN: 'Tụt level', STREAK_FREEZE_REFUNDED: 'Hoàn Streak Freeze', XP_MILESTONE_REWARD: 'XP: Thưởng Milestone',
   XP_GOAL_REWARD: 'XP: Thưởng Goal', XP_REWARD_REVERSAL: 'XP: Đảo thưởng', XP_REDEEM: 'XP: Đổi quà',

@@ -49,6 +49,11 @@ export type GoalDto = {
   goalRewardXp: number | null; icon: string | null; color: string | null;
   /** Goal hệ thống "Việc chung": không target/hạn/Milestone, không xóa/lưu trữ/hoàn thành được. */
   isSystem: boolean;
+  /** Ticket 24: màu Event Google (colorId 1..11) ứng với Goal; null với Goal hệ thống. */
+  googleColorId: string | null;
+  /** Có Goal Active khác cùng màu Google (Event màu đó sẽ rơi vào "Việc chung"). */
+  googleColorShared: boolean;
+  googleColorSharedWith: string[];
   xpLevel: XpLevel;
   completedAt: string | null; completedContributionSnapshot: number | null; goalRewardGranted: boolean;
   progress: GoalProgressDto; createdAt: string; updatedAt: string;
