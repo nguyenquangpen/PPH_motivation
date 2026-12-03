@@ -4,7 +4,7 @@
 |---|---|
 | Version | v0.1 (draft) |
 | Created | 2026-12-03 |
-| Status | Draft — chờ Owner xác nhận seam kiểm thử |
+| Status | Draft — 3 quyết định mặc định đã chốt 2026-12-03; chờ buổi bàn UI (Phase 7) trước khi chia ticket |
 | Nguồn | Review toàn bộ repo ngày 2026-12-03; handoff 2026-11-28 (quy trình lập kế hoạch tuần) |
 | Phụ thuộc | Phase 2 (ưu tiên 3 mức, "Việc chung", luật Task quá hạn); Phase 6 (thông báo, Sócc); Phase 1 (hiển thị mặc định, xác nhận hoàn tác) |
 
@@ -30,7 +30,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 - **Trang chủ thành "Hôm nay":**
   - Một danh sách theo thứ tự hành động: Quá hạn → Đang làm → Lịch hôm nay (phiên làm việc) → Đến hạn hôm nay → Không có hạn → Đã xong hôm nay.
   - Kèm khung nhỏ XP / Cấp / Chuỗi ngày / cảnh báo lịch.
-- **Thêm nhanh:** gõ tiêu đề + Enter là có Task (mặc định: ưu tiên Trung bình, hạn cuối ngày hôm nay); chip đổi ưu tiên / Goal / ngày.
+- **Thêm nhanh:** gõ tiêu đề + Enter là có Task (mặc định: ưu tiên Trung bình, **không hạn** — tránh bị phạt vì việc gõ vội); chip đổi ưu tiên / Goal / ngày.
 - **Hoàn thành một chạm** với toast "Hoàn tác" trong 10 giây.
 - **Việc lặp lại:** hằng ngày / ngày làm việc / các thứ chọn trong tuần, có giờ hạn và khung phiên tùy chọn. Hub tự sinh Task 7 ngày tới và tự đóng lần bỏ lỡ; mỗi việc lặp có chuỗi riêng.
 - **Trang "Tuần":** tổng kết tuần trước và lên kế hoạch tuần tới ngay trong app.
@@ -51,7 +51,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 9. As an Owner, I want a compact side panel with XP khả dụng, Cấp, Chuỗi ngày and schedule warnings, so that motivation stays visible without a separate page.
 10. As an Owner, I want Today to load in one request, so that it opens instantly.
 11. As an Owner, I want to type a title and press Enter to create a Task, so that capturing work takes seconds.
-12. As an Owner, I want quick-added Tasks to default to priority Trung bình and a deadline at the end of today, so that they land in Today.
+12. As an Owner, I want quick-added Tasks to default to priority Trung bình and no deadline, so that a hurried capture can never be penalised by accident; open Tasks without a deadline still appear in Today.
 13. As an Owner, I want chips to change priority, Goal and day (Hôm nay / Ngày mai / Không hạn / chọn ngày) before pressing Enter, so that I can set the essentials without opening the full form.
 14. As an Owner, I want the quick-add field to stay focused after creating, so that I can add several Tasks in a row.
 15. As an Owner, I want quick add on the Board too, defaulting to the Goal I'm filtering by, so that context carries over.
@@ -68,7 +68,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 26. As an Owner, I want editing a recurring Task to update its future untouched occurrences, so that changes apply going forward.
 27. As an Owner, I want an occurrence I edited by hand to be left alone by later rule edits, so that my one-off changes survive.
 28. As an Owner, I want an occurrence that is still open when Grace ends to close itself automatically, so that missed habits don't pile up as overdue Tasks.
-29. As an Owner, I want to choose per recurring Task whether a missed occurrence is penalised (default: follow the global penalty setting), so that soft habits can be gentler than hard commitments.
+29. As an Owner, I want to choose per recurring Task whether a missed occurrence is penalised (default: NEVER — no penalty, only the habit streak breaks; the Owner can switch a habit to follow the global penalty), so that soft habits can be gentler than hard commitments.
 30. As an Owner, I want a per-habit streak (consecutive scheduled occurrences completed) shown on Today and in the recurring list, so that each habit motivates on its own.
 31. As an Owner, I want to manage all recurring Tasks in one list with their schedule, next occurrence, streak and status, so that I keep an overview.
 32. As an Owner, I want a "Tuần" page summarising last week: Tasks completed, Tasks missed by reason, XP earned, penalties and redemptions, Contribution gained per Goal with progress %, Streak and check-in moods, so that my Sunday review happens inside the app.
@@ -93,7 +93,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 - The existing dashboard endpoint is kept for compatibility but no longer used by the home page.
 
 **Quick add and completion**
-- Quick add creates a Task through the existing create endpoint, with an Idempotency-Key. Defaults: priority MEDIUM (Contribution derived, Phase 2), estimate 30 minutes, deadline end of today in the Owner's timezone, Goal "Việc chung" (Board: current Goal filter).
+- Quick add creates a Task through the existing create endpoint, with an Idempotency-Key. Defaults: priority MEDIUM (Contribution derived, Phase 2), estimate 30 minutes, no deadline (the day chip sets it: Hôm nay = end of today in the Owner's timezone), Goal "Việc chung" (Board: current Goal filter).
 - Completion toast shows the XP received and a "Hoàn tác" action valid for 10 seconds; this undo skips the confirmation dialog.
 
 **Recurring Tasks (new module)**
@@ -101,14 +101,14 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
   - the template: title, description, Goal, priority, estimate (Contribution derived from priority);
   - a frequency: DAILY, WEEKDAYS, or WEEKLY with a set of weekdays;
   - an optional due time of day (default 23:59) and an optional session window (start/end time of day);
-  - a start date, an optional end date, a paused flag, and a penalise mode (FOLLOW_GLOBAL or NEVER);
+  - a start date, an optional end date, a paused flag, and a penalise mode (NEVER by default, or FOLLOW_GLOBAL);
   - timestamps and soft delete.
 - Occurrences are ordinary Tasks with two new nullable attributes: the recurring Task reference and the occurrence date. They are unique per (recurring Task, occurrence date).
 - An occurrence is *detached* once the Owner edits any template field on it directly. Detached occurrences are skipped by rule edits and cleanup.
 - A scheduler job (idempotent, also run at start-up catch-up) ensures occurrences exist for every scheduled date in [today, today + 6] for active, non-paused rules within their date range. It creates the session for the occurrence when a window is set (which syncs to Google as usual).
 - Editing the template updates future (occurrence date ≥ today), TODO, non-detached occurrences. Changing frequency or dates soft-deletes future TODO non-detached occurrences that no longer match, then regenerates.
 - Pausing, ending or deleting a rule soft-deletes future TODO non-detached occurrences; past, started and completed occurrences are kept.
-- At the end of Grace, an open occurrence is auto-closed as CANCELLED with a new system reason tag "Bỏ lỡ việc lặp lại". The penalty is applied only when the rule's mode is FOLLOW_GLOBAL and the global penalty is enabled; otherwise it is recorded as exempt. This is the one place where the rule, not the tag, decides exemption.
+- At the end of Grace, an open occurrence is auto-closed as CANCELLED with a new system reason tag "Bỏ lỡ việc lặp lại". The default mode is NEVER: the miss is recorded as exempt and only breaks the habit streak. The penalty is applied only when the rule's mode is FOLLOW_GLOBAL and the global penalty is enabled. This is the one place where the rule, not the tag, decides exemption.
 - Habit streak = number of consecutive scheduled occurrence dates, counting back from the most recent past or today's completed occurrence, whose occurrence is COMPLETED. Today's still-open occurrence doesn't break it.
 - API: list/create/read/update/delete recurring Tasks, plus pause/resume; creates use the idempotency wrapper. Task DTO exposes the recurring reference and occurrence date.
 - UI: the Task form gets a "Lặp lại" toggle that turns it into a recurring-Task form; "Công việc" gets a "Lặp lại" tab listing rules.

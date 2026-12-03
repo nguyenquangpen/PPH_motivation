@@ -44,7 +44,7 @@ Quy mô là ước lượng tương đối (S < M < L), không phải số ngày
 ## Còn chờ Owner
 
 - **Phase 2:** XP cho sự kiện từ app tiếng Nhật (đề xuất: tính như một Task Trung bình của Goal tương ứng, chịu giới hạn 3/Goal/ngày).
-- **Phase 3:** thêm nhanh mặc định "hạn cuối hôm nay" hay "Không hạn"; việc lặp lại mặc định có phạt không; bảng thuật ngữ.
+- **Phase 3:** đã chốt 2026-12-03 — thêm nhanh mặc định **không hạn**; việc lặp lại mặc định **không phạt** (chỉ gãy chuỗi thói quen); bảng thuật ngữ giữ nguyên như đề xuất. Chia ticket sau buổi bàn UI.
 - **Phase 7:** toàn bộ (buổi tiếp theo).
 
 ## Seam kiểm thử
