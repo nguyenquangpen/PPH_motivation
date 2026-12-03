@@ -21,7 +21,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   const inv = useInvalidate();
   const toast = useToast();
   const goals = useGoals();
-  const locked = task?.status === 'COMPLETED';
+  const completed = task?.status === 'COMPLETED';
   const generalGoalId = goals.data?.find((g) => g.isSystem)?.id;
 
   const [title, setTitle] = useState(task?.title ?? '');
@@ -80,7 +80,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
           if (task.missed) pendingReview.current = { deadline: base.deadline };
           else patch.deadline = base.deadline;
         }
-        if (!locked) {
+        {
           if (est != null && est !== task.estimatedDuration) patch.estimatedDuration = est;
           if (act !== task.actualDuration) patch.actualDuration = act;
           if ((goalId || null) !== task.goalId) patch.goalId = goalId || null;
@@ -131,9 +131,9 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       <MissedReviewDialog task={task} initialDeadline={review.deadline} onClose={() => { setReview(null); onDone?.(task); }} />
     )}
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={task ? 'Sửa Task' : 'Tạo Task'}>
-      {locked && (
+      {completed && (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-          Task đã hoàn thành: Goal, Milestone và thời lượng bị khóa. Hãy Hoàn tác trước nếu cần sửa.
+          Task đã hoàn thành: sửa Goal, ưu tiên hoặc Milestone sẽ đảo XP/Contribution cũ và tính lại theo giá trị mới. Thời điểm hoàn thành và Streak không đổi.
         </p>
       )}
       <div className="grid grid-cols-12 gap-3">
@@ -158,7 +158,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
           {!hasDeadline && <span className="text-xs muted">Muốn chọn “Cao”: đặt deadline trước (tối đa 3 Task Cao mỗi ngày).</span>}
         </div>
         <Field label="Thời lượng ước tính (phút)" className="col-span-6 lg:col-span-3">
-          <input type="number" min={1} max={1440} value={estimated} disabled={locked} onChange={(e) => setEstimated(e.target.value)} />
+          <input type="number" min={1} max={1440} value={estimated} onChange={(e) => setEstimated(e.target.value)} />
         </Field>
         <div className="col-span-12 flex flex-wrap items-center gap-2">
           <div className="rounded-md bg-indigo-50 px-3 py-1.5 text-sm dark:bg-indigo-950/50" data-testid="expected-xp">
@@ -175,7 +175,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       {showMore && (
         <div className="grid grid-cols-12 gap-3 rounded-md border border-dashed border-slate-300 p-3 dark:border-slate-700">
           <Field label="Goal" className="col-span-6">
-            <select value={goalId === generalGoalId ? '' : goalId} disabled={locked} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
+            <select value={goalId === generalGoalId ? '' : goalId} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
               <option value="">— Việc chung (mặc định) —</option>
               {(goals.data ?? []).filter((g) => !g.isSystem).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
             </select>
@@ -206,7 +206,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
                   {(milestones.data ?? []).map((ms) => (
                     <label key={ms.id} className="flex items-center gap-1.5">
                       <input
-                        type="checkbox" disabled={locked} checked={milestoneIds.includes(ms.id)}
+                        type="checkbox" checked={milestoneIds.includes(ms.id)}
                         onChange={(e) => setMilestoneIds((ids) => (e.target.checked ? [...ids, ms.id] : ids.filter((x) => x !== ms.id)))}
                       />
                       {ms.title}
@@ -218,7 +218,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
           )}
           {task && (
             <Field label="Thời lượng thực tế (phút)" className="col-span-4">
-              <input type="number" min={1} max={1440} value={actual} disabled={locked} onChange={(e) => setActual(e.target.value)} />
+              <input type="number" min={1} max={1440} value={actual} onChange={(e) => setActual(e.target.value)} />
             </Field>
           )}
           <Field label="Mô tả" className="col-span-12">

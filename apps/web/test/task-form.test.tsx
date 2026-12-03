@@ -19,6 +19,25 @@ describe('Task edit form', () => {
   });
 });
 
+describe('Completed task edit (ticket 17)', () => {
+  it('Goal và thời lượng mở khóa, gửi PATCH trực tiếp không cần hoàn tác', async () => {
+    const goal = makeGoal({ id: 'g2', title: 'Goal mới' });
+    const calls = mockFetch(settingsHandler, (c) => (c.url.startsWith('/api/v1/goals') ? { body: [goal] } : undefined), (c) =>
+      c.method === 'PATCH' ? { body: makeTask({ status: 'COMPLETED' }) } : undefined);
+    renderWithProviders(<TaskForm task={makeTask({ status: 'COMPLETED', completedAt: '2026-11-05T02:00:00.000Z', goalId: null })} />);
+    await screen.findByText(/Thời điểm hoàn thành và Streak không đổi/);
+    const more = screen.queryByRole('button', { name: /Trường tùy chọn/ });
+    if (more && !screen.queryByRole('combobox', { name: 'Goal' })) await userEvent.click(more);
+    const sel = await screen.findByRole('combobox', { name: 'Goal' });
+    expect(sel).toBeEnabled();
+    await waitFor(() => expect(within(sel).getByRole('option', { name: /Goal mới/ })).toBeInTheDocument());
+    await userEvent.selectOptions(sel, 'g2');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect((calls.find((c) => c.method === 'PATCH')!.body as any).goalId).toBe('g2');
+  });
+});
+
 describe('Overdue task edit (ticket 15)', () => {
   it('changing the deadline of an overdue task opens Missed Review instead of PATCHing the deadline', async () => {
     const calls = mockFetch(settingsHandler, (c) => (c.url === '/api/v1/missed-reasons' ? { body: [{ id: 'r1', name: 'Trì hoãn', exempt: false, isSystem: false }] } : undefined));

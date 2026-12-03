@@ -4,11 +4,11 @@
 
 **Blocked by:** 12 — Công thức XP mới: ưu tiên × mức Goal
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Thay TASK_LOCKED bằng điều chỉnh trong một giao dịch
-- [ ] Thời điểm hoàn thành và Streak không đổi
-- [ ] Milestone của Goal cũ/mới được đánh giá lại, kể cả mở lại và đảo thưởng
-- [ ] Giá trị không đổi → không làm gì
-- [ ] Mỗi thay đổi XP có lý do nêu tên Task; Event Google cập nhật khi đổi Goal
-- [ ] Kịch bản hồi quy: hoàn thành trước hạn → qua deadline + Grace → điều chỉnh → chạy scheduler: không phạt, Streak như cũ
+- [x] Thay TASK_LOCKED bằng điều chỉnh trong một giao dịch
+- [x] Thời điểm hoàn thành và Streak không đổi
+- [x] Milestone của Goal cũ/mới được đánh giá lại, kể cả mở lại và đảo thưởng
+- [x] Giá trị không đổi → không làm gì
+- [x] Mỗi thay đổi XP có lý do nêu tên Task; Event Google cập nhật khi đổi Goal
+- [x] Kịch bản hồi quy: hoàn thành trước hạn → qua deadline + Grace → điều chỉnh → chạy scheduler: không phạt, Streak như cũ

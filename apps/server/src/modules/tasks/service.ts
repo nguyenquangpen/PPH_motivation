@@ -180,14 +180,6 @@ export class TaskService {
   update(id: string, input: UpdateTaskInput): TaskDto {
     const r = this.row(id);
     const now = this.ctx.nowIso();
-    if (r.status === 'COMPLETED') {
-      const locked: string[] = [];
-      if (input.goalId !== undefined && (input.goalId ?? null) !== r.goal_id) locked.push('goalId');
-      if (input.estimatedDuration !== undefined && input.estimatedDuration !== r.estimated_duration) locked.push('estimatedDuration');
-      if (input.actualDuration !== undefined && (input.actualDuration ?? null) !== r.actual_duration) locked.push('actualDuration');
-      if (input.milestoneIds !== undefined && [...input.milestoneIds].sort().join() !== this.milestoneIds(id).join()) locked.push('milestoneIds');
-      if (locked.length) throw rule(ErrorCode.TASK_LOCKED, 'Task đã hoàn thành — hãy hoàn tác trước khi sửa', { fields: locked });
-    }
     const priority = input.priority === undefined ? r.priority : this.checkPriority(input.priority);
     const next = {
       title: input.title !== undefined ? input.title.trim() : r.title,
@@ -202,7 +194,7 @@ export class TaskService {
     };
     if (input.goalId !== undefined && next.goal_id && next.goal_id !== r.goal_id) this.ensureGoal(next.goal_id);
     // Task chưa hoàn thành mà không có Goal (bỏ chọn, hoặc Task cũ) → "Việc chung". Task đã hoàn thành giữ nguyên.
-    if (!next.goal_id && r.status !== 'COMPLETED') next.goal_id = this.ctx.services.goals.ensureGeneralGoal();
+    if (!next.goal_id && (r.status !== 'COMPLETED' || input.goalId !== undefined)) next.goal_id = this.ctx.services.goals.ensureGeneralGoal();
     const milestoneIds = input.milestoneIds ?? (next.goal_id === r.goal_id ? this.milestoneIds(id) : []);
     this.ensureMilestones(milestoneIds, next.goal_id);
     if (input.deadline !== undefined) {
@@ -227,8 +219,10 @@ export class TaskService {
          WHERE id=?`,
       )
       .run(next.title, next.description, next.priority, next.contribution, next.goal_id, next.estimated_duration, next.actual_duration, next.deadline, now, id);
-    const linksChanged = next.goal_id !== r.goal_id || milestoneIds.slice().sort().join() !== this.milestoneIds(id).join();
+    const oldMilestones = this.milestoneIds(id);
+    const linksChanged = next.goal_id !== r.goal_id || milestoneIds.slice().sort().join() !== oldMilestones.join();
     this.setMilestones(id, milestoneIds);
+    if (r.status === 'COMPLETED') this.adjustCompleted(r, next, oldMilestones, linksChanged);
     this.ctx.services.activity.log({
       type: 'TASK_UPDATED', message: `Cập nhật Task ${next.title}`, taskId: id, goalId: next.goal_id,
       before: { contribution: r.contribution, goalId: r.goal_id, deadline: r.deadline, priority: r.priority },
@@ -240,6 +234,51 @@ export class TaskService {
       this.ctx.events.emit('task.content_changed', { taskId: id });
     }
     return this.get(id);
+  }
+
+  /**
+   * Sửa trực tiếp Task đã hoàn thành (không cần hoàn tác): đảo bút toán Contribution/XP cũ rồi ghi bút toán mới theo Goal/ưu tiên mới,
+   * đánh giá lại Milestone cũ/mới (kể cả mở lại và đảo thưởng). KHÔNG đổi completed_at nên Streak và Penalty không bị ảnh hưởng.
+   * Chạy trong cùng giao dịch của request; không có gì đổi → không làm gì.
+   */
+  private adjustCompleted(
+    r: TaskRow,
+    next: { title: string; priority: string; contribution: number; goal_id: string | null },
+    oldMilestones: string[],
+    linksChanged: boolean,
+  ): void {
+    const ledger = this.ctx.services.ledger;
+    const c = this.activeCompletion(r.id);
+    const moneyChanged = next.goal_id !== r.goal_id || next.priority !== r.priority;
+    if (c && moneyChanged) {
+      const why = `Điều chỉnh Task ${r.title}`;
+      // Contribution chỉ chuyển khi đổi Goal (đổi ưu tiên không đổi Contribution đã ghi — ticket 09); XP luôn tính lại.
+      const goalChanged = next.goal_id !== r.goal_id;
+      if (goalChanged && c.contribution_entry_id) ledger.reverseContribution(c.contribution_entry_id);
+      if (c.xp_transaction_id && !ledger.isReversed(c.xp_transaction_id)) ledger.reverseXp(c.xp_transaction_id, `${why}: đảo XP cũ`);
+      const entry = !goalChanged ? c.contribution_entry_id : next.goal_id && next.contribution > 0 ? ledger.addContribution(next.goal_id, r.id, next.contribution) : null;
+      this.ctx.db
+        .prepare('UPDATE task_completions SET goal_id = ?, contribution = ?, contribution_entry_id = ?, xp_transaction_id = NULL WHERE id = ?')
+        .run(next.goal_id, next.contribution, entry, c.id);
+      let xpTxId: string | null = null;
+      if (this.xpCompletionsOnDay(next.goal_id, c.completed_at) < MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY) {
+        const amount = this.ctx.services.xp.nominalXp(next.priority as TaskRow['priority'], this.ctx.services.goals.xpLevelOf(next.goal_id));
+        xpTxId = ledger.addXp({ type: 'TASK_REWARD', amount, sourceType: 'TASK', sourceId: r.id, reason: `${why}: XP theo Goal/ưu tiên mới` })?.id ?? null;
+        if (xpTxId) this.ctx.db.prepare('UPDATE task_completions SET xp_transaction_id = ? WHERE id = ?').run(xpTxId, c.id);
+      }
+    }
+    if (moneyChanged || linksChanged) {
+      this.ctx.services.activity.log({
+        type: 'TASK_ADJUSTED', message: `Điều chỉnh Task đã hoàn thành ${r.title}`, taskId: r.id, goalId: next.goal_id,
+        before: { goalId: r.goal_id, priority: r.priority, milestoneIds: oldMilestones },
+        after: { goalId: next.goal_id, priority: next.priority, milestoneIds: this.milestoneIds(r.id) },
+      });
+      // Milestone cũ và mới: đánh giá lại, cho phép mở lại (và đảo thưởng) nếu không còn thỏa.
+      const ms = this.ctx.services.milestones;
+      for (const m of oldMilestones) ms.evaluate(m, { allowReopen: true });
+      ms.evaluateFor({ goalId: r.goal_id, taskId: r.id }, { allowReopen: true });
+      if (next.goal_id !== r.goal_id) ms.evaluateFor({ goalId: next.goal_id, taskId: r.id }, { allowReopen: true });
+    }
   }
 
   /** F-24: tiêu đề Event của Hub bị đổi trên Google → đổi tên Task, rồi cập nhật các Event khác của Task. */

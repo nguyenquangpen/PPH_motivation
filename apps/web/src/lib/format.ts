@@ -116,7 +116,7 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   GOAL_STATUS_CHANGED: 'Đổi trạng thái Goal', GOAL_PROGRESS: 'Tiến độ Goal', GOAL_COMPLETED: 'Hoàn thành Goal', GOAL_DELETED: 'Xóa Goal',
   MILESTONE_CREATED: 'Tạo Milestone', MILESTONE_UPDATED: 'Sửa Milestone', MILESTONE_COMPLETED: 'Đạt Milestone',
   MILESTONE_REOPENED: 'Mở lại Milestone', MILESTONE_DELETED: 'Xóa Milestone',
-  TASK_CREATED: 'Tạo Task', TASK_UPDATED: 'Sửa Task', TASK_COMPLETED: 'Hoàn thành Task', TASK_UNDONE: 'Hoàn tác Task',
+  TASK_CREATED: 'Tạo Task', TASK_UPDATED: 'Sửa Task', TASK_ADJUSTED: 'Điều chỉnh Task đã xong', TASK_COMPLETED: 'Hoàn thành Task', TASK_UNDONE: 'Hoàn tác Task',
   TASK_CANCELLED: 'Hủy Task', TASK_DELETED: 'Xóa Task', TASK_RESCHEDULED: 'Dời deadline Task',
   TASK_REASON_CHANGED: 'Đổi lý do bỏ lỡ', TASK_PENALIZED: 'Phạt Task', TASK_PENALTY_REVERSED: 'Hoàn phạt Task',
   REASON_TAG_CREATED: 'Tạo lý do bỏ lỡ', REASON_TAG_UPDATED: 'Sửa lý do bỏ lỡ', REASON_TAG_DELETED: 'Xóa lý do bỏ lỡ',

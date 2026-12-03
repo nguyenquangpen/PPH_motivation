@@ -208,18 +208,18 @@
         "passes": true
       },
       {
-        "scenario": "[F-02] Khóa sửa Task đã COMPLETED",
-        "description": "Không sửa Contribution của Task COMPLETED",
+        "scenario": "[F-02] Sửa trực tiếp Task đã COMPLETED",
+        "description": "Task COMPLETED sửa được Goal/ưu tiên; Contribution và XP được đảo rồi ghi lại, không cần hoàn tác",
         "steps": {
           "given": [
             "Task T contribution 100 gắn G đã COMPLETED"
           ],
           "when": [
-            "Owner sửa contribution của T thành 200"
+            "Owner đổi thời lượng của T, rồi đổi ưu tiên của T"
           ],
           "then": [
-            "Hệ thống từ chối và hướng dẫn hoàn tác trước",
-            "T contribution vẫn = 100",
+            "Hệ thống chấp nhận, T vẫn COMPLETED với completed_at cũ",
+            "Đổi thời lượng không phát sinh bút toán; đổi ưu tiên đảo XP cũ và ghi XP mới theo ưu tiên mới (Contribution đã ghi giữ nguyên)",
             "G completed_contribution không đổi"
           ]
         },
