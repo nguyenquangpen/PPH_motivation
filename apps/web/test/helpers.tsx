@@ -59,7 +59,7 @@ export function makeDashboard(): DashboardDto {
     today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()] },
     goals: [{
       id: 'g-1', title: 'Học tiếng Nhật N3', description: null, categoryId: 'c-1', categoryName: 'Education', status: 'ACTIVE',
-      startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null, isSystem: false,
+      startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null, isSystem: false, xpLevel: 'NORMAL',
       completedAt: null, completedContributionSnapshot: null, goalRewardGranted: false,
       progress: {
         completedContribution: 1030, targetContribution: 1000, progressPercent: 103, displayPercent: 100, overflowContribution: 30,

@@ -1,5 +1,5 @@
 import {
-  ErrorCode, type CategoryDto, type CreateGoalInput, type GoalDetailDto, type GoalDto, type GoalProgressDto, type GoalStatus,
+  ErrorCode, type XpLevel, type CategoryDto, type CreateGoalInput, type GoalDetailDto, type GoalDto, type GoalProgressDto, type GoalStatus,
   type GoalWarning, type UpdateGoalInput,
 } from '@pph/shared';
 import type { AppContext } from '../../core/context.js';
@@ -12,7 +12,7 @@ export type GoalRow = {
   id: string; title: string; description: string | null; category_id: string; status: GoalStatus;
   start_date: string | null; target_date: string | null; target_contribution: number; goal_reward_xp: number | null;
   icon: string | null; color: string | null; completed_at: string | null; completed_contribution_snapshot: number | null;
-  goal_reward_granted: number; is_system: number; created_at: string; updated_at: string; deleted_at: string | null;
+  goal_reward_granted: number; is_system: number; xp_level: XpLevel; created_at: string; updated_at: string; deleted_at: string | null;
 };
 
 type CategoryRow = { id: string; name: string; name_norm: string; color: string | null; created_at: string; deleted_at: string | null };
@@ -22,6 +22,8 @@ const STATUS_LABEL: Record<GoalStatus, string> = {
 };
 
 /** progress % làm tròn xuống 0,1 (tính bằng số nguyên để tránh sai số dấu phẩy động). */
+export const XP_LEVEL_LABEL: Record<XpLevel, string> = { HIGH: 'Cao', NORMAL: 'Bình thường', LOW: 'Thấp' };
+
 export const GENERAL_GOAL_TITLE = 'Việc chung';
 
 export const percentOf = (completed: number, target: number): number => Math.floor((completed * 1000) / target) / 10;
@@ -113,7 +115,7 @@ export class GoalService {
     return {
       id: r.id, title: r.title, description: r.description, categoryId: r.category_id, categoryName: cat?.name ?? '',
       status: r.status, startDate: r.start_date, targetDate: r.target_date, targetContribution: r.target_contribution,
-      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, isSystem: r.is_system === 1, completedAt: r.completed_at,
+      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, isSystem: r.is_system === 1, xpLevel: r.xp_level, completedAt: r.completed_at,
       completedContributionSnapshot: r.completed_contribution_snapshot, goalRewardGranted: r.goal_reward_granted === 1,
       progress: this.progressOf(r), createdAt: r.created_at, updatedAt: r.updated_at,
     };
@@ -210,8 +212,8 @@ export class GoalService {
     const now = this.ctx.nowIso();
     this.ctx.db
       .prepare(
-        `INSERT INTO goals (id, title, category_id, status, target_contribution, is_system, created_at, updated_at)
-         VALUES (?, ?, ?, 'ACTIVE', 0, 1, ?, ?)`,
+        `INSERT INTO goals (id, title, category_id, status, target_contribution, is_system, xp_level, created_at, updated_at)
+         VALUES (?, ?, ?, 'ACTIVE', 0, 1, 'LOW', ?, ?)`,
       )
       .run(id, GENERAL_GOAL_TITLE, categoryId, now, now);
     return id;
@@ -253,11 +255,11 @@ export class GoalService {
     const title = input.title.trim();
     this.ctx.db
       .prepare(
-        `INSERT INTO goals (id, title, description, category_id, status, start_date, target_date, target_contribution, goal_reward_xp, icon, color, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'NOT_STARTED', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO goals (id, title, description, category_id, status, start_date, target_date, target_contribution, goal_reward_xp, icon, color, xp_level, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'NOT_STARTED', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(id, title, input.description ?? null, input.categoryId, input.startDate ?? null, input.targetDate ?? null,
-        input.targetContribution, input.goalRewardXp ?? null, input.icon ?? null, input.color ?? null, now, now);
+        input.targetContribution, input.goalRewardXp ?? null, input.icon ?? null, input.color ?? null, input.xpLevel ?? 'NORMAL', now, now);
     this.ctx.services.activity.log({ type: 'GOAL_CREATED', message: `Tạo Goal ${title}`, goalId: id });
     return this.get(id);
   }
@@ -280,6 +282,7 @@ export class GoalService {
       icon: input.icon !== undefined ? input.icon ?? null : r.icon,
       color: input.color !== undefined ? input.color ?? null : r.color,
       status: input.status ?? r.status,
+      xp_level: input.xpLevel ?? r.xp_level,
     };
     this.assertDates(next.start_date, next.target_date);
     const now = this.ctx.nowIso();
@@ -288,10 +291,10 @@ export class GoalService {
     this.ctx.db
       .prepare(
         `UPDATE goals SET title=?, description=?, category_id=?, start_date=?, target_date=?, target_contribution=?, goal_reward_xp=?,
-           icon=?, color=?, status=?, completed_at=?, completed_contribution_snapshot=?, updated_at=? WHERE id=?`,
+           icon=?, color=?, status=?, xp_level=?, completed_at=?, completed_contribution_snapshot=?, updated_at=? WHERE id=?`,
       )
       .run(next.title, next.description, next.category_id, next.start_date, next.target_date, next.target_contribution,
-        next.goal_reward_xp, next.icon, next.color, next.status,
+        next.goal_reward_xp, next.icon, next.color, next.status, next.xp_level,
         reopened ? null : r.completed_at, reopened ? null : r.completed_contribution_snapshot, now, id);
 
     const otherChanged = (['title', 'description', 'category_id', 'start_date', 'target_date', 'goal_reward_xp', 'icon', 'color'] as const)
@@ -301,6 +304,14 @@ export class GoalService {
         type: 'GOAL_UPDATED', message: `Cập nhật Goal ${next.title}`, goalId: id,
         before: { title: r.title, categoryId: r.category_id, startDate: r.start_date, targetDate: r.target_date, goalRewardXp: r.goal_reward_xp },
         after: { title: next.title, categoryId: next.category_id, startDate: next.start_date, targetDate: next.target_date, goalRewardXp: next.goal_reward_xp },
+      });
+    }
+    if (next.xp_level !== r.xp_level) {
+      // Chỉ ảnh hưởng các lần hoàn thành sau (spec v0.2); lịch sử giữ nguyên.
+      this.ctx.services.activity.log({
+        type: 'GOAL_UPDATED', goalId: id,
+        message: `Mức XP của Goal ${next.title}: ${XP_LEVEL_LABEL[r.xp_level]} → ${XP_LEVEL_LABEL[next.xp_level]}`,
+        before: { xpLevel: r.xp_level }, after: { xpLevel: next.xp_level },
       });
     }
     if ((['title', 'icon', 'color'] as const).some((k) => next[k] !== r[k])) {

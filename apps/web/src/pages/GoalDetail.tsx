@@ -12,7 +12,7 @@ import { GoalForm } from '../components/GoalForm';
 import { TaskForm } from '../components/TaskForm';
 import { Badge, Empty, ErrorText, Field, Modal, ProgressBar, QueryView, useToast } from '../components/ui';
 import {
-  activityTypeLabel, daysRemainingLabel, fmtDate, fmtDateTime, fmtNum, GOAL_STATUS_LABEL, TASK_STATUS_LABEL, WARNING_LABEL,
+  activityTypeLabel, daysRemainingLabel, fmtDate, fmtDateTime, fmtNum, GOAL_STATUS_LABEL, TASK_STATUS_LABEL, WARNING_LABEL, XP_LEVEL_LABEL,
 } from '../lib/format';
 
 const COND_LABEL: Record<MilestoneCondition, string> = {
@@ -167,6 +167,7 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
         <h1 className="text-2xl font-bold">{g.icon ? `${g.icon} ` : ''}{g.title}</h1>
         <Badge>{GOAL_STATUS_LABEL[g.status]}</Badge>
         <Badge color="blue">{g.categoryName}</Badge>
+        <Badge color="amber"><span data-testid="goal-xp-level">Mức XP: {XP_LEVEL_LABEL[g.xpLevel]}</span></Badge>
         {p.warnings.map((w) => <Badge key={w} color="amber">{WARNING_LABEL[w] ?? w}</Badge>)}
         {!g.isSystem && (
           <div className="ml-auto flex gap-2">

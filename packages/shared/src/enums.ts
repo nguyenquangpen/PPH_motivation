@@ -1,6 +1,10 @@
 export const GoalStatus = ['NOT_STARTED', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ARCHIVED'] as const;
 export type GoalStatus = (typeof GoalStatus)[number];
 
+/** Mức XP của Goal: nhân XP của Task (Cao ×1.5, Bình thường ×1, Thấp ×0.5 — áp dụng ở ticket 12). */
+export const XpLevel = ['HIGH', 'NORMAL', 'LOW'] as const;
+export type XpLevel = (typeof XpLevel)[number];
+
 export const TaskStatus = ['TODO', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const;
 export type TaskStatus = (typeof TaskStatus)[number];
 

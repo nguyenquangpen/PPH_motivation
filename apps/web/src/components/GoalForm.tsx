@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import type { CreateGoalInput, GoalDto, GoalStatus, UpdateGoalInput } from '@pph/shared';
+import { XpLevel, type CreateGoalInput, type GoalDto, type GoalStatus, type UpdateGoalInput } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { GOAL_CHANGE, useCategories, useInvalidate } from '../api/queries';
-import { GOAL_STATUS_LABEL } from '../lib/format';
+import { GOAL_STATUS_LABEL, XP_LEVEL_LABEL } from '../lib/format';
 import { ErrorText, Field, useToast } from './ui';
 
 const MANUAL_STATUSES: GoalStatus[] = ['NOT_STARTED', 'ACTIVE', 'PAUSED', 'ARCHIVED'];
@@ -22,6 +22,7 @@ export function GoalForm({ goal, onDone, onCancel }: { goal?: GoalDto; onDone?: 
   const [icon, setIcon] = useState(goal?.icon ?? '');
   const [color, setColor] = useState(goal?.color ?? '');
   const [status, setStatus] = useState<GoalStatus>(goal?.status ?? 'NOT_STARTED');
+  const [xpLevel, setXpLevel] = useState<XpLevel>(goal?.xpLevel ?? 'NORMAL');
 
   const m = useMutation({
     mutationFn: () => {
@@ -32,6 +33,7 @@ export function GoalForm({ goal, onDone, onCancel }: { goal?: GoalDto; onDone?: 
         startDate: startDate || null,
         targetDate: targetDate || null,
         targetContribution: Number(target),
+        xpLevel,
         icon: icon.trim() || null,
         color: color.trim() || null,
       };
@@ -89,6 +91,11 @@ export function GoalForm({ goal, onDone, onCancel }: { goal?: GoalDto; onDone?: 
           </select>
         </Field>
       )}
+      <Field label="Mức XP" className="col-span-6" hint="Cao ×1,5 · Bình thường ×1 · Thấp ×0,5. Chỉ ảnh hưởng các lần hoàn thành sau.">
+        <select value={xpLevel} onChange={(e) => setXpLevel(e.target.value as XpLevel)}>
+          {XpLevel.map((l) => <option key={l} value={l}>{XP_LEVEL_LABEL[l]}</option>)}
+        </select>
+      </Field>
       <Field label="Biểu tượng" className="col-span-3">
         <input value={icon} maxLength={50} onChange={(e) => setIcon(e.target.value)} placeholder="🎯" />
       </Field>
