@@ -715,6 +715,7 @@ export class CalendarService {
     if (ev.status === 'cancelled' || ev.allDay) {
       // F-24 rule 4: bị xóa / chuyển lịch khác (biến mất khỏi primary) / thành cả ngày
       if (m.pending_op === 'DELETE') return; // chính Hub đang xóa
+      if (ev.status === 'cancelled' && cal === c.pph_calendar_id && this.deleteTaskForEvent(m)) return;
       this.detachSession(m.session_id);
       return;
     }
@@ -728,6 +729,7 @@ export class CalendarService {
     if (echo) return;
     if (fullResync && m.pending_op) return; // không biết Google có thật sự đổi không → giữ thay đổi của Hub
     this.ctx.services.sessions.applyExternalTime(m.session_id, ev.start, ev.end);
+    if (cal === c.pph_calendar_id) this.followDeadline(m, s, ev);
     // F-24 rule 3: Google thắng → bỏ UPDATE chưa đẩy
     this.ctx.db.prepare(
       `UPDATE calendar_mappings SET pending_op = CASE WHEN pending_op = 'UPDATE' THEN NULL ELSE pending_op END,
@@ -738,11 +740,48 @@ export class CalendarService {
   }
 
   /**
+   * Ticket 25: Event trong lịch PPH bị xóa. Task mở và đây là phiên còn lại duy nhất:
+   * chưa quá hạn → xóa Task (không phạt); quá hạn → hủy không lý do (module phạt xử lý). Trả false = để luồng gỡ phiên cũ xử lý.
+   */
+  private deleteTaskForEvent(m: MapRow): boolean {
+    const s = this.sessionInfo(m.session_id);
+    if (!s || s.deleted_at || s.task_deleted || !['TODO', 'IN_PROGRESS'].includes(s.task_status)) return false;
+    const others = this.ctx.db.prepare('SELECT COUNT(*) n FROM task_sessions WHERE task_id = ? AND deleted_at IS NULL AND id != ?').get(s.task_id, s.id) as { n: number };
+    if (others.n > 0) return false;
+    const tasks = this.ctx.services.tasks;
+    const missed = tasks.isMissed({ status: s.task_status as 'TODO', deadline: tasks.row(s.task_id).deadline });
+    this.ctx.db.prepare(
+      "UPDATE calendar_mappings SET status = 'DETACHED', pending_op = NULL, next_attempt_at = NULL, op_seq = op_seq + 1 WHERE session_id = ?",
+    ).run(m.session_id);
+    if (missed) {
+      this.ctx.services.sessions.detach(m.session_id);
+      tasks.cancel(s.task_id, { withoutReason: true });
+    } else {
+      tasks.delete(s.task_id, false);
+    }
+    return true;
+  }
+
+  /** Ticket 25: Event dời trên Google, Task chưa quá hạn → deadline theo giờ kết thúc mới. Quá hạn: giữ deadline (chờ Missed Review). */
+  private followDeadline(m: MapRow, s: SessionInfo, ev: ProviderEvent): void {
+    if (s.task_deleted || !['TODO', 'IN_PROGRESS'].includes(s.task_status)) return;
+    const tasks = this.ctx.services.tasks;
+    const t = tasks.row(s.task_id);
+    if (tasks.isMissed(t)) return;
+    if (ms(ev.end) <= ms(this.ctx.nowIso())) return; // hạn mới phải ở tương lai
+    // Task nhập từ PPH: hạn luôn theo Event. Task do Hub tạo: chỉ khi hạn đang trùng giờ kết thúc cũ của phiên (không đè hạn Owner đặt riêng)
+    const imported = s.source === 'LINKED';
+    if (imported || (t.deadline && ms(t.deadline) === ms(s.end))) tasks.setDeadlineFromCalendar(s.task_id, new Date(ev.end).toISOString());
+  }
+
+  /**
    * Đổi tiêu đề Event trên Google → đổi tên Task (Google thắng). Bỏ tiền tố "✓ " và icon Goal mà Hub thêm.
    * Không áp dụng cho Event có sẵn được liên kết (LINKED) và khi Hub còn thay đổi chưa đẩy (tránh ghi đè đổi tên trong Hub).
    */
   private applyHubTitle(ev: ProviderEvent, s: SessionInfo, m: MapRow): void {
-    if (s.source === 'LINKED' || m.pending_op || s.task_deleted) return;
+    // Task nhập từ lịch PPH (LINKED trong lịch PPH) cũng đổi tên theo Event; Event có sẵn trên lịch chính thì không (ticket 25)
+    const imported = s.source === 'LINKED' && m.calendar_id !== PRIMARY;
+    if ((s.source === 'LINKED' && !imported) || m.pending_op || s.task_deleted) return;
     let title = (ev.title ?? '').trim().replace(/^✓\s*/, '');
     if (s.goal_icon && title.startsWith(s.goal_icon)) title = title.slice(s.goal_icon.length);
     title = title.trim();
