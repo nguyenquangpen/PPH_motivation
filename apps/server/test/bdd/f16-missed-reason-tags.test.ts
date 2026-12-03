@@ -69,7 +69,7 @@ describe('F-16 Missed Reason Tags', () => {
     t.clock.advanceHours(24);
     t.f.tick();
     const pen = t.f.xpTx('PENALTY').filter((p) => p.source_id === t1);
-    expect(pen.map((p) => p.spendable_delta)).toEqual([-100]);
+    expect(pen.map((p) => p.spendable_delta)).toEqual([-5]);
     const res = await t.api.patch(`/api/v1/missed-reasons/${tag}`, { exempt: true });
     expect(res.status).toBe(200);
     expect(res.body.exempt).toBe(true);

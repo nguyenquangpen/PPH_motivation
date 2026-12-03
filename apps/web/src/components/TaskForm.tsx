@@ -1,10 +1,10 @@
 import { DateTimePicker } from './DateTimePicker';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Priority, PRIORITY_CONTRIBUTION, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
+import { Priority, type CreateTaskInput, type TaskDto, type UpdateTaskInput } from '@pph/shared';
 import { api } from '../api/endpoints';
-import { qk, TASK_CHANGE, useGoals, useInvalidate, useSettings, useTimezone } from '../api/queries';
-import { expectedXp, expectedXpLabel } from '../lib/xp';
+import { qk, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
+import { expectedXp, expectedXpLabel, XP_HELP } from '../lib/xp';
 import { isoToLocalInput, localInputToIso, PRIORITY_LABEL } from '../lib/format';
 import { ErrorText, Field, useToast } from './ui';
 
@@ -15,7 +15,6 @@ const toInt = (s: string): number | null => (s.trim() !== '' && /^-?\d+$/.test(s
 export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   task?: TaskDto; defaultGoalId?: string; onDone?: (t: TaskDto) => void; onCancel?: () => void;
 }) {
-  const { settings } = useSettings();
   const tz = useTimezone();
   const inv = useInvalidate();
   const toast = useToast();
@@ -43,11 +42,9 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
   const est = toInt(estimated);
   const act = toInt(actual);
-  const preview = useMemo(
-    // Contribution do server tự gán theo ưu tiên; Task cũ đã hoàn thành giữ giá trị đã lưu.
-    () => (est != null && est >= 1 ? expectedXp(task?.status === 'COMPLETED' ? task.contribution : PRIORITY_CONTRIBUTION[priority], est, act, settings) : null),
-    [priority, task, est, act, settings],
-  );
+  // XP dự kiến = ưu tiên × mức XP của Goal đang chọn (không chọn → "Việc chung", mức Thấp). Thời lượng không ảnh hưởng.
+  const goalLevel = (goalId ? goals.data?.find((g) => g.id === goalId) : goals.data?.find((g) => g.isSystem))?.xpLevel ?? 'LOW';
+  const preview = useMemo(() => expectedXp(priority, goalLevel), [priority, goalLevel]);
 
   const deadlineValue = (): string | null | undefined => {
     if (mode === 'none') return task?.deadline ? null : undefined;
@@ -141,8 +138,9 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         </Field>
         <div className="col-span-12 flex flex-wrap items-center gap-2">
           <div className="rounded-md bg-indigo-50 px-3 py-1.5 text-sm dark:bg-indigo-950/50" data-testid="expected-xp">
-            XP dự kiến: <strong>{preview ? expectedXpLabel(preview) : '—'}</strong>
+            XP dự kiến: <strong>{expectedXpLabel(preview)}</strong>
           </div>
+          <span className="text-xs muted">{XP_HELP}</span>
         </div>
       </div>
 

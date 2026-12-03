@@ -12,7 +12,6 @@ import { ErrorText, Field, Modal, useToast } from './ui';
 
 function completedMessage(t: TaskDto | undefined): string {
   if (!t) return 'Đã hoàn thành Task';
-  if (t.expectedXp?.isSmall) return `Đã hoàn thành “${t.title}” · +${t.expectedXp.poolContribution} vào Pool`;
   const xp = t.xpReceived ?? t.expectedXp?.immediateXp;
   return `Đã hoàn thành “${t.title}”${xp != null ? ` · +${xp} XP` : ''}`;
 }
@@ -69,7 +68,7 @@ export function UndoConfirmDialog({ task, onClose }: { task: TaskDto; onClose: (
         <p className="text-sm">Hoàn tác “{task.title}”? Task sẽ quay lại trạng thái Đang làm.</p>
         <p className="text-sm">
           XP sẽ bị đảo: <strong>{impact.reversedXp} XP</strong>
-          {impact.reversedPool > 0 && <> và <strong>{impact.reversedPool}</strong> đã vào Pool</>}.
+          .
           Thưởng Milestone liên quan (nếu có) cũng có thể bị đảo.
         </p>
         {impact.missedNow && (

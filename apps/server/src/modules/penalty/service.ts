@@ -80,11 +80,14 @@ export class PenaltyService {
 
   // ---------------- Penalty (F-15) ----------------
 
-  /** ceil(PenaltyPercent% × NominalXP) — áp dụng cả Task nhỏ, mọi Priority. */
-  penaltyAmount(t: Pick<TaskRow, 'contribution' | 'estimated_duration' | 'actual_duration'>): number {
-    const s = this.ctx.services.settings.get();
-    const nominal = this.ctx.services.xp.nominalXp(t.contribution, t.estimated_duration, t.actual_duration, s);
-    return Math.ceil((s.penaltyPercent * nominal) / 100);
+  /** XP danh nghĩa của Task theo ưu tiên × mức Goal hiện tại (cơ sở của phạt; không bị giới hạn theo ngày). */
+  nominalXp(t: Pick<TaskRow, 'priority' | 'goal_id'>): number {
+    return this.ctx.services.xp.nominalXp(t.priority, this.ctx.services.goals.xpLevelOf(t.goal_id));
+  }
+
+  /** Phạt = 100% XP danh nghĩa (PenaltyPercent cũ bị bỏ qua). */
+  penaltyAmount(t: Pick<TaskRow, 'priority' | 'goal_id'>): number {
+    return this.nominalXp(t);
   }
 
   evaluation(taskId: string, deadline: string): EvalRow | undefined {

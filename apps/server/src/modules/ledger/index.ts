@@ -8,6 +8,9 @@ export const ledgerModule: HubModule = {
   init(ctx) {
     ctx.services.ledger = new LedgerService(ctx);
   },
+  wire(ctx) {
+    ctx.scheduler.register({ name: 'ledger.settle_pool', run: () => ctx.services.ledger.settlePool() });
+  },
   routes(app, ctx) {
     app.get('/api/v1/xp/summary', async (): Promise<XpSummaryDto> => {
       const l = ctx.services.ledger;

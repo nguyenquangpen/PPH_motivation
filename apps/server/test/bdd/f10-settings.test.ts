@@ -19,12 +19,11 @@ describe('F-10 Settings', () => {
 
   scenario('[F-10] Thay đổi không hồi tố', () => {
     const t = createTestApp();
-    t.f.pool(90);
-    t.f.complete(t.f.task({ contribution: 10 }).id);
-    t.f.settings({ poolRewardXp: 200 });
-    for (let i = 0; i < 10; i++) t.f.complete(t.f.task({ contribution: 10 }).id);
-    const pr = t.f.xpTx('POOL_REWARD').map((x) => x.lifetime_delta);
-    expect(pr).toEqual([120, 200]);
+    // Luật v0.2: các setting XP cũ bị bỏ qua; đổi setting không đụng giao dịch cũ.
+    t.f.complete(t.f.task({ title: 'A' }).id);
+    t.f.settings({ poolRewardXp: 200, multiplier: 3 });
+    t.f.complete(t.f.task({ title: 'B' }).id);
+    expect(t.f.xpTx('TASK_REWARD').map((x) => x.lifetime_delta)).toEqual([5, 5]);
   });
 
   scenario('[F-10] Ràng buộc liên trường', async () => {

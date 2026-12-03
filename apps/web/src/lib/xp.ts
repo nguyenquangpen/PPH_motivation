@@ -1,22 +1,14 @@
-import type { ExpectedXp, Settings } from '@pph/shared';
+import { PRIORITY_BASE_XP, taskXp, XP_LEVEL_WEIGHT, type ExpectedXp, type Priority, type XpLevel } from '@pph/shared';
 
-/** Same as server: round half up for non-negative values. */
-export const roundHalfUp = (n: number): number => Math.floor(n + 0.5 + 1e-9);
+/** Luật XP v0.2: XP = XP gốc theo ưu tiên × mức XP của Goal (cùng hàm với server). Thời lượng không ảnh hưởng. */
+export const nominalXp = (priority: Priority, level: XpLevel): number => taskXp(priority, level);
 
-/** F-07: NominalXP = round_half_up(C × Multiplier × clamp(D/Ref, Min, Max)); D = min(est, actual) when actual given. */
-export function nominalXp(contribution: number, estimated: number, actual: number | null | undefined, s: Settings): number {
-  const d = actual != null ? Math.min(estimated, actual) : estimated;
-  const factor = Math.min(Math.max(d / s.refDuration, s.minFactor), s.maxFactor);
-  return roundHalfUp(contribution * s.multiplier * factor);
+export function expectedXp(priority: Priority, level: XpLevel): ExpectedXp {
+  const n = nominalXp(priority, level);
+  return { isSmall: false, nominalXp: n, immediateXp: n, poolContribution: 0 };
 }
 
-export function expectedXp(contribution: number, estimated: number, actual: number | null | undefined, s: Settings): ExpectedXp {
-  const nominal = nominalXp(contribution, estimated, actual, s);
-  const isSmall = contribution < s.smallThreshold;
-  return { isSmall, nominalXp: nominal, immediateXp: isSmall ? 0 : nominal, poolContribution: isSmall ? contribution : 0 };
-}
+export const expectedXpLabel = (e: ExpectedXp): string => `${e.immediateXp} XP`;
 
-/** Display text: 'N XP' for large tasks, '0 XP + N vào Pool' for small tasks. */
-export function expectedXpLabel(e: ExpectedXp): string {
-  return e.isSmall ? `0 XP + ${e.poolContribution} vào Pool` : `${e.immediateXp} XP`;
-}
+/** Gợi ý ngắn cạnh ô chọn ưu tiên. */
+export const XP_HELP = `XP = ${PRIORITY_BASE_XP.LOW}/${PRIORITY_BASE_XP.MEDIUM}/${PRIORITY_BASE_XP.HIGH} theo ưu tiên (Thấp/Trung bình/Cao) × mức Goal (Cao ×${XP_LEVEL_WEIGHT.HIGH}, Bình thường ×${XP_LEVEL_WEIGHT.NORMAL}, Thấp ×${XP_LEVEL_WEIGHT.LOW}).`;

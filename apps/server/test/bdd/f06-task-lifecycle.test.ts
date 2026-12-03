@@ -24,7 +24,7 @@ describe('F-06 Task Lifecycle', () => {
     expect(res.body.status).toBe('COMPLETED');
     expect(res.body.completedAt).toBe(t.ctx.nowIso());
     expect(t.s.ledger.goalContribution(g)).toBe(100);
-    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(200);
+    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(10);
     expect(t.s.streak.get().current).toBe(1);
     expect(t.f.activity().some((a) => a.type === 'TASK_COMPLETED')).toBe(true);
   });
@@ -71,17 +71,17 @@ describe('F-06 Task Lifecycle', () => {
     const g = t.f.goal();
     const task = t.f.task({ contribution: 100, estimated: 120, goalId: g });
     t.f.complete(task.id);
-    t.f.xp('PENALTY', 150); // Spendable 200 → 50
-    expect(t.s.ledger.balances().spendable).toBe(50);
+    t.f.xp('PENALTY', 8); // Spendable 10 → 2
+    expect(t.s.ledger.balances().spendable).toBe(2);
     const res = await t.api.post(`/api/v1/tasks/${task.id}/undo`);
     expect(res.body.status).toBe('IN_PROGRESS');
     expect(res.body.completedAt).toBeNull();
     const orig = t.f.xpTx('TASK_REWARD')[0]!;
     const rev = t.f.xpTx('REWARD_REVERSAL')[0]!;
-    expect(rev.lifetime_delta).toBe(-200);
+    expect(rev.lifetime_delta).toBe(-10);
     expect(rev.reversed_transaction_id).toBe(orig.id);
     expect(t.f.count("contribution_ledger WHERE type='REVERSAL' AND amount=-100")).toBe(1);
-    expect(t.s.ledger.balances().spendable).toBe(-150);
+    expect(t.s.ledger.balances().spendable).toBe(-8);
   });
 
   scenario('[F-06] Hoàn thành lại sau hoàn tác', () => {
@@ -93,7 +93,7 @@ describe('F-06 Task Lifecycle', () => {
     t.f.complete(task.id);
     expect(t.f.xpTx('TASK_REWARD')).toHaveLength(2);
     expect(t.f.xpTx('REWARD_REVERSAL')).toHaveLength(1);
-    expect(t.s.ledger.balances().lifetime).toBe(200);
+    expect(t.s.ledger.balances().lifetime).toBe(5);
     expect(t.s.tasks.get(task.id).status).toBe('COMPLETED');
   });
 
@@ -128,7 +128,7 @@ describe('F-06 Task Lifecycle', () => {
     const lt = t.s.ledger.balances().lifetime;
     const res = await t.api.post(`/api/v1/tasks/${id}/cancel`, { reasonTagId: t.f.tagId('Trì hoãn') });
     expect(res.body.status).toBe('CANCELLED');
-    expect(t.f.xpTx('PENALTY').map((x) => x.spendable_delta)).toEqual([-100]);
+    expect(t.f.xpTx('PENALTY').map((x) => x.spendable_delta)).toEqual([-5]);
     expect(t.s.ledger.balances().lifetime).toBe(lt);
   });
 
@@ -167,7 +167,7 @@ describe('F-06 Task Lifecycle', () => {
     await t.api.post(`/api/v1/tasks/${id}/complete`);
     t.clock.advanceHours(24);
     t.f.tick();
-    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(200);
+    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(5);
     expect(t.f.xpTx('PENALTY')).toHaveLength(0);
   });
 
@@ -176,9 +176,9 @@ describe('F-06 Task Lifecycle', () => {
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -25) });
     t.f.tick();
     const pen = t.f.xpTx('PENALTY');
-    expect(pen.map((p) => p.spendable_delta)).toEqual([-100]);
+    expect(pen.map((p) => p.spendable_delta)).toEqual([-5]);
     await t.api.post(`/api/v1/tasks/${id}/complete`);
-    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(200);
+    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(5);
     expect(t.s.ledger.isReversed(pen[0]!.id)).toBe(false);
   });
 

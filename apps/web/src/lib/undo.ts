@@ -5,8 +5,6 @@ const HOUR_MS = 3_600_000;
 export type UndoImpact = {
   /** XP đã nhận sẽ bị đảo. */
   reversedXp: number;
-  /** Task nhỏ: phần đã cộng vào Pool sẽ bị đảo. */
-  reversedPool: number;
   /** Deadline đã qua → sau hoàn tác Task lập tức là "bỏ lỡ". */
   missedNow: boolean;
   /** Đã qua deadline + Grace và phạt đang bật → job sẽ phạt ở lần chạy kế tiếp. */
@@ -23,9 +21,9 @@ export function undoImpact(t: TaskDto, s: Settings, nowMs: number = Date.now()):
   const penaltyApplies = missedNow && pastGrace && s.penaltyEnabled;
   return {
     reversedXp: t.xpReceived ?? 0,
-    reversedPool: t.expectedXp?.isSmall ? t.expectedXp.poolContribution : 0,
     missedNow,
     penaltyApplies,
-    penaltyEstimate: penaltyApplies ? Math.ceil((s.penaltyPercent * (t.expectedXp?.nominalXp ?? 0)) / 100) : 0,
+    // Phạt = 100% XP danh nghĩa (PenaltyPercent cũ bị bỏ qua).
+    penaltyEstimate: penaltyApplies ? t.expectedXp?.nominalXp ?? 0 : 0,
   };
 }

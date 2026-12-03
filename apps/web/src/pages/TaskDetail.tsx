@@ -121,14 +121,14 @@ function TaskBody({ t }: { t: TaskDetail }) {
         <h2 className="card-title">Thuộc tính</h2>
         <dl className="grid grid-cols-4 gap-4 text-sm">
           <Attr label="Độ ưu tiên">{PRIORITY_LABEL[t.priority]}</Attr>
-          <Attr label="Đóng góp">{t.contribution}{t.expectedXp.isSmall ? ' (Task nhỏ)' : ''}</Attr>
+          <Attr label="Đóng góp">{t.contribution}</Attr>
           <Attr label="Goal">{t.goalId ? <Link className="link" to={`/goals/${t.goalId}`}>{goal?.title ?? 'Xem Goal'}</Link> : '—'}</Attr>
           <Attr label="Milestone">{t.milestoneIds.length || '—'}</Attr>
           <Attr label="Thời lượng ước tính">{t.estimatedDuration} phút</Attr>
           <Attr label="Thời lượng thực tế">{t.actualDuration != null ? `${t.actualDuration} phút` : '—'}</Attr>
           <Attr label="Deadline">{fmtDateTime(t.deadline, tz)}</Attr>
           <Attr label="Hoàn thành lúc">{fmtDateTime(t.completedAt, tz)}</Attr>
-          <Attr label="XP dự kiến">{expectedXpLabel(t.expectedXp)}{!t.expectedXp.isSmall ? '' : ` (danh nghĩa ${t.expectedXp.nominalXp})`}</Attr>
+          <Attr label="XP dự kiến">{expectedXpLabel(t.expectedXp)}</Attr>
           <Attr label="XP thực nhận">
             {t.xpReceived != null ? <Link className="link" to="/rewards#transactions">{t.xpReceived} XP</Link> : '—'}
           </Attr>

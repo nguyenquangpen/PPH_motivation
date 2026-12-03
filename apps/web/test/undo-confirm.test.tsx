@@ -69,8 +69,8 @@ describe('Undo confirmation (ticket 07)', () => {
     expect(screen.getByRole('region', { name: 'Hoàn thành' })).toHaveTextContent('Việc đã xong');
   });
 
-  it('đã qua deadline + Grace: cảnh báo bị phạt kèm số XP ước tính (50% của 120 XP)', async () => {
-    mockFetch(...handlers(done({ deadline: PAST, expectedXp: { isSmall: false, nominalXp: 120, immediateXp: 120, poolContribution: 0 } })));
+  it('đã qua deadline + Grace: cảnh báo bị phạt kèm số XP ước tính (100% của 60 XP)', async () => {
+    mockFetch(...handlers(done({ deadline: PAST, expectedXp: { isSmall: false, nominalXp: 60, immediateXp: 60, poolContribution: 0 } })));
     renderWithProviders(<TaskDrawer id="u1" onClose={() => {}} />);
     await userEvent.click(await screen.findByRole('button', { name: /Hoàn tác/ }));
     const dlg = await screen.findByRole('dialog', { name: 'Hoàn tác Task' });

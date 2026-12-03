@@ -226,6 +226,35 @@ export class LedgerService {
     return id;
   }
 
+  /**
+   * Tất toán Pool một lần (overhaul v0.2): Pool dương P → POOL_REWARD round_half_up(P × PoolRewardXP / PoolTarget); Pool âm về 0 miễn phí.
+   * Idempotent nhờ marker trong settings. DB mới tinh (chưa có lịch sử) chỉ đặt marker, không ghi activity.
+   */
+  settlePool(): void {
+    if (this.ctx.db.prepare("SELECT 1 FROM settings WHERE key = '__pool_settled'").get()) return;
+    const now = this.ctx.nowIso();
+    const pool = this.pool();
+    const hasHistory = (this.ctx.db.prepare('SELECT (SELECT COUNT(*) FROM xp_transactions) + (SELECT COUNT(*) FROM pool_ledger) c').get() as { c: number }).c > 0;
+    let txId: string | null = null;
+    let xp = 0;
+    if (pool > 0) {
+      const s = this.ctx.services.settings.get();
+      xp = Math.floor((pool * s.poolRewardXp) / s.poolTarget + 0.5 + 1e-9);
+      txId = this.addXp({ type: 'POOL_REWARD', amount: xp, sourceType: 'POOL', sourceId: null, reason: 'Tất toán Pool' })?.id ?? null;
+    }
+    if (pool !== 0) {
+      this.ctx.db
+        .prepare('INSERT INTO pool_ledger (id, type, amount, task_id, xp_transaction_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(newId(), 'SETTLE', -pool, null, txId, now);
+    }
+    this.ctx.db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('__pool_settled', 'true', ?)").run(now);
+    if (hasHistory) {
+      const msg = pool > 0 ? `Luật XP mới: Pool ${pool} được tất toán thành +${xp} XP`
+        : pool < 0 ? `Luật XP mới: bỏ Pool, số dư âm ${pool} đưa về 0 (không trừ XP)` : 'Luật XP mới: bỏ Pool (Pool đang trống)';
+      this.ctx.services.activity.log({ type: 'POOL_SETTLED', message: msg, after: { pool, xp, transactionId: txId } });
+    }
+  }
+
   // ---------------- Reconciliation ----------------
 
   reconciliation(): ReconciliationDto {

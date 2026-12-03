@@ -162,7 +162,7 @@ describe('NFR Reliability & Data', () => {
     const t = createTestApp('2026-11-05T17:30:00.000Z'); // 00:30 ngày 06/11 tại +07:00
     const task = t.f.task({ contribution: 100 });
     t.f.complete(task.id);
-    expect(t.s.ledger.xpToday()).toBe(100);
+    expect(t.s.ledger.xpToday()).toBe(5);
     const cal = t.s.streak.get().calendar;
     expect(cal.find((d) => d.date === '2026-11-06')?.state).toBe('ACTIVE');
     expect(cal.find((d) => d.date === '2026-11-05')?.state ?? 'EMPTY').toBe('EMPTY');

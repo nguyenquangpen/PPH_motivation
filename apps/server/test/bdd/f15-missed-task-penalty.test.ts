@@ -53,8 +53,8 @@ describe('F-15 Missed Task & Penalty', () => {
     expect(penalties(t, id)).toHaveLength(0);
     t.clock.advanceHours(1); // deadline + 24h
     t.f.tick();
-    expect(penalties(t, id).map((p) => [p.lifetime_delta, p.spendable_delta])).toEqual([[0, -100]]);
-    expect(t.s.ledger.balances()).toEqual({ lifetime: 1000, spendable: 200 });
+    expect(penalties(t, id).map((p) => [p.lifetime_delta, p.spendable_delta])).toEqual([[0, -5]]);
+    expect(t.s.ledger.balances()).toEqual({ lifetime: 1000, spendable: 295 });
     expect(t.s.ledger.level()).toBe(level);
   });
 
@@ -64,7 +64,7 @@ describe('F-15 Missed Task & Penalty', () => {
     expect(t.s.tasks.get(id).expectedXp.nominalXp).toBe(5);
     t.clock.advanceHours(24);
     t.f.tick();
-    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-3]);
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
   });
 
   scenario('[F-15] Lý do miễn trừ trước Grace', async () => {
@@ -97,11 +97,11 @@ describe('F-15 Missed Task & Penalty', () => {
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -1), reasonTagId: t.f.tagId('Trì hoãn') });
     t.clock.advanceHours(24);
     t.f.tick();
-    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-100]);
-    expect(t.s.ledger.balances().spendable).toBe(50);
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
+    expect(t.s.ledger.balances().spendable).toBe(145);
     expect((await review(t, id, 'Bất khả kháng')).status).toBe(200);
     const rev = t.f.xpTx('PENALTY_REVERSAL');
-    expect(rev.map((r) => r.spendable_delta)).toEqual([100]);
+    expect(rev.map((r) => r.spendable_delta)).toEqual([5]);
     expect(rev[0]!.reversed_transaction_id).toBe(penalties(t, id)[0]!.id);
     expect(t.s.ledger.balances().spendable).toBe(150);
   });
@@ -150,10 +150,10 @@ describe('F-15 Missed Task & Penalty', () => {
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -1) });
     t.clock.advanceHours(24);
     t.f.tick();
-    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-100]);
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
     expect((await t.api.put('/api/v1/settings', { penaltyEnabled: false })).status).toBe(200);
     t.f.tick();
-    expect(activePenalties(t, id).map((p) => p.spendable_delta)).toEqual([-100]);
+    expect(activePenalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
     expect(t.f.xpTx('PENALTY_REVERSAL')).toHaveLength(0);
   });
 
@@ -161,14 +161,14 @@ describe('F-15 Missed Task & Penalty', () => {
     const t = createTestApp();
     t.f.settings({ gracePeriodHours: 0 });
     const id = t.f.taskRaw({ contribution: 100, estimated: 60, deadline: iso(t.ctx.nowIso(), 1) });
-    expect(t.s.tasks.get(id).expectedXp.nominalXp).toBe(100);
+    expect(t.s.tasks.get(id).expectedXp.nominalXp).toBe(5);
     t.clock.advanceHours(1); // đúng deadline → chưa Missed
     t.f.tick();
     expect(penalties(t, id)).toHaveLength(0);
     t.clock.advanceMinutes(1);
     expect(t.s.tasks.get(id).missed).toBe(true);
     t.f.tick();
-    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-50]);
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
   });
 
   scenario('[F-15] Dời deadline', async () => {
@@ -238,8 +238,7 @@ describe('F-15 Missed Task & Penalty', () => {
     const id = t.f.taskRaw({ contribution: 0, deadline: iso(t.ctx.nowIso(), -1) });
     t.clock.advanceHours(24);
     t.f.tick();
-    expect(t.f.xpTx('PENALTY')).toHaveLength(0);
-    expect(t.f.activity().some((a) => a.type === 'TASK_PENALIZED' && a.message.includes('0 XP'))).toBe(true);
+    expect(t.f.xpTx('PENALTY').map((p) => p.spendable_delta)).toEqual([-5]); // phạt luôn theo XP danh nghĩa (Contribution không liên quan)
     expect(t.f.count('penalty_evaluations WHERE task_id = ?', id)).toBe(1);
   });
 });

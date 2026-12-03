@@ -4,12 +4,12 @@
 
 **Blocked by:** 09 — Ưu tiên 3 mức và Contribution tự tính; 10 — Goal hệ thống "Việc chung"; 11 — Mức XP của Goal (Cao / Bình thường / Thấp)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Mọi lần hoàn thành phát TASK_REWARD ngay, không ghi Pool
-- [ ] Đổi mức Goal chỉ ảnh hưởng lần hoàn thành sau
-- [ ] Hoàn tác đảo đúng giao dịch của lần hoàn thành đó (kể cả theo luật cũ)
-- [ ] Job tất toán Pool một lần, idempotent, có activity
-- [ ] Các setting cũ (thời lượng, Pool, Multiplier, PenaltyPercent) bị bỏ qua và ẩn khỏi UI
-- [ ] Form Task hiện đúng số XP sẽ nhận
-- [ ] BDD F-07/F-08 viết lại
+- [x] Mọi lần hoàn thành phát TASK_REWARD ngay, không ghi Pool
+- [x] Đổi mức Goal chỉ ảnh hưởng lần hoàn thành sau
+- [x] Hoàn tác đảo đúng giao dịch của lần hoàn thành đó (kể cả theo luật cũ)
+- [x] Job tất toán Pool một lần, idempotent, có activity
+- [x] Các setting cũ (thời lượng, Pool, Multiplier, PenaltyPercent) bị bỏ qua và ẩn khỏi UI
+- [x] Form Task hiện đúng số XP sẽ nhận
+- [x] BDD F-07/F-08 viết lại

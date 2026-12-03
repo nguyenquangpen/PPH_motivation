@@ -70,7 +70,7 @@ export class TaskService {
       actualDuration: r.actual_duration, deadline: r.deadline, status: r.status, completedAt: r.completed_at,
       missed: this.isMissed(r), missedReasonTagId: r.missed_reason_tag_id,
       missedReasonTagName: r.missed_reason_tag_id ? this.tagName(r.missed_reason_tag_id) : null,
-      expectedXp: this.ctx.services.xp.expected(r.contribution, r.estimated_duration, r.actual_duration),
+      expectedXp: this.ctx.services.xp.expected(r.priority, this.ctx.services.goals.xpLevelOf(r.goal_id)),
       xpReceived, createdAt: r.created_at, updatedAt: r.updated_at,
     };
   }
@@ -248,8 +248,6 @@ export class TaskService {
     this.assertFrom(r, OPEN, 'complete');
     const now = this.ctx.nowIso();
     const ledger = this.ctx.services.ledger;
-    const s = this.ctx.services.settings.get();
-    const actual = opts.actualDuration ?? r.actual_duration;
     if (opts.actualDuration !== undefined) {
       this.ctx.db.prepare('UPDATE tasks SET actual_duration = ? WHERE id = ?').run(opts.actualDuration, id);
     }
@@ -257,23 +255,17 @@ export class TaskService {
     this.addHistory(id, r.status, 'COMPLETED', null);
     this.ctx.services.activity.log({ type: 'TASK_COMPLETED', message: `Hoàn thành Task ${r.title}`, taskId: id, goalId: r.goal_id });
 
-    const small = this.ctx.services.xp.isSmall(r.contribution, s);
     const contributionEntryId = r.goal_id && r.contribution > 0 ? ledger.addContribution(r.goal_id, id, r.contribution) : null;
-    let xpTxId: string | null = null;
-    let poolEntryId: string | null = null;
-    if (small) {
-      if (r.contribution > 0) poolEntryId = ledger.poolAdd(id, r.contribution);
-    } else {
-      const amount = this.ctx.services.xp.nominalXp(r.contribution, r.estimated_duration, actual, s);
-      xpTxId = ledger.addXp({ type: 'TASK_REWARD', amount, sourceType: 'TASK', sourceId: id, reason: `Hoàn thành Task ${r.title}` })?.id ?? null;
-    }
+    // XP = XP gốc theo ưu tiên × mức XP của Goal tại thời điểm hoàn thành; thưởng ngay, không qua Pool.
+    const amount = this.ctx.services.xp.nominalXp(r.priority, this.ctx.services.goals.xpLevelOf(r.goal_id));
+    const xpTxId = ledger.addXp({ type: 'TASK_REWARD', amount, sourceType: 'TASK', sourceId: id, reason: `Hoàn thành Task ${r.title}` })?.id ?? null;
     const completionId = newId();
     this.ctx.db
       .prepare(
         `INSERT INTO task_completions (id, task_id, completed_at, contribution, goal_id, is_small, contribution_entry_id, xp_transaction_id, pool_entry_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(completionId, id, now, r.contribution, r.goal_id, small ? 1 : 0, contributionEntryId, xpTxId, poolEntryId);
+      .run(completionId, id, now, r.contribution, r.goal_id, 0, contributionEntryId, xpTxId, null);
     this.ctx.services.notifications.hideForObject('TASK', id, ['TASK_DEADLINE_SOON', 'TASK_MISSED']);
     this.ctx.events.emit('task.status_changed', { taskId: id, from: r.status, to: 'COMPLETED' });
     this.ctx.events.emit('task.completed', { taskId: id, goalId: r.goal_id, completionId });
@@ -292,7 +284,7 @@ export class TaskService {
     if (c) {
       if (c.contribution_entry_id) ledger.reverseContribution(c.contribution_entry_id);
       if (c.xp_transaction_id && !ledger.isReversed(c.xp_transaction_id)) ledger.reverseXp(c.xp_transaction_id, `Hoàn tác Task ${r.title}`);
-      if (c.pool_entry_id) ledger.poolDeduct(id, c.contribution);
+      // Pool đã nghỉ hưu: hoàn tác lần hoàn thành theo luật cũ chỉ đảo giao dịch XP/Contribution, không đụng Pool.
       this.ctx.db.prepare('UPDATE task_completions SET undone_at = ? WHERE id = ?').run(now, c.id);
     }
     this.ctx.events.emit('task.status_changed', { taskId: id, from: 'COMPLETED', to: 'IN_PROGRESS' });

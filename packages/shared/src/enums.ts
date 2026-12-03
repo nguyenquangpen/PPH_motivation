@@ -11,6 +11,16 @@ export type TaskStatus = (typeof TaskStatus)[number];
 export const Priority = ['HIGH', 'MEDIUM', 'LOW'] as const;
 export type Priority = (typeof Priority)[number];
 
+/** XP gốc theo ưu tiên Task (overhaul v0.2). Hằng số cố định, chỉnh theo bản phát hành. */
+export const PRIORITY_BASE_XP: Record<Priority, number> = { LOW: 5, MEDIUM: 10, HIGH: 20 };
+
+/** Trọng số theo mức XP của Goal. */
+export const XP_LEVEL_WEIGHT: Record<XpLevel, number> = { HIGH: 1.5, NORMAL: 1, LOW: 0.5 };
+
+/** XP danh nghĩa của một Task = round_half_up(XP gốc × trọng số Goal). Thời lượng không ảnh hưởng. */
+export const taskXp = (priority: Priority, level: XpLevel): number =>
+  Math.floor(PRIORITY_BASE_XP[priority] * XP_LEVEL_WEIGHT[level] + 0.5 + 1e-9);
+
 /** Contribution (tiến độ Goal) tự gán theo ưu tiên của Task. */
 export const PRIORITY_CONTRIBUTION: Record<Priority, number> = { LOW: 20, MEDIUM: 50, HIGH: 100 };
 
@@ -58,7 +68,7 @@ export const ActivityType = [
   'TASK_CREATED', 'TASK_UPDATED', 'TASK_COMPLETED', 'TASK_UNDONE', 'TASK_CANCELLED', 'TASK_DELETED', 'TASK_RESCHEDULED',
   'TASK_REASON_CHANGED', 'TASK_PENALIZED', 'TASK_PENALTY_REVERSED',
   'REASON_TAG_CREATED', 'REASON_TAG_UPDATED', 'REASON_TAG_DELETED',
-  'XP_TASK_REWARD', 'XP_POOL_REWARD', 'XP_MILESTONE_REWARD', 'XP_GOAL_REWARD', 'XP_REWARD_REVERSAL',
+  'POOL_SETTLED', 'XP_TASK_REWARD', 'XP_POOL_REWARD', 'XP_MILESTONE_REWARD', 'XP_GOAL_REWARD', 'XP_REWARD_REVERSAL',
   'XP_REDEEM', 'XP_REDEEM_REVERSAL', 'XP_PENALTY', 'XP_PENALTY_REVERSAL', 'LEVEL_UP',
   'SHOP_ITEM_CREATED', 'SHOP_ITEM_UPDATED', 'SHOP_ITEM_DELETED', 'REDEMPTION_CREATED', 'REDEMPTION_REVERSED',
   'STREAK_FREEZE_USED', 'CHECKIN_CREATED', 'CHECKIN_UPDATED', 'SETTINGS_CHANGED', 'INTEGRATION_EVENT_PROCESSED',

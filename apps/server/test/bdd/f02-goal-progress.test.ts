@@ -138,7 +138,7 @@ describe('F-02 Goal Progress', () => {
     const res = await t.api.post(`/api/v1/tasks/${task.id}/complete`);
     expect(res.status).toBe(200);
     expect(t.s.goals.progress(g).completedContribution).toBe(50);
-    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(50);
+    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(10);
   });
 
   scenario('[F-02] Khóa sửa Task đã COMPLETED', async () => {
