@@ -235,6 +235,7 @@ function mapEvent(e: calendar_v3.Schema$Event, calendarId: string): ProviderEven
     declinedBySelf: !!e.attendees?.some((a) => a.self && a.responseStatus === 'declined'),
     title: e.summary ?? '',
     hubSessionId: e.extendedProperties?.private?.pphSessionId ?? null,
+    colorId: e.colorId ?? null,
   };
 }
 

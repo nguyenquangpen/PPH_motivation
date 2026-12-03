@@ -7,6 +7,7 @@ import { conflict, notFound, rule, validation } from '../../core/errors.js';
 import { newId } from '../../core/ids.js';
 import { normName } from '../../core/seed.js';
 import { diffDays, localDate } from '../../core/time.js';
+import { googleColorId } from '../calendar/colors.js';
 
 export type GoalRow = {
   id: string; title: string; description: string | null; category_id: string; status: GoalStatus;
@@ -110,12 +111,34 @@ export class GoalService {
     return r;
   }
 
-  private toDto(r: GoalRow): GoalDto {
+  /** Ticket 24: Goal Active (không phải hệ thống) nhóm theo màu Event Google của chúng. */
+  private googleColorGroups(): Map<string, { id: string; title: string }[]> {
+    const rows = this.ctx.db.prepare(
+      "SELECT id, title, color FROM goals WHERE deleted_at IS NULL AND is_system = 0 AND status = 'ACTIVE' ORDER BY created_at, rowid",
+    ).all() as { id: string; title: string; color: string | null }[];
+    const groups = new Map<string, { id: string; title: string }[]>();
+    for (const g of rows) {
+      const key = googleColorId(g.color, g.id) ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), { id: g.id, title: g.title }]);
+    }
+    return groups;
+  }
+
+  /** Goal nhận Task nhập từ Event có màu `colorId`: đúng một Goal Active khớp → Goal đó; còn lại → "Việc chung". */
+  goalForGoogleColor(colorId: string | null | undefined): string {
+    const hit = colorId ? this.googleColorGroups().get(colorId) : undefined;
+    return hit?.length === 1 ? hit[0]!.id : this.ensureGeneralGoal();
+  }
+
+  private toDto(r: GoalRow, groups: Map<string, { id: string; title: string }[]> = this.googleColorGroups()): GoalDto {
+    const gColor = r.is_system === 1 ? null : googleColorId(r.color, r.id) ?? null;
+    const sharedWith = gColor && r.status === 'ACTIVE' ? (groups.get(gColor) ?? []).filter((g) => g.id !== r.id).map((g) => g.title) : [];
     const cat = this.ctx.db.prepare('SELECT name FROM goal_categories WHERE id = ?').get(r.category_id) as { name: string } | undefined;
     return {
       id: r.id, title: r.title, description: r.description, categoryId: r.category_id, categoryName: cat?.name ?? '',
       status: r.status, startDate: r.start_date, targetDate: r.target_date, targetContribution: r.target_contribution,
-      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, isSystem: r.is_system === 1, xpLevel: r.xp_level, completedAt: r.completed_at,
+      goalRewardXp: r.goal_reward_xp, icon: r.icon, color: r.color, isSystem: r.is_system === 1, googleColorId: gColor, googleColorShared: sharedWith.length > 0, googleColorSharedWith: sharedWith,
+      xpLevel: r.xp_level, completedAt: r.completed_at,
       completedContributionSnapshot: r.completed_contribution_snapshot, goalRewardGranted: r.goal_reward_granted === 1,
       progress: this.progressOf(r), createdAt: r.created_at, updatedAt: r.updated_at,
     };
@@ -129,7 +152,8 @@ export class GoalService {
       args.push(...filters.status);
     }
     const rows = this.ctx.db.prepare(`SELECT * FROM goals WHERE ${where.join(' AND ')} ORDER BY is_system, created_at, rowid`).all(...args) as GoalRow[];
-    return rows.map((r) => this.toDto(r));
+    const groups = this.googleColorGroups();
+    return rows.map((r) => this.toDto(r, groups));
   }
 
   get(id: string): GoalDto {

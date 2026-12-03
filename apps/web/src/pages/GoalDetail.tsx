@@ -9,6 +9,7 @@ import { GOAL_CHANGE, qk, useInvalidate, useTimezone } from '../api/queries';
 import { errorMessage, isApiError } from '../api/client';
 import { ActivityList } from '../components/ActivityList';
 import { GoalForm } from '../components/GoalForm';
+import { GoogleColorInfo } from '../components/GoogleColorInfo';
 import { TaskForm } from '../components/TaskForm';
 import { Badge, Empty, ErrorText, Field, Modal, ProgressBar, QueryView, useToast } from '../components/ui';
 import {
@@ -176,6 +177,8 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
           </div>
         )}
       </div>
+
+      <GoogleColorInfo g={g} />
 
       {g.isSystem ? (
         <section className="card text-sm" data-testid="system-goal-info">
