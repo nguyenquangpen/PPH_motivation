@@ -28,7 +28,7 @@ export type DomainEvents = {
   'session.changed': { sessionId: string; taskId: string; op: 'CREATE' | 'UPDATE' | 'DELETE' };
   'integration.event_processed': { eventId: string; goalId: string | null; contribution: number };
   'notification.created': {
-    id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null;
+    id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null; silent: boolean;
   };
 };
 

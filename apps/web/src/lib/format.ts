@@ -104,7 +104,7 @@ export const XP_SOURCE_LABEL: Record<XpSourceType, string> = {
 export const NOTIF_TYPE_LABEL: Record<NotificationType, string> = {
   TASK_MISSED: 'Task quá hạn', TASK_DEADLINE_SOON: 'Sắp đến hạn', GOAL_REACHED_100: 'Goal đạt 100%',
   GOAL_BEHIND: 'Goal chậm tiến độ', GOAL_NEAR_DUE: 'Goal gần hạn', MILESTONE_COMPLETED: 'Milestone hoàn thành',
-  LEVEL_UP: 'Lên level', POOL_REWARD: 'Thưởng Pool',
+  LEVEL_UP: 'Lên level', POOL_REWARD: 'Thưởng Pool', SESSION_START: 'Đến giờ làm việc', XP_PENALIZED: 'Bị trừ XP',
   CALENDAR_SYNC_ERROR: 'Lỗi đồng bộ lịch', CALENDAR_EVENT_DELETED: 'Lịch bị xóa trên Google', EXTERNAL_APP_INACTIVE: 'App ngoài không hoạt động',
 };
 export const WARNING_LABEL: Record<string, string> = { BEHIND: 'Chậm tiến độ', NEAR_DUE: 'Gần hạn' };

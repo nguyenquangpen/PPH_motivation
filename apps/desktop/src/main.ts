@@ -120,7 +120,7 @@ function createTray(): void {
 }
 
 function toast(n: HubNotification): void {
-  if (SMOKE || !Notification.isSupported()) return;
+  if (SMOKE || n.silent || !Notification.isSupported()) return; // chỉ SESSION_START / XP_PENALIZED không silent
   const t = new Notification({ title: n.title, body: n.body ?? '', icon: asset('icon.png'), silent: false });
   t.on('click', () => showWindow(routeFor(n)));
   t.show();

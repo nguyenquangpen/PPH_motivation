@@ -20,7 +20,6 @@ const toTagDto = (r: TagRow): ReasonTagDto => ({ id: r.id, name: r.name, exempt:
  * Missed detection (isMissed), cancel, missed-review nằm trong TaskService — module này xử lý:
  *  - job đánh giá phạt (deadline + grace), catch-up idempotent qua bảng penalty_evaluations (task, deadline)
  *  - event task.cancelled (phạt ngay nếu Missed + lý do không miễn), task.reason_changed (hoàn/phạt lại)
- *  - job TASK_MISSED notification (1 lần / task / deadline)
  *  - CRUD tag /api/v1/missed-reasons
  * Bất biến: tối đa 1 PENALTY chưa đảo / (task, deadline) — PENALTY hiện hành lưu ở penalty_evaluations.penalty_transaction_id.
  */
@@ -172,23 +171,6 @@ export class PenaltyService {
       return;
     }
     if (this.shouldPenalize(t, p.after)) this.applyPenalty(t, t.deadline);
-  }
-
-  /** Job: Notification TASK_MISSED 1 lần / task / giá trị deadline. */
-  notifyMissed(nowIso: string = this.ctx.nowIso()): void {
-    const rows = this.ctx.db
-      .prepare(
-        `SELECT * FROM tasks WHERE status IN ('TODO','IN_PROGRESS') AND deleted_at IS NULL AND deadline IS NOT NULL ORDER BY rowid`,
-      )
-      .all() as TaskRow[];
-    const nowMs = new Date(nowIso).getTime();
-    const notif = this.ctx.services.notifications;
-    for (const t of rows) {
-      if (!(nowMs > new Date(t.deadline!).getTime())) continue;
-      const key = `TASK_MISSED:${t.id}:${t.deadline}`;
-      if (notif.existsEver(key)) continue;
-      notif.notify({ type: 'TASK_MISSED', objectType: 'TASK', objectId: t.id, dedupeKey: key, title: 'Task quá hạn', body: t.title });
-    }
   }
 
   // ---------------- helpers ----------------

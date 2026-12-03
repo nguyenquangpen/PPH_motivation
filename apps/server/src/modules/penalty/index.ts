@@ -13,7 +13,6 @@ export const penaltyModule: HubModule = {
     const svc = () => ctx.services.penalty;
     ctx.events.on('task.cancelled', (p) => svc().onCancelled(p));
     ctx.events.on('task.reason_changed', (p) => svc().onReasonChanged(p));
-    ctx.scheduler.register({ name: 'penalty.task_missed_notification', run: (now) => svc().notifyMissed(now) });
     ctx.scheduler.register({ name: 'penalty.evaluate', run: (now) => svc().evaluateDue(now) });
   },
   routes(app, ctx) {

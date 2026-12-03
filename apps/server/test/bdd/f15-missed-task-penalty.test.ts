@@ -27,7 +27,7 @@ describe('F-15 Missed Task & Penalty', () => {
     const id = t.f.taskRaw({ status: 'IN_PROGRESS', deadline: iso(t.ctx.nowIso(), -1 / 60) });
     t.f.tick();
     t.f.tick();
-    expect(t.f.count("notifications WHERE type = 'TASK_MISSED' AND object_id = ?", id)).toBe(1);
+    expect(t.f.count("notifications WHERE type = 'TASK_MISSED' AND object_id = ?", id)).toBe(0); // ticket 18: không còn thông báo TASK_MISSED
     const queue = await t.api.get('/api/v1/tasks?missed=true');
     expect(queue.body.map((x: { id: string }) => x.id)).toContain(id);
     expect(t.s.tasks.get(id).status).toBe('IN_PROGRESS');
