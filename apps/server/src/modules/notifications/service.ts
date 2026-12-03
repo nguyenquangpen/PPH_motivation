@@ -91,7 +91,7 @@ export class NotificationService {
     if (tx.type === 'POOL_REWARD') {
       this.notify({
         type: 'POOL_REWARD', objectType: 'XP_TRANSACTION', objectId: tx.transactionId, dedupeKey: `POOL_REWARD:${tx.transactionId}`,
-        title: `Pool Reward +${tx.lifetimeDelta} XP`, body: 'Pool tích lũy đã đạt ngưỡng',
+        title: `Quy đổi điểm tích lũy cũ +${tx.lifetimeDelta} XP`, body: 'Luật XP mới đã bỏ Pool; số dư được quy đổi một lần',
       });
     }
     if (tx.levelAfter > tx.levelBefore) {

@@ -199,6 +199,13 @@ export class GoalService {
     return r?.status === 'PAUSED';
   }
 
+  /** Mức XP hiện tại của Goal; Task không có Goal (dữ liệu cũ) tính như "Việc chung" (Thấp). */
+  xpLevelOf(goalId: string | null): XpLevel {
+    if (!goalId) return 'LOW';
+    const r = this.ctx.db.prepare('SELECT xp_level FROM goals WHERE id = ?').get(goalId) as { xp_level: XpLevel } | undefined;
+    return r?.xp_level ?? 'LOW';
+  }
+
   // ================= Goal hệ thống "Việc chung" =================
 
   /** Trả id Goal "Việc chung"; tạo nếu chưa có (idempotent, tối đa một). Gọi trong transaction. */

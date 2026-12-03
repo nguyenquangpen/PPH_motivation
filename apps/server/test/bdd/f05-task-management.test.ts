@@ -8,10 +8,10 @@ describe('F-05 Task Management', () => {
   scenario('[F-05] Tạo Task hợp lệ', async () => {
     const t = createTestApp();
     const g = t.f.goal();
-    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120 });
+    const res = await t.api.post('/api/v1/tasks', { title: 'Học 100 từ', priority: 'HIGH', contribution: 100, goalId: g, estimatedDuration: 120, deadline: '2026-11-20' });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe('TODO');
-    expect(res.body.expectedXp.nominalXp).toBe(200);
+    expect(res.body.expectedXp.nominalXp).toBe(20); // Cao × Goal Bình thường
     const list = await t.api.get('/api/v1/tasks');
     expect(list.body.map((x: any) => x.id)).toContain(res.body.id);
   });
@@ -73,11 +73,11 @@ describe('F-05 Task Management', () => {
 
   scenario('[F-05] Priority không ảnh hưởng XP', async () => {
     const t = createTestApp();
-    // Tạm thời (trước ticket 12): XP vẫn tính từ Contribution, mà Contribution nay suy ra từ ưu tiên (HIGH 100, LOW 20).
-    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'HIGH', estimatedDuration: 60 });
+    // Luật v0.2: XP = XP gốc theo ưu tiên × mức Goal; Task không chọn Goal thuộc "Việc chung" (Thấp ×0.5).
+    const a = await t.api.post('/api/v1/tasks', { ...base, priority: 'HIGH', estimatedDuration: 60, deadline: '2026-11-20' });
     const b = await t.api.post('/api/v1/tasks', { ...base, priority: 'LOW', estimatedDuration: 60 });
-    expect(a.body.expectedXp.nominalXp).toBe(100);
-    expect(b.body.expectedXp.nominalXp).toBe(20);
+    expect(a.body.expectedXp.nominalXp).toBe(10);
+    expect(b.body.expectedXp.nominalXp).toBe(3);
   });
 
   scenario('[F-05] Deadline chỉ chọn ngày', async () => {
@@ -110,7 +110,7 @@ describe('F-05 Task Management', () => {
     const res = await t.api.del(`/api/v1/tasks/${task.id}?confirm=true`);
     expect(res.status).toBe(200);
     expect(t.f.count("contribution_ledger WHERE type='REVERSAL' AND amount=-100")).toBe(1);
-    expect(t.f.xpTx('REWARD_REVERSAL').map((x) => x.lifetime_delta)).toEqual([-200]);
+    expect(t.f.xpTx('REWARD_REVERSAL').map((x) => x.lifetime_delta)).toEqual([-10]);
     expect(t.f.count('tasks WHERE id = ? AND deleted_at IS NOT NULL', task.id)).toBe(1);
     expect(t.s.ledger.isReversed(penalty.id)).toBe(false);
   });

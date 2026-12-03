@@ -75,10 +75,10 @@ describe('F-19 In-app Notification', () => {
 
   scenario('[F-19] Thông báo thành tựu', async () => {
     const t = createTestApp();
-    t.f.balances(950, 950);
+    // Luật v0.2: POOL_REWARD chỉ còn xuất hiện khi tất toán Pool (một lần): 95 → 114 XP đẩy Lifetime 985 → 1099 (Level 2).
+    t.f.balances(985, 985);
     t.f.pool(95);
-    const task = t.f.task({ contribution: 10 });
-    t.f.complete(task.id);
+    t.f.tick();
     const items = (await unread(t)).items;
     expect(items.filter((n) => n.type === 'POOL_REWARD')).toHaveLength(1);
     const lvl = items.filter((n) => n.type === 'LEVEL_UP');

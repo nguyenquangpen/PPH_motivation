@@ -138,19 +138,25 @@ describe('F-02 Goal Progress', () => {
     const res = await t.api.post(`/api/v1/tasks/${task.id}/complete`);
     expect(res.status).toBe(200);
     expect(t.s.goals.progress(g).completedContribution).toBe(50);
-    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(50);
+    expect(t.f.xpTx('TASK_REWARD')[0]!.lifetime_delta).toBe(10);
   });
 
-  scenario('[F-02] Khóa sửa Task đã COMPLETED', async () => {
+  scenario('[F-02] Sửa trực tiếp Task đã COMPLETED', async () => {
     const t = createTestApp();
     const g = t.f.goal({ target: 1000 });
     const task = t.f.task({ goalId: g, contribution: 100 });
     t.f.complete(task.id);
-    const res = await t.api.patch(`/api/v1/tasks/${task.id}`, { estimatedDuration: 200 });
-    expect(res.status).toBe(422);
-    expect(res.body.error.code).toBe('TASK_LOCKED');
-    expect(res.body.error.message).toContain('hoàn tác');
-    expect(t.s.tasks.get(task.id).contribution).toBe(100);
+    const r1 = await t.api.patch(`/api/v1/tasks/${task.id}`, { estimatedDuration: 200 });
+    expect(r1.status).toBe(200);
+    expect(r1.body.status).toBe('COMPLETED');
     expect(t.s.goals.progress(g).completedContribution).toBe(100);
+    const r2 = await t.api.patch(`/api/v1/tasks/${task.id}`, { priority: 'HIGH'  });
+    expect(r2.status).toBe(422); // Task Cao cần deadline (ticket 13)
+    const r3 = await t.api.patch(`/api/v1/tasks/${task.id}`, { priority: 'LOW' });
+    expect(r3.status).toBe(200);
+    expect(r3.body.status).toBe('COMPLETED');
+    expect(t.s.tasks.get(task.id).contribution).toBe(100); // đổi ưu tiên không đổi Contribution đã ghi (ticket 09)
+    expect(t.s.goals.progress(g).completedContribution).toBe(100);
+    expect(t.f.xpTx().filter((x: any) => x.source_id === task.id).reduce((s: number, x: any) => s + x.lifetime_delta, 0)).toBe(5);
   });
 });

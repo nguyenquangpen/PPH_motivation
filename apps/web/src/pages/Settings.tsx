@@ -74,7 +74,7 @@ function PenaltyRow({ settings }: { settings: Settings }) {
         />
         <span className="text-sm muted">{settings.penaltyEnabled ? 'Bật' : 'Tắt'}</span>
       </label>
-      <p className="text-xs muted">Bỏ lỡ việc quá hạn 24 giờ sẽ bị trừ một nửa XP của việc đó, trừ khi bạn chọn lý do được miễn</p>
+      <p className="text-xs muted">Bỏ lỡ việc quá hạn {settings.gracePeriodHours} giờ sẽ bị trừ toàn bộ XP của việc đó (cả XP khả dụng lẫn XP tích lũy, dừng khi XP khả dụng về 0), trừ khi bạn chọn lý do được miễn</p>
       <ErrorText error={save.error} />
     </div>
   );

@@ -13,6 +13,7 @@ export const penaltyModule: HubModule = {
   wire(ctx) {
     const svc = () => ctx.services.penalty;
     ctx.events.on('task.cancelled', (p) => svc().onCancelled(p));
+    ctx.events.on('task.rescheduled', (p) => svc().onRescheduled(p));
     ctx.events.on('task.reason_changed', (p) => svc().onReasonChanged(p));
     ctx.scheduler.register({ name: 'penalty.evaluate', run: (now) => svc().evaluateDue(now) });
   },

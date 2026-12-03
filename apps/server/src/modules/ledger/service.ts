@@ -25,7 +25,7 @@ const REVERSAL_OF: Partial<Record<XpTxType, XpTxType>> = {
 };
 
 /** Δ Lifetime / Spendable theo loại giao dịch (F-09). amount luôn dương. */
-const deltasFor = (type: XpTxType, amount: number): { lifetime: number; spendable: number } => {
+const deltasFor = (type: XpTxType, amount: number, lifetimeToo = false): { lifetime: number; spendable: number } => {
   switch (type) {
     case 'TASK_REWARD':
     case 'POOL_REWARD':
@@ -33,8 +33,10 @@ const deltasFor = (type: XpTxType, amount: number): { lifetime: number; spendabl
     case 'GOAL_REWARD':
       return { lifetime: amount, spendable: amount };
     case 'REDEEM':
-    case 'PENALTY':
       return { lifetime: 0, spendable: -amount };
+    case 'PENALTY':
+      // Luật v0.2: phạt trừ bằng nhau vào cả hai số dư (lifetimeToo). Phạt kiểu cũ (chỉ Spendable) vẫn tồn tại trong lịch sử.
+      return { lifetime: lifetimeToo ? -amount : 0, spendable: -amount };
     default:
       throw new Error(`deltasFor: loại ${type} chỉ tạo qua reverseXp`);
   }
@@ -68,9 +70,9 @@ export class LedgerService {
   }
 
   /** Tạo giao dịch XP (reward/redeem/penalty). amount > 0. amount = 0 → không tạo, trả null. */
-  addXp(input: { type: XpTxType; amount: number; sourceType: XpSourceType; sourceId: string | null; reason?: string }): XpTransactionDto | null {
+  addXp(input: { type: XpTxType; amount: number; sourceType: XpSourceType; sourceId: string | null; reason?: string; penaltyReducesLifetime?: boolean }): XpTransactionDto | null {
     if (input.amount <= 0) return null;
-    const d = deltasFor(input.type, input.amount);
+    const d = deltasFor(input.type, input.amount, input.penaltyReducesLifetime);
     return this.insertXp(input.type, d.lifetime, d.spendable, input.sourceType, input.sourceId, null, input.reason ?? null);
   }
 
@@ -224,6 +226,35 @@ export class LedgerService {
       .prepare('INSERT INTO pool_ledger (id, type, amount, task_id, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, 'DEDUCT', -amount, taskId, this.ctx.nowIso());
     return id;
+  }
+
+  /**
+   * Tất toán Pool một lần (overhaul v0.2): Pool dương P → POOL_REWARD round_half_up(P × PoolRewardXP / PoolTarget); Pool âm về 0 miễn phí.
+   * Idempotent nhờ marker trong settings. DB mới tinh (chưa có lịch sử) chỉ đặt marker, không ghi activity.
+   */
+  settlePool(): void {
+    if (this.ctx.db.prepare("SELECT 1 FROM settings WHERE key = '__pool_settled'").get()) return;
+    const now = this.ctx.nowIso();
+    const pool = this.pool();
+    const hasHistory = (this.ctx.db.prepare('SELECT (SELECT COUNT(*) FROM xp_transactions) + (SELECT COUNT(*) FROM pool_ledger) c').get() as { c: number }).c > 0;
+    let txId: string | null = null;
+    let xp = 0;
+    if (pool > 0) {
+      const s = this.ctx.services.settings.get();
+      xp = Math.floor((pool * s.poolRewardXp) / s.poolTarget + 0.5 + 1e-9);
+      txId = this.addXp({ type: 'POOL_REWARD', amount: xp, sourceType: 'POOL', sourceId: null, reason: 'Tất toán Pool' })?.id ?? null;
+    }
+    if (pool !== 0) {
+      this.ctx.db
+        .prepare('INSERT INTO pool_ledger (id, type, amount, task_id, xp_transaction_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(newId(), 'SETTLE', -pool, null, txId, now);
+    }
+    this.ctx.db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('__pool_settled', 'true', ?)").run(now);
+    if (hasHistory) {
+      const msg = pool > 0 ? `Luật XP mới: Pool ${pool} được tất toán thành +${xp} XP`
+        : pool < 0 ? `Luật XP mới: bỏ Pool, số dư âm ${pool} đưa về 0 (không trừ XP)` : 'Luật XP mới: bỏ Pool (Pool đang trống)';
+      this.ctx.services.activity.log({ type: 'POOL_SETTLED', message: msg, after: { pool, xp, transactionId: txId } });
+    }
   }
 
   // ---------------- Reconciliation ----------------

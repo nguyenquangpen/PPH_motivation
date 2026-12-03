@@ -1,175 +1,126 @@
 [
   {
     "category": "functional",
-    "feature": "F-08 Accumulation Pool",
-    "description": "Một Pool chung tích lũy Contribution của Task nhỏ, trả Pool Reward khi đủ ngưỡng",
+    "feature": "F-08 Accumulation Pool (tất toán)",
+    "description": "Pool đã nghỉ hưu (luật XP v0.2): số dư Pool được tất toán đúng một lần theo tỉ lệ cũ, Pool âm về 0 miễn phí, sau đó ẩn khỏi mọi màn hình",
     "overallPass": true,
     "bdd": [
       {
-        "scenario": "[F-08] Task nhỏ cộng vào Pool",
-        "description": "POOL_ADD bằng Contribution",
+        "scenario": "[F-08] Tất toán Pool dương theo tỉ lệ cũ",
+        "description": "P × PoolRewardXP / PoolTarget",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Pool = 40",
-            "Task nhỏ T contribution 10"
+            "Pool = 70 (PoolTarget 100, PoolRewardXP 120)"
           ],
           "when": [
-            "Owner hoàn thành T"
+            "Job tất toán chạy"
           ],
           "then": [
-            "Có POOL_ADD +10",
-            "Pool = 50",
-            "Không có POOL_REWARD"
-          ]
-        },
-        "passes": true
-      },
-      {
-        "scenario": "[F-08] Đạt đúng ngưỡng",
-        "description": "Pool 90 + 10 = 100 thì thưởng và về 0",
-        "steps": {
-          "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Pool = 90",
-            "Task nhỏ T contribution 10"
-          ],
-          "when": [
-            "Owner hoàn thành T"
-          ],
-          "then": [
-            "Có POOL_REWARD +120 vào Lifetime và Spendable",
-            "Có POOL_PAYOUT −100",
+            "Có POOL_REWARD +84 lý do \"Tất toán Pool\"",
             "Pool = 0",
-            "Có Notification POOL_REWARD"
+            "Có 1 activity ghi việc đổi luật và tất toán"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Phần dư giữ lại",
-        "description": "Pool 95 + 10 thì thưởng và còn 5",
+        "scenario": "[F-08] Tất toán làm tròn half-up",
+        "description": "33 × 120 / 100 = 39.6 → 40",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Pool = 95",
-            "Task nhỏ T contribution 10"
+            "Pool = 33"
           ],
           "when": [
-            "Owner hoàn thành T"
+            "Job tất toán chạy"
           ],
           "then": [
-            "Có 1 POOL_REWARD +120",
-            "Pool = 5"
+            "POOL_REWARD +40"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Vượt nhiều ngưỡng một lần",
-        "description": "Mỗi PoolTarget vượt qua trao một lần thưởng",
+        "scenario": "[F-08] Pool âm về 0 miễn phí",
+        "description": "Không trừ XP",
         "steps": {
           "given": [
-            "SmallThreshold = 500, PoolTarget = 100, PoolRewardXP = 120",
-            "Pool = 50",
-            "Task nhỏ T contribution 260"
+            "Pool = -10"
           ],
           "when": [
-            "Owner hoàn thành T"
+            "Job tất toán chạy"
           ],
           "then": [
-            "Có 3 giao dịch POOL_REWARD +120",
-            "Pool = 10"
+            "Không có giao dịch XP",
+            "Pool = 0"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Hoàn tác Task nhỏ làm Pool âm",
-        "description": "Pool được phép âm, Pool Reward đã trả không thu hồi",
+        "scenario": "[F-08] Tất toán chỉ chạy một lần",
+        "description": "Idempotent",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task nhỏ T contribution 10 đã COMPLETED và góp vào lần POOL_REWARD vừa trả",
-            "Pool hiện = 0"
+            "Pool = 70, job đã tất toán"
           ],
           "when": [
-            "Owner hoàn tác T"
+            "Pool được ghi thêm bằng dữ liệu cũ và job chạy lại"
           ],
           "then": [
-            "Có POOL_DEDUCT −10",
-            "Pool = −10",
-            "Không có REWARD_REVERSAL cho POOL_REWARD"
+            "Không có POOL_REWARD thứ hai"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Task nhỏ không gắn Goal",
-        "description": "Pool chung cho cả Task độc lập",
+        "scenario": "[F-08] DB mới không phát sinh tất toán",
+        "description": "Không giao dịch, không activity",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Pool = 0",
-            "Task nhỏ T không gắn Goal, contribution 15"
+            "Cài mới, chưa có lịch sử"
           ],
           "when": [
-            "Owner hoàn thành T"
+            "Job tất toán chạy"
           ],
           "then": [
-            "Pool = 15"
+            "Không có giao dịch XP",
+            "Không có activity tất toán"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Tắt Pool",
-        "description": "SmallThreshold = 0 thì mọi Task đều là Task lớn",
+        "scenario": "[F-08] Hoàn tác Task theo luật cũ sau tất toán",
+        "description": "Chỉ đảo giao dịch của lần hoàn thành đó; Pool không đổi",
         "steps": {
           "given": [
-            "SmallThreshold = 0, các tham số khác mặc định",
-            "Task T contribution 5 estimated 60"
+            "Task A hoàn thành theo luật cũ có TASK_REWARD",
+            "Task B hoàn thành theo luật cũ là Task nhỏ (đã vào Pool)",
+            "Pool đã tất toán"
           ],
           "when": [
-            "Owner hoàn thành T"
+            "Owner hoàn tác A và B"
           ],
           "then": [
-            "Có TASK_REWARD +5",
-            "Không có POOL_ADD"
+            "TASK_REWARD của A bị đảo",
+            "Pool vẫn bằng 0",
+            "B không có giao dịch XP bị đảo"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-08] Pool bền vững",
-        "description": "Pool không reset theo thời gian và tính lại được từ ledger",
+        "scenario": "[F-08] Pool về 0 trên API sau tất toán",
+        "description": "Summary vẫn trả trường tương thích; giao diện ẩn Pool",
         "steps": {
           "given": [
-            "Pool = 70 vào cuối tháng"
-          ],
-          "when": [
-            "Sang tháng mới và Owner khởi động lại Hub"
-          ],
-          "then": [
-            "Pool vẫn = 70",
-            "Pool bằng tổng POOL_ADD + POOL_DEDUCT + POOL_PAYOUT"
-          ]
-        },
-        "passes": true
-      },
-      {
-        "scenario": "[F-08] Hiển thị Pool trên Dashboard",
-        "description": "Pool hiện dạng x/PoolTarget",
-        "steps": {
-          "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
             "Pool = 35"
           ],
           "when": [
-            "Owner mở Dashboard"
+            "Job tất toán chạy rồi Owner gọi xp/summary"
           ],
           "then": [
-            "Phần Reward hiển thị 'Pool 35/100'"
+            "pool = 0"
           ]
         },
         "passes": true

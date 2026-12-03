@@ -17,7 +17,7 @@ describe('Dashboard', () => {
     expect(screen.getByText(/Còn 55 ngày/)).toBeInTheDocument();
     // Reward
     const reward = screen.getByRole('heading', { name: 'Phần thưởng' }).closest('section')!;
-    expect(within(reward).getByText('Pool 40/100')).toBeInTheDocument();
+    expect(within(reward).queryByText(/Pool/)).toBeNull();
     expect(within(reward).getByText('+75 XP')).toBeInTheDocument();
     const lifetime = within(reward).getByText((_, el) => el?.tagName === 'SPAN' && /^2[.,]450$/.test(el.textContent ?? ''));
     expect(lifetime.closest('a')).toHaveAttribute('href', '/rewards#transactions');

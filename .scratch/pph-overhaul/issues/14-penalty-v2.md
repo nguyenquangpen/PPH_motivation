@@ -4,12 +4,12 @@
 
 **Blocked by:** 12 — Công thức XP mới: ưu tiên × mức Goal
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Số bị trừ = min(XP danh nghĩa, XP khả dụng); trừ bằng nhau vào cả hai số dư
-- [ ] Trừ 0 → vẫn ghi đánh giá + activity, không tạo giao dịch
-- [ ] Activity ghi số danh nghĩa và số thực trừ
-- [ ] Phát sự kiện `xp.penalized` (tên Task, số XP) và `level.down` khi tụt Cấp
-- [ ] Hoàn phạt đảo đúng giao dịch đã trừ
-- [ ] Migration đặt Grace = 12h
-- [ ] BDD F-15 viết lại
+- [x] Số bị trừ = min(XP danh nghĩa, XP khả dụng); trừ bằng nhau vào cả hai số dư
+- [x] Trừ 0 → vẫn ghi đánh giá + activity, không tạo giao dịch
+- [x] Activity ghi số danh nghĩa và số thực trừ
+- [x] Phát sự kiện `xp.penalized` (tên Task, số XP) và `level.down` khi tụt Cấp
+- [x] Hoàn phạt đảo đúng giao dịch đã trừ
+- [x] Migration đặt Grace = 12h
+- [x] BDD F-15 viết lại

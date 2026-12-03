@@ -85,7 +85,6 @@ function TodayRow({ t, tz }: { t: TaskDto; tz: string }) {
 }
 
 function RewardSection({ r, tz }: { r: DashboardDto['reward']; tz: string }) {
-  const poolPct = r.poolTarget > 0 ? (Math.max(r.pool, 0) / r.poolTarget) * 100 : 0;
   return (
     <section className="card" aria-labelledby="reward-h">
       <h2 id="reward-h" className="card-title">Phần thưởng</h2>
@@ -94,13 +93,6 @@ function RewardSection({ r, tz }: { r: DashboardDto['reward']; tz: string }) {
         <Stat label="Lifetime XP" value={fmtNum(r.lifetimeXp)} to={TX_LINK} />
         <Stat label="Spendable XP" value={<span className={r.spendableXp < 0 ? 'text-rose-600' : ''}>{fmtNum(r.spendableXp)}</span>} to={TX_LINK} />
         <Stat label="XP hôm nay" value={fmtNum(r.xpToday)} to={TX_LINK} />
-      </div>
-      <div className="mt-3">
-        <div className="mb-1 flex justify-between text-xs">
-          <span className="muted">Pool</span>
-          <Link to={TX_LINK} className="font-semibold hover:underline">Pool {r.pool}/{r.poolTarget}</Link>
-        </div>
-        <ProgressBar percent={poolPct} size="sm" />
       </div>
       <h3 className="mb-1 mt-4 text-sm font-semibold">Giao dịch gần nhất</h3>
       {r.recent.length === 0 ? (

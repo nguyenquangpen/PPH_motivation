@@ -214,6 +214,62 @@
           ]
         },
         "passes": true
+      },
+      {
+        "scenario": "[F-13] Hoàn thành lùi hôm qua giữ Streak",
+        "description": "Task đánh dấu xong sáng hôm sau với giờ của hôm qua",
+        "steps": {
+          "given": [
+            "Productivity Streak hiện = 0, hôm qua không active, không còn Freeze",
+            "Streak 2 ngày kết thúc 4/11; hôm qua 5/11 chưa có hoạt động; bây giờ 6/11 10:00",
+            "Task T tạo 4/11 chưa xong"
+          ],
+          "when": [
+            "Owner đánh dấu T xong lúc 5/11 21:00 (Hoàn thành lùi)"
+          ],
+          "then": [
+            "completed_at của T và bản ghi hoàn thành = 5/11 21:00",
+            "Ngày 5/11 là ACTIVE, Streak tiếp tục 3 ngày"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-13] Hoàn thành lùi hoàn Freeze đã tiêu",
+        "description": "Freeze dùng nhầm cho ngày vừa có hoạt động",
+        "steps": {
+          "given": [
+            "Productivity Streak hiện = 0, hôm qua không active, không còn Freeze",
+            "Freeze đã được tiêu cho 5/11 (freezesLeft 1)"
+          ],
+          "when": [
+            "Owner hoàn thành lùi một Task vào 5/11 21:00"
+          ],
+          "then": [
+            "Freeze của 5/11 bị xóa, freezesLeft = 2",
+            "Có Activity hoàn Freeze",
+            "Streak không mất chuỗi"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-13] Hoàn thành lùi ngoài khoảng bị từ chối",
+        "description": "Chỉ cho phép từ đầu ngày hôm qua đến bây giờ, không trước lúc tạo Task",
+        "steps": {
+          "given": [
+            "Productivity Streak hiện = 0, hôm qua không active, không còn Freeze",
+            "Bây giờ 6/11 10:00; Task T tạo 4/11 10:00"
+          ],
+          "when": [
+            "Owner hoàn thành T lúc 4/11 23:59, lúc 6/11 10:01 hoặc lúc trước khi tạo"
+          ],
+          "then": [
+            "Hệ thống từ chối (422)",
+            "T vẫn chưa xong, không có giao dịch XP"
+          ]
+        },
+        "passes": true
       }
     ]
   }

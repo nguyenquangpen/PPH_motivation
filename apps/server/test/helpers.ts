@@ -87,7 +87,9 @@ export function createTestApp(nowIso: string = DEFAULT_NOW, options: AppOptions 
       db.transaction(() => {
         const created = s.tasks.create({
           title: o.title ?? 'Task T', priority: (o.priority ?? 'MEDIUM') as any,
-          estimatedDuration: o.estimated ?? 60, goalId: o.goalId ?? null, deadline: o.deadline ?? null, milestoneIds: o.milestoneIds,
+          estimatedDuration: o.estimated ?? 60, goalId: o.goalId ?? null, milestoneIds: o.milestoneIds,
+          // Task Cao bắt buộc có deadline (ticket 13): mặc định 3 ngày nữa nếu test không nêu.
+          deadline: o.deadline ?? (o.priority === 'HIGH' ? new Date(new Date(ctx.nowIso()).getTime() + 3 * 86_400_000).toISOString() : null),
         });
         // Contribution tự tính theo ưu tiên (overhaul 09); helper ghi đè như một Task cũ đã lưu Contribution tùy ý.
         db.prepare('UPDATE tasks SET contribution = ? WHERE id = ?').run(o.contribution ?? 100, created.id);

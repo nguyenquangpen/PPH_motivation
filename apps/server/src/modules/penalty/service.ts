@@ -80,11 +80,14 @@ export class PenaltyService {
 
   // ---------------- Penalty (F-15) ----------------
 
-  /** ceil(PenaltyPercent% × NominalXP) — áp dụng cả Task nhỏ, mọi Priority. */
-  penaltyAmount(t: Pick<TaskRow, 'contribution' | 'estimated_duration' | 'actual_duration'>): number {
-    const s = this.ctx.services.settings.get();
-    const nominal = this.ctx.services.xp.nominalXp(t.contribution, t.estimated_duration, t.actual_duration, s);
-    return Math.ceil((s.penaltyPercent * nominal) / 100);
+  /** XP danh nghĩa của Task theo ưu tiên × mức Goal hiện tại (cơ sở của phạt; không bị giới hạn theo ngày). */
+  nominalXp(t: Pick<TaskRow, 'priority' | 'goal_id'>): number {
+    return this.ctx.services.xp.nominalXp(t.priority, this.ctx.services.goals.xpLevelOf(t.goal_id));
+  }
+
+  /** Phạt = 100% XP danh nghĩa (PenaltyPercent cũ bị bỏ qua). */
+  penaltyAmount(t: Pick<TaskRow, 'priority' | 'goal_id'>): number {
+    return this.nominalXp(t);
   }
 
   evaluation(taskId: string, deadline: string): EvalRow | undefined {
@@ -129,17 +132,8 @@ export class PenaltyService {
       if (sys) this.ctx.services.tasks.setReasonTag(t.id, sys);
       return;
     }
-    if (this.exemptForInfeasibleSchedule(t.id)) return;
     if (this.isExempt(t.missed_reason_tag_id)) return;
     this.applyPenalty(t, deadline);
-  }
-
-  /** Release 2 / F-29: lịch không khả thi → tự gán tag hệ thống SCHEDULE_INFEASIBLE và miễn phạt. */
-  private exemptForInfeasibleSchedule(taskId: string): boolean {
-    if (!this.ctx.services.scheduling.isInfeasible(taskId)) return false;
-    const sys = this.systemTagId('SCHEDULE_INFEASIBLE');
-    if (sys) this.ctx.services.tasks.setReasonTag(taskId, sys);
-    return true;
   }
 
   /** Event task.cancelled: Missed + tag không miễn → phạt ngay (không chờ Grace). */
@@ -147,10 +141,21 @@ export class PenaltyService {
     if (!p.wasMissed || !p.deadline) return;
     const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
     if (!this.evaluation(t.id, p.deadline)) this.insertEvaluation(t.id, p.deadline);
-    if (this.ctx.services.settings.get().penaltyEnabled && this.exemptForInfeasibleSchedule(t.id)) return;
     if (!this.shouldPenalize(t, p.reasonTagId)) return;
     if (this.activePenaltyId(t.id, p.deadline)) return;
     this.applyPenalty(t, p.deadline);
+  }
+
+  /**
+   * Event task.rescheduled (Missed Review RESCHEDULE): chốt deadline cũ ngay. Lý do miễn → không phạt; không miễn → phạt ngay.
+   * (Không còn tự miễn phạt "lịch không khả thi" — chỉ lý do do Owner chọn mới miễn.)
+   */
+  onRescheduled(p: { taskId: string; before: string; reasonTagId: string }): void {
+    const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
+    if (!this.evaluation(t.id, p.before)) this.insertEvaluation(t.id, p.before);
+    if (!this.shouldPenalize(t, p.reasonTagId)) return;
+    if (this.activePenaltyId(t.id, p.before)) return;
+    this.applyPenalty(t, p.before);
   }
 
   /** Event task.reason_changed: hoàn phạt khi đổi sang tag miễn; phạt lại khi đổi về tag không miễn (đã qua đánh giá). */
@@ -181,18 +186,34 @@ export class PenaltyService {
     return !this.isExempt(tagId);
   }
 
+  /**
+   * Phạt = min(XP danh nghĩa, XP khả dụng hiện có), trừ bằng nhau vào Lifetime và Spendable. Trừ 0 → vẫn ghi đánh giá + activity, không tạo giao dịch.
+   * Phát xp.penalized khi có trừ thật, và level.down khi Level tụt.
+   */
   private applyPenalty(t: TaskRow, deadline: string): void {
-    const amount = this.penaltyAmount(t);
-    const tx = this.ctx.services.ledger.addXp({
-      type: 'PENALTY', amount, sourceType: 'TASK', sourceId: t.id, reason: `Phạt Task ${t.title} (deadline ${deadline})`,
+    const ledger = this.ctx.services.ledger;
+    const nominal = this.penaltyAmount(t);
+    const applied = Math.min(nominal, Math.max(ledger.balances().spendable, 0));
+    const levelBefore = ledger.level();
+    const tx = ledger.addXp({
+      type: 'PENALTY', amount: applied, sourceType: 'TASK', sourceId: t.id, penaltyReducesLifetime: true,
+      reason: `Phạt Task ${t.title} (deadline ${deadline})`,
     });
     if (tx) {
       this.ctx.db.prepare('UPDATE penalty_evaluations SET penalty_transaction_id = ? WHERE task_id = ? AND deadline = ?').run(tx.id, t.id, deadline);
     }
     this.ctx.services.activity.log({
-      type: 'TASK_PENALIZED', message: `Task ${t.title} bị đánh giá phạt ${amount} XP`, taskId: t.id, goalId: t.goal_id,
-      after: { deadline, amount, transactionId: tx?.id ?? null },
+      type: 'TASK_PENALIZED', taskId: t.id, goalId: t.goal_id,
+      message: applied === nominal ? `Task ${t.title} bị phạt ${applied} XP` : `Task ${t.title} bị đánh giá phạt ${nominal} XP, thực trừ ${applied} XP`,
+      after: { deadline, nominal, applied, amount: applied, transactionId: tx?.id ?? null },
     });
+    if (!tx) return;
+    const levelAfter = ledger.level();
+    this.ctx.events.emit('xp.penalized', { taskId: t.id, title: t.title, amount: applied, nominal, transactionId: tx.id, levelBefore, levelAfter });
+    if (levelAfter < levelBefore) {
+      this.ctx.services.activity.log({ type: 'LEVEL_DOWN', message: `Tụt xuống Level ${levelAfter}`, taskId: t.id, goalId: t.goal_id, before: levelBefore, after: levelAfter });
+      this.ctx.events.emit('level.down', { levelBefore, levelAfter, taskId: t.id });
+    }
   }
 
   private insertEvaluation(taskId: string, deadline: string): void {

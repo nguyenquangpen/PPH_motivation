@@ -43,56 +43,75 @@ const missedTask = (t: TestApp, est: number, minutes: number) => {
   return id;
 };
 
-describe('F-29 Penalty Fairness for Infeasible Schedules', () => {
-  scenario('[F-29] Thiếu thời gian → miễn phạt', async () => {
+describe('F-29 Penalty Fairness for Infeasible Schedules (đã bỏ tự miễn phạt)', () => {
+  scenario('[F-29] Thiếu thời gian → vẫn bị phạt', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 30);
+    expect(t.s.scheduling.isInfeasible(id)).toBe(true);
     t.f.tick();
-    expect(penalties(t, id)).toHaveLength(0);
-    expect(reasonOf(t, id)).toBe(t.f.tagId(SYS));
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
+    expect(reasonOf(t, id)).toBeNull();
   });
 
-  scenario('[F-29] Ngày quá tải → miễn phạt', async () => {
+  scenario('[F-29] Ngày quá tải → vẫn bị phạt', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     t.f.settings({ workingHours: { ...t.s.settings.get().workingHours, sat: [{ start: '09:00', end: '10:00' }] } });
     const id = missedTask(t, 120, 120); // đủ giờ nhưng Thứ Bảy capacity 60 < load 120
     expect(t.s.scheduling.isInfeasible(id)).toBe(true);
     t.f.tick();
-    expect(penalties(t, id)).toHaveLength(0);
-    expect(reasonOf(t, id)).toBe(t.f.tagId(SYS));
+    expect(penalties(t, id)).toHaveLength(1);
+    expect(reasonOf(t, id)).toBeNull();
   });
 
-  scenario('[F-29] Đã chấp nhận vẫn miễn', async () => {
+  scenario('[F-29] Đã chấp nhận cảnh báo vẫn bị phạt', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 30);
     expect((await t.api.post('/api/v1/scheduling/accept', { kind: 'TASK', ref: id })).status).toBe(200);
     t.f.tick();
-    expect(penalties(t, id)).toHaveLength(0);
+    expect(penalties(t, id)).toHaveLength(1);
   });
 
   scenario('[F-29] Hủy Task Missed có lịch không khả thi', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = t.f.taskRaw({ estimated: 120, contribution: 100, deadline: '2026-11-09T00:00:00.000Z' }); // Missed, còn trong Grace
     addSession(t, id, ses('2026-11-08', '09:00', '09:30'));
     const r = await t.api.post(`/api/v1/tasks/${id}/cancel`, { reasonTagId: t.f.tagId('Trì hoãn') });
     expect(r.status).toBe(200);
-    expect(penalties(t, id)).toHaveLength(0);
-    expect(reasonOf(t, id)).toBe(t.f.tagId(SYS));
+    expect(penalties(t, id)).toHaveLength(1);
+    expect(reasonOf(t, id)).toBe(t.f.tagId('Trì hoãn'));
   });
 
-  scenario('[F-29] Không có phiên → quy tắc cũ', async () => {
+  scenario('[F-29] Không có phiên → phạt bình thường', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 0);
     t.f.tick();
-    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-100]);
+    expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
   });
 
   scenario('[F-29] Lịch đủ, ngày không quá tải → phạt', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 120);
     expect(t.s.scheduling.isInfeasible(id)).toBe(false);
     t.f.tick();
     expect(penalties(t, id)).toHaveLength(1);
+  });
+
+  scenario('[F-29] Chọn tay lý do lịch quá tải → miễn phạt', async () => {
+    const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
+    const id = missedTask(t, 120, 30);
+    t.f.tick();
+    expect(penalties(t, id)).toHaveLength(1);
+    const r = await t.api.post(`/api/v1/tasks/${id}/missed-review`, { reasonTagId: t.f.tagId(SYS), action: 'KEEP' });
+    expect(r.status).toBe(200);
+    expect(t.f.xpTx('PENALTY_REVERSAL')).toHaveLength(1);
+    expect(t.s.ledger.balances()).toEqual({ lifetime: 100, spendable: 100 });
   });
 
   scenario('[F-29] Tag hệ thống', async () => {

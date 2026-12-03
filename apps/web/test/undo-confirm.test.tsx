@@ -69,14 +69,26 @@ describe('Undo confirmation (ticket 07)', () => {
     expect(screen.getByRole('region', { name: 'Hoàn thành' })).toHaveTextContent('Việc đã xong');
   });
 
-  it('đã qua deadline + Grace: cảnh báo bị phạt kèm số XP ước tính (50% của 120 XP)', async () => {
-    mockFetch(...handlers(done({ deadline: PAST, expectedXp: { isSmall: false, nominalXp: 120, immediateXp: 120, poolContribution: 0 } })));
+  it('đã qua deadline + Grace: cảnh báo bị phạt kèm số XP ước tính (100% của 60 XP)', async () => {
+    mockFetch(...handlers(done({ deadline: PAST, expectedXp: { isSmall: false, nominalXp: 60, immediateXp: 60, poolContribution: 0 } })));
     renderWithProviders(<TaskDrawer id="u1" onClose={() => {}} />);
     await userEvent.click(await screen.findByRole('button', { name: /Hoàn tác/ }));
     const dlg = await screen.findByRole('dialog', { name: 'Hoàn tác Task' });
     expect(within(dlg).getByRole('alert')).toHaveTextContent(/bỏ lỡ/);
     expect(within(dlg).getByRole('alert')).toHaveTextContent(/phạt/);
     expect(within(dlg).getByRole('alert')).toHaveTextContent('60 XP');
+  });
+
+  it('ước tính phạt bị chặn bởi XP khả dụng còn lại sau khi đảo thưởng', async () => {
+    mockFetch(...handlers(done({ deadline: PAST, xpReceived: 60, expectedXp: { isSmall: false, nominalXp: 60, immediateXp: 60, poolContribution: 0 } }), [
+      (c) => (c.url === '/api/v1/xp/summary' ? { body: { lifetimeXp: 500, spendableXp: 80, level: 1, xpPerLevel: 1000, xpToday: 0, pool: 0, poolTarget: 100 } } : undefined),
+    ]));
+    renderWithProviders(<TaskDrawer id="u1" onClose={() => {}} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Hoàn tác/ }));
+    const dlg = await screen.findByRole('dialog', { name: 'Hoàn tác Task' });
+    // khả dụng 80 − đảo 60 = 20 → phạt tối đa 20 XP, không phải 60
+    await waitFor(() => expect(within(dlg).getByRole('alert')).toHaveTextContent('20 XP'));
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(/cả XP khả dụng lẫn XP tích lũy/);
   });
 
   it('chưa quá deadline: không có cảnh báo phạt', async () => {

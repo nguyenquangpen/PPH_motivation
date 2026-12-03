@@ -30,8 +30,8 @@ describe('F-09 XP Ledger, Balances & Level', () => {
     const t = createTestApp();
     t.f.balances(800, 100);
     const task = t.f.task({ contribution: 100, estimated: 120 });
-    t.f.complete(task.id); // +200 → 1000 / 300
-    expect(t.s.ledger.balances()).toEqual({ lifetime: 1000, spendable: 300 });
+    t.f.complete(task.id); // +5 (Việc chung, Trung bình) → 805 / 105
+    expect(t.s.ledger.balances()).toEqual({ lifetime: 805, spendable: 105 });
     t.f.undo(task.id);
     expect(t.s.ledger.balances()).toEqual({ lifetime: 800, spendable: 100 });
     expect(t.s.ledger.level()).toBe(1);
@@ -75,7 +75,7 @@ describe('F-09 XP Ledger, Balances & Level', () => {
     t.f.complete(task.id);
     const res = await t.api.get('/api/v1/xp/transactions?type=TASK_REWARD');
     const tx = res.body.items[0];
-    expect(tx).toMatchObject({ type: 'TASK_REWARD', lifetimeDelta: 100, spendableDelta: 100, sourceType: 'TASK', sourceId: task.id });
+    expect(tx).toMatchObject({ type: 'TASK_REWARD', lifetimeDelta: 5, spendableDelta: 5, sourceType: 'TASK', sourceId: task.id });
     expect(tx.id).toBeTruthy();
     expect(tx.reason).toContain('T');
     expect(tx.createdAt).toBeTruthy();

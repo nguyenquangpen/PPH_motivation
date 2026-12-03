@@ -81,6 +81,11 @@ export function makeDashboard(): DashboardDto {
 }
 
 /** 84-day StreakDto ending 2026-11-06 (oldest → newest): last 5 days ACTIVE, day -6 FREEZE, rest EMPTY. */
+/** Goal DTO mẫu (lấy từ dashboard mẫu) để test form/danh sách. */
+export function makeGoal(over: Record<string, unknown> = {}): DashboardDto['goals'][number] {
+  return { ...makeDashboard().goals[0]!, ...over } as DashboardDto['goals'][number];
+}
+
 export function makeStreak(): StreakDto {
   const end = Date.UTC(2026, 10, 6);
   const calendar = Array.from({ length: 84 }, (_, i) => {

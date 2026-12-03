@@ -95,17 +95,17 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
 };
 export const XP_TYPE_LABEL: Record<XpTxType, string> = {
-  TASK_REWARD: 'Thưởng Task', POOL_REWARD: 'Thưởng Pool', MILESTONE_REWARD: 'Thưởng Milestone', GOAL_REWARD: 'Thưởng Goal',
+  TASK_REWARD: 'Thưởng Task', POOL_REWARD: 'Quy đổi điểm tích lũy cũ', MILESTONE_REWARD: 'Thưởng Milestone', GOAL_REWARD: 'Thưởng Goal',
   REWARD_REVERSAL: 'Đảo thưởng', REDEEM: 'Đổi quà', REDEEM_REVERSAL: 'Hoàn tác đổi quà', PENALTY: 'Phạt',
   PENALTY_REVERSAL: 'Hoàn phạt',
 };
 export const XP_SOURCE_LABEL: Record<XpSourceType, string> = {
-  TASK: 'Task', POOL: 'Pool', MILESTONE: 'Milestone', GOAL: 'Goal', REDEMPTION: 'Đổi quà', INTEGRATION_EVENT: 'Sự kiện tích hợp',
+  TASK: 'Task', POOL: 'Điểm tích lũy cũ', MILESTONE: 'Milestone', GOAL: 'Goal', REDEMPTION: 'Đổi quà', INTEGRATION_EVENT: 'Sự kiện tích hợp',
 };
 export const NOTIF_TYPE_LABEL: Record<NotificationType, string> = {
   TASK_MISSED: 'Task quá hạn', TASK_DEADLINE_SOON: 'Sắp đến hạn', GOAL_REACHED_100: 'Goal đạt 100%',
   GOAL_BEHIND: 'Goal chậm tiến độ', GOAL_NEAR_DUE: 'Goal gần hạn', MILESTONE_COMPLETED: 'Milestone hoàn thành',
-  LEVEL_UP: 'Lên level', POOL_REWARD: 'Thưởng Pool', SESSION_START: 'Đến giờ làm việc', XP_PENALIZED: 'Bị trừ XP',
+  LEVEL_UP: 'Lên level', POOL_REWARD: 'Quy đổi điểm tích lũy cũ', SESSION_START: 'Đến giờ làm việc', XP_PENALIZED: 'Bị trừ XP',
   CALENDAR_SYNC_ERROR: 'Lỗi đồng bộ lịch', CALENDAR_EVENT_DELETED: 'Lịch bị xóa trên Google', EXTERNAL_APP_INACTIVE: 'App ngoài không hoạt động',
 };
 export const WARNING_LABEL: Record<string, string> = { BEHIND: 'Chậm tiến độ', NEAR_DUE: 'Gần hạn' };
@@ -116,11 +116,11 @@ export const ACTIVITY_TYPE_LABEL: Record<ActivityType, string> = {
   GOAL_STATUS_CHANGED: 'Đổi trạng thái Goal', GOAL_PROGRESS: 'Tiến độ Goal', GOAL_COMPLETED: 'Hoàn thành Goal', GOAL_DELETED: 'Xóa Goal',
   MILESTONE_CREATED: 'Tạo Milestone', MILESTONE_UPDATED: 'Sửa Milestone', MILESTONE_COMPLETED: 'Đạt Milestone',
   MILESTONE_REOPENED: 'Mở lại Milestone', MILESTONE_DELETED: 'Xóa Milestone',
-  TASK_CREATED: 'Tạo Task', TASK_UPDATED: 'Sửa Task', TASK_COMPLETED: 'Hoàn thành Task', TASK_UNDONE: 'Hoàn tác Task',
+  TASK_CREATED: 'Tạo Task', TASK_UPDATED: 'Sửa Task', TASK_ADJUSTED: 'Điều chỉnh Task đã xong', TASK_COMPLETED: 'Hoàn thành Task', TASK_UNDONE: 'Hoàn tác Task',
   TASK_CANCELLED: 'Hủy Task', TASK_DELETED: 'Xóa Task', TASK_RESCHEDULED: 'Dời deadline Task',
   TASK_REASON_CHANGED: 'Đổi lý do bỏ lỡ', TASK_PENALIZED: 'Phạt Task', TASK_PENALTY_REVERSED: 'Hoàn phạt Task',
   REASON_TAG_CREATED: 'Tạo lý do bỏ lỡ', REASON_TAG_UPDATED: 'Sửa lý do bỏ lỡ', REASON_TAG_DELETED: 'Xóa lý do bỏ lỡ',
-  XP_TASK_REWARD: 'XP: Thưởng Task', XP_POOL_REWARD: 'XP: Thưởng Pool', XP_MILESTONE_REWARD: 'XP: Thưởng Milestone',
+  XP_TASK_REWARD: 'XP: Thưởng Task', XP_POOL_REWARD: 'XP: Quy đổi điểm tích lũy cũ', POOL_SETTLED: 'Đổi luật XP', TASK_XP_CAPPED: 'Hết lượt XP trong ngày', LEVEL_DOWN: 'Tụt level', STREAK_FREEZE_REFUNDED: 'Hoàn Streak Freeze', XP_MILESTONE_REWARD: 'XP: Thưởng Milestone',
   XP_GOAL_REWARD: 'XP: Thưởng Goal', XP_REWARD_REVERSAL: 'XP: Đảo thưởng', XP_REDEEM: 'XP: Đổi quà',
   XP_REDEEM_REVERSAL: 'XP: Hoàn tác đổi quà', XP_PENALTY: 'XP: Phạt', XP_PENALTY_REVERSAL: 'XP: Hoàn phạt', LEVEL_UP: 'Lên level',
   SHOP_ITEM_CREATED: 'Tạo vật phẩm', SHOP_ITEM_UPDATED: 'Sửa vật phẩm', SHOP_ITEM_DELETED: 'Xóa vật phẩm',

@@ -2,216 +2,279 @@
   {
     "category": "functional",
     "feature": "F-07 Task XP",
-    "description": "XP = round_half_up(Contribution × Multiplier × clamp(D/RefDuration, Min, Max)); D = min(Estimated, Actual)",
+    "description": "XP của Task = XP gốc theo ưu tiên (Thấp 5 / Trung bình 10 / Cao 20) × mức XP của Goal tại thời điểm hoàn thành (Cao ×1.5 / Bình thường ×1 / Thấp ×0.5), làm tròn half-up; thời lượng không ảnh hưởng; không còn Pool",
     "overallPass": true,
     "bdd": [
       {
-        "scenario": "[F-07] XP: C=100, est=120, actual=– → 200",
-        "description": "DurationFactor 2.0",
+        "scenario": "[F-07] XP: ưu tiên Thấp, Goal Cao → 8",
+        "description": "5 × 1.5 = 7.5 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 100, estimated_duration 120, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Cao",
+            "Task T ưu tiên Thấp thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +200"
+            "Có giao dịch TASK_REWARD +8 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=100, est=15, actual=– → 50",
-        "description": "DurationFactor chặn dưới 0.5",
+        "scenario": "[F-07] XP: ưu tiên Thấp, Goal Bình thường → 5",
+        "description": "5 × 1 = 5 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 100, estimated_duration 15, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Bình thường",
+            "Task T ưu tiên Thấp thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +50"
+            "Có giao dịch TASK_REWARD +5 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=100, est=600, actual=– → 200",
-        "description": "Khai khống thời lượng bị chặn trên 2.0",
+        "scenario": "[F-07] XP: ưu tiên Thấp, Goal Thấp → 3",
+        "description": "5 × 0.5 = 2.5 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 100, estimated_duration 600, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Thấp",
+            "Task T ưu tiên Thấp thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +200"
+            "Có giao dịch TASK_REWARD +3 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=100, est=120, actual=45 → 75",
-        "description": "Actual nhỏ hơn Estimated được dùng",
+        "scenario": "[F-07] XP: ưu tiên Trung bình, Goal Cao → 15",
+        "description": "10 × 1.5 = 15 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 100, estimated_duration 120, actual_duration 45, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Cao",
+            "Task T ưu tiên Trung bình thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +75"
+            "Có giao dịch TASK_REWARD +15 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=50, est=60, actual=90 → 50",
-        "description": "Actual lớn hơn Estimated không làm tăng XP",
+        "scenario": "[F-07] XP: ưu tiên Trung bình, Goal Bình thường → 10",
+        "description": "10 × 1 = 10 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 50, estimated_duration 60, actual_duration 90, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Bình thường",
+            "Task T ưu tiên Trung bình thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +50"
+            "Có giao dịch TASK_REWARD +10 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=30, est=45, actual=– → 23",
-        "description": "22,5 làm tròn nửa lên thành 23",
+        "scenario": "[F-07] XP: ưu tiên Trung bình, Goal Thấp → 5",
+        "description": "10 × 0.5 = 5 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 30, estimated_duration 45, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Thấp",
+            "Task T ưu tiên Trung bình thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +23"
+            "Có giao dịch TASK_REWARD +5 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] XP: C=25, est=50, actual=– → 21",
-        "description": "20,83 làm tròn thành 21",
+        "scenario": "[F-07] XP: ưu tiên Cao, Goal Cao → 30",
+        "description": "20 × 1.5 = 30 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 25, estimated_duration 50, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Cao",
+            "Task T ưu tiên Cao thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có giao dịch TASK_REWARD +21"
+            "Có giao dịch TASK_REWARD +30 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] Task nhỏ không nhận XP ngay",
-        "description": "Contribution < SmallThreshold chỉ góp Pool",
+        "scenario": "[F-07] XP: ưu tiên Cao, Goal Bình thường → 20",
+        "description": "20 × 1 = 20 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 19, estimated_duration 60, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Bình thường",
+            "Task T ưu tiên Cao thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Không có TASK_REWARD",
-            "Có POOL_ADD +19"
+            "Có giao dịch TASK_REWARD +20 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] Biên Task lớn",
-        "description": "Contribution = SmallThreshold là Task lớn",
+        "scenario": "[F-07] XP: ưu tiên Cao, Goal Thấp → 10",
+        "description": "20 × 0.5 = 10 làm tròn half-up",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 20, estimated_duration 60, IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức XP Thấp",
+            "Task T ưu tiên Cao thuộc G, IN_PROGRESS"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có TASK_REWARD +20",
-            "Không có POOL_ADD"
+            "Có giao dịch TASK_REWARD +10 (Lifetime và Spendable)"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] Task không gắn Goal vẫn nhận XP",
-        "description": "XP không phụ thuộc Goal",
+        "scenario": "[F-07] Thời lượng không ảnh hưởng XP",
+        "description": "Ước tính/thực tế dài hay ngắn đều cho cùng XP",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T không gắn Goal, contribution 100, estimated 60"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Task A ưu tiên Trung bình, estimated 600 thuộc Goal Bình thường",
+            "Task B ưu tiên Trung bình, estimated 5, actual 300 thuộc Goal Bình thường"
+          ],
+          "when": [
+            "Owner hoàn thành A và B"
+          ],
+          "then": [
+            "Mỗi Task nhận TASK_REWARD +10"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-07] Mọi lần hoàn thành thưởng ngay, không ghi Pool",
+        "description": "Không còn Task nhỏ/Pool",
+        "steps": {
+          "given": [
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Task T ưu tiên Thấp"
           ],
           "when": [
             "Owner hoàn thành T"
           ],
           "then": [
-            "Có TASK_REWARD +100"
+            "Có TASK_REWARD ngay",
+            "Không có dòng pool_ledger"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-07] Dùng Settings tại thời điểm hoàn thành",
-        "description": "Đổi Multiplier không hồi tố",
+        "scenario": "[F-07] Task không chọn Goal tính theo \"Việc chung\" (Thấp)",
+        "description": "Trung bình × 0.5 = 5",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task A contribution 100 estimated 60 đã COMPLETED với TASK_REWARD +100",
-            "Task B contribution 100 estimated 60 IN_PROGRESS"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Task T ưu tiên Trung bình, không chọn Goal"
           ],
           "when": [
-            "Owner đổi Multiplier thành 2.0",
+            "Owner hoàn thành T"
+          ],
+          "then": [
+            "T thuộc \"Việc chung\"",
+            "TASK_REWARD +5"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-07] Đổi mức Goal chỉ ảnh hưởng lần hoàn thành sau",
+        "description": "Lịch sử giữ nguyên",
+        "steps": {
+          "given": [
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Goal G mức Bình thường",
+            "Task A và B ưu tiên Cao thuộc G"
+          ],
+          "when": [
+            "Owner hoàn thành A",
+            "Owner đổi G sang mức Cao",
             "Owner hoàn thành B"
           ],
           "then": [
-            "TASK_REWARD của A vẫn là +100",
-            "TASK_REWARD của B là +200"
+            "A đã nhận +20 và giữ nguyên",
+            "B nhận +30"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-07] Setting cũ bị bỏ qua",
+        "description": "Multiplier, RefDuration, MinFactor, MaxFactor, SmallThreshold chấp nhận nhưng không ảnh hưởng",
+        "steps": {
+          "given": [
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Owner đặt Multiplier 3, SmallThreshold 500, RefDuration 10",
+            "Task T ưu tiên Trung bình thuộc Goal Bình thường"
+          ],
+          "when": [
+            "Owner hoàn thành T"
+          ],
+          "then": [
+            "TASK_REWARD +10"
           ]
         },
         "passes": true
       },
       {
         "scenario": "[F-07] Hiển thị XP dự kiến",
-        "description": "Task lớn hiện XP, Task nhỏ hiện phần vào Pool",
+        "description": "API trả đúng XP sẽ nhận",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task A contribution 100 estimated 120",
-            "Task B contribution 10 estimated 30"
+            "Luật XP v0.2: XP gốc Thấp 5 / Trung bình 10 / Cao 20; mức Goal Cao ×1.5 / Bình thường ×1 / Thấp ×0.5",
+            "Task A ưu tiên Cao thuộc Goal Cao",
+            "Task B ưu tiên Thấp thuộc Goal Thấp"
           ],
           "when": [
             "Owner mở danh sách Task"
           ],
           "then": [
-            "A hiển thị 'XP dự kiến: 200'",
-            "B hiển thị '0 XP + 10 vào Pool'"
+            "A hiển thị 'XP dự kiến: 30'",
+            "B hiển thị 'XP dự kiến: 3'"
           ]
         },
         "passes": true

@@ -69,7 +69,7 @@ beforeAll(async () => {
   const cat = s.goals.listCategories()[0]!;
   const goal = tx(() => s.goals.create({ title: 'Học 1000 từ', categoryId: cat.id, targetContribution: 1000 }));
   tx(() => s.goals.update(goal.id, { status: 'ACTIVE' }));
-  const task = tx(() => s.tasks.create({ title: 'Viết báo cáo nghiên cứu', priority: 'HIGH', contribution: 100, estimatedDuration: 120, goalId: goal.id }));
+  const task = tx(() => s.tasks.create({ title: 'Viết báo cáo nghiên cứu', priority: 'HIGH', contribution: 100, estimatedDuration: 120, goalId: goal.id, deadline: new Date(Date.now() + 5 * 86_400_000).toISOString() }));
   taskId = task.id;
   tx(() => s.sessions.create(task.id, { start: tomorrowAt(10), end: tomorrowAt(10, 30) }));
   await s.calendar.pushNow();
