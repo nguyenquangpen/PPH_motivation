@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CreateMilestoneSchema, MilestoneStatus, UpdateMilestoneSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { MilestoneService } from './service.js';
 
 /** F-12: routes /api/v1/goals/:goalId/milestones, /api/v1/milestones?goalId=&status=, /api/v1/milestones/:id; event handlers đánh giá điều kiện. */
@@ -38,7 +39,7 @@ export const milestonesModule: HubModule = {
       const { goalId } = G.parse(req.params);
       const body = CreateMilestoneSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().create(goalId, body))();
+      return idempotent(ctx, req, () => svc().create(goalId, body));
     });
     app.get('/api/v1/milestones', async (req) => {
       const blank = (v: unknown) => (v === '' ? undefined : v);

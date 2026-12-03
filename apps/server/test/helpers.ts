@@ -40,7 +40,8 @@ export function createTestApp(nowIso: string = DEFAULT_NOW, options: AppOptions 
 
   const call = async <T = any>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown,
     headers: Record<string, string> = {}, remoteAddress?: string): Promise<Res<T>> => {
-    const r = await app.inject({ method, url, payload: body as any, headers, ...(remoteAddress ? { remoteAddress } : {}) });
+    // Mọi request ghi dưới /api cần X-PPH-Client (ticket 08); test hardening gọi app.inject trực tiếp để bỏ header.
+    const r = await app.inject({ method, url, payload: body as any, headers: { 'x-pph-client': 'pph-test', ...headers }, ...(remoteAddress ? { remoteAddress } : {}) });
     return { status: r.statusCode, body: r.body ? (r.json() as T) : (undefined as T) };
   };
 

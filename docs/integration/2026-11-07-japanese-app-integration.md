@@ -198,6 +198,8 @@ Viết một **Hub giả lập** nhỏ (trong thư mục test/dev của app, kh�
 
 Ví dụ request hợp lệ (để đối chiếu):
 
+> Lưu ý (overhaul ticket 08): endpoint này **không** cần header `X-PPH-Client` (các request ghi khác của Hub cần). App tiếng Nhật giữ nguyên cách gọi: chỉ `Authorization: Bearer <API key>`; địa chỉ phải là `127.0.0.1` hoặc `localhost`.
+
 ```bash
 curl -i -X POST http://127.0.0.1:4317/api/v1/integrations/events \
   -H "Content-Type: application/json; charset=utf-8" \

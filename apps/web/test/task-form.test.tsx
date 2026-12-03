@@ -4,7 +4,21 @@ import userEvent from '@testing-library/user-event';
 import { DEFAULT_SETTINGS } from '@pph/shared';
 import { TaskForm } from '../src/components/TaskForm';
 import { expectedXp, expectedXpLabel } from '../src/lib/xp';
-import { mockFetch, renderWithProviders, settingsHandler } from './helpers';
+import { makeTask, mockFetch, renderWithProviders, settingsHandler } from './helpers';
+
+describe('Task edit form', () => {
+  it('chỉ gửi trường đã sửa: không gửi deadline cũ (đã qua)', async () => {
+    const calls = mockFetch(settingsHandler, (c) =>
+      c.method === 'PATCH' && c.url === '/api/v1/tasks/t-1' ? { body: makeTask({ title: 'Tên mới' }) } : undefined);
+    renderWithProviders(<TaskForm task={makeTask({ deadline: '2020-01-01T10:00:00.000Z', status: 'TODO' })} />);
+    const title = await screen.findByLabelText('Tiêu đề');
+    await userEvent.clear(title);
+    await userEvent.type(title, 'Tên mới');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ title: 'Tên mới' });
+  });
+});
 
 describe('Task create form', () => {
   it('shows "0 XP + 10 vào Pool" for contribution 10', async () => {

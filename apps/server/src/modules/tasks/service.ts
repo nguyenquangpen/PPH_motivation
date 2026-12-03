@@ -168,7 +168,14 @@ export class TaskService {
     if (input.goalId !== undefined && next.goal_id && next.goal_id !== r.goal_id) this.ensureGoal(next.goal_id);
     const milestoneIds = input.milestoneIds ?? (next.goal_id === r.goal_id ? this.milestoneIds(id) : []);
     this.ensureMilestones(milestoneIds, next.goal_id);
-    if (input.deadline !== undefined) next.deadline = input.deadline ? this.parseFutureDeadline(input.deadline) : null;
+    if (input.deadline !== undefined) {
+      if (!input.deadline) next.deadline = null;
+      else {
+        // Luật "deadline ở tương lai" chỉ áp dụng khi deadline thật sự đổi.
+        const normalized = normalizeDeadline(input.deadline, this.ctx.tz());
+        next.deadline = normalized === r.deadline ? r.deadline : this.parseFutureDeadline(input.deadline);
+      }
+    }
 
     this.ctx.db
       .prepare(

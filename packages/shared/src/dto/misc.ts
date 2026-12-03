@@ -33,7 +33,7 @@ export type ActivityItemDto = {
 
 // ---------- Dashboard (F-17) ----------
 export type DashboardDto = {
-  today: { date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[] };
+  today: { date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[]; overdue: TaskDto[] };
   goals: GoalDto[];
   reward: XpSummaryDto & { recent: XpTransactionDto[] };
   streak: { current: number; longest: number; freezesLeft: number };

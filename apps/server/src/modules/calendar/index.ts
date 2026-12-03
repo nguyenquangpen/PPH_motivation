@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BusyCalendarsSchema, LinkEventSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { validation } from '../../core/errors.js';
 import { CalendarService } from './service.js';
 
@@ -46,7 +47,7 @@ export const calendarModule: HubModule = {
     app.post('/api/v1/tasks/:id/sessions/link', async (req, reply) => {
       const { id } = z.object({ id: z.string() }).parse(req.params);
       const { eventId } = LinkEventSchema.parse(req.body);
-      const res = ctx.db.transaction(() => svc().linkEvent(id, eventId))();
+      const res = idempotent(ctx, req, () => svc().linkEvent(id, eventId));
       reply.code(201);
       return res;
     });

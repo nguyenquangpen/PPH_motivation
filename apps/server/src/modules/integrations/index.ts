@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { CreateIntegrationAppSchema, CreateKeySchema, CreateRuleSchema, UpdateIntegrationAppSchema, UpdateRuleSchema } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { idempotent } from '../../core/http.js';
 import { HttpError, IntegrationService } from './service.js';
 
 const BODY_LIMIT = 64 * 1024;
@@ -44,7 +45,7 @@ export const integrationsModule: HubModule = {
     app.post('/api/v1/integrations/apps', async (req, reply) => {
       const body = CreateIntegrationAppSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().createApp(body))();
+      return idempotent(ctx, req, () => svc().createApp(body));
     });
     app.patch('/api/v1/integrations/apps/:id', async (req) => {
       const { id } = P.parse(req.params);
@@ -59,6 +60,7 @@ export const integrationsModule: HubModule = {
       const { id } = P.parse(req.params);
       const body = CreateKeySchema.parse(req.body ?? {});
       reply.code(201);
+      // Cố ý KHÔNG qua idempotent(): response chứa API key dạng rõ, không được lưu vào bảng operations.
       return ctx.db.transaction(() => svc().createKey(id, body))();
     });
     app.delete('/api/v1/integrations/keys/:id', async (req) => {
@@ -74,7 +76,7 @@ export const integrationsModule: HubModule = {
     app.post('/api/v1/integrations/rules', async (req, reply) => {
       const body = CreateRuleSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().createRule(body))();
+      return idempotent(ctx, req, () => svc().createRule(body));
     });
     app.patch('/api/v1/integrations/rules/:id', async (req) => {
       const { id } = P.parse(req.params);

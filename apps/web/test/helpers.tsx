@@ -56,7 +56,7 @@ export function makeTask(over: Partial<TaskDto> = {}): TaskDto {
 
 export function makeDashboard(): DashboardDto {
   return {
-    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()] },
+    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()], overdue: [] },
     goals: [{
       id: 'g-1', title: 'Học tiếng Nhật N3', description: null, categoryId: 'c-1', categoryName: 'Education', status: 'ACTIVE',
       startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null,

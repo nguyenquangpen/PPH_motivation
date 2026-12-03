@@ -19,7 +19,7 @@ export const shopModule: HubModule = {
     app.post('/api/v1/shop/items', async (req, reply) => {
       const body = CreateRewardItemSchema.parse(req.body);
       reply.code(201);
-      return ctx.db.transaction(() => svc().createItem(body))();
+      return idempotent(ctx, req, () => svc().createItem(body));
     });
     app.patch('/api/v1/shop/items/:id', async (req) => {
       const { id } = P.parse(req.params);

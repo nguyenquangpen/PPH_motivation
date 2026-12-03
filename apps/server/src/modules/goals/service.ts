@@ -324,10 +324,28 @@ export class GoalService {
 
   // ================= event handlers / jobs =================
 
+  /**
+   * Tự chuyển NOT_STARTED → ACTIVE ở hoạt động đầu tiên. Goal PAUSED/ARCHIVED/COMPLETED không bao giờ bị đổi.
+   * Ghi activity đánh dấu tự động (after.auto = true) và phát goal.status_changed.
+   */
+  autoActivate(goalId: string | null): void {
+    if (!goalId) return;
+    const r = this.ctx.db.prepare('SELECT * FROM goals WHERE id = ? AND deleted_at IS NULL').get(goalId) as GoalRow | undefined;
+    if (!r || r.status !== 'NOT_STARTED') return;
+    this.ctx.db.prepare("UPDATE goals SET status='ACTIVE', updated_at=? WHERE id=?").run(this.ctx.nowIso(), goalId);
+    this.ctx.services.activity.log({
+      type: 'GOAL_STATUS_CHANGED', goalId,
+      message: `Goal ${r.title}: ${STATUS_LABEL.NOT_STARTED} → ${STATUS_LABEL.ACTIVE} (tự động)`,
+      before: { status: 'NOT_STARTED' }, after: { status: 'ACTIVE', auto: true },
+    });
+    this.ctx.events.emit('goal.status_changed', { goalId, from: 'NOT_STARTED', to: 'ACTIVE' });
+  }
+
   /** goal.contribution_changed: Activity tiến độ + gợi ý hoàn thành khi vượt 100%. */
   onContributionChanged(p: { goalId: string; before: number; after: number }): void {
     const r = this.ctx.db.prepare('SELECT * FROM goals WHERE id = ?').get(p.goalId) as GoalRow | undefined;
     if (!r) return;
+    if (p.after > p.before) this.autoActivate(p.goalId);
     const before = percentOf(p.before, r.target_contribution);
     const after = percentOf(p.after, r.target_contribution);
     this.ctx.services.activity.log({

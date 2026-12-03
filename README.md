@@ -58,7 +58,7 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 ## Dữ liệu & backup
 
 - Database SQLite: `data/hub.db`.
-- Backup tự động mỗi ngày vào `data/backups/hub-YYYY-MM-DD.db` (giữ 14 bản). Backup ngay: `POST /api/v1/system/backup`.
+- Backup tự động mỗi ngày vào `data/backups/hub-YYYY-MM-DD.db` (giữ 14 bản). Backup ngay: `POST /api/v1/system/backup` (request ghi dưới `/api` cần header `X-PPH-Client: <tên>`; Host chỉ nhận `127.0.0.1`/`localhost`/`::1`).
 - Khôi phục: dừng server, copy file backup thành `data/hub.db`, khởi động lại.
 - Khi khởi động, server chạy bù các việc định kỳ bị lỡ khi máy tắt (đánh giá phạt, Streak Freeze, cảnh báo).
 

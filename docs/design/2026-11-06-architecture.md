@@ -80,9 +80,9 @@
 - **Tiền tệ XP / Contribution:** INTEGER.
 - **Soft delete:** cột `deleted_at`.
 - **Transaction:** mọi request ghi chạy trong `db.transaction()`; event handlers chạy đồng bộ bên trong → all-or-nothing.
-- **Idempotency:** endpoint ghi ledger nhận header `Idempotency-Key`. Bảng `operations` lưu (key, response). Gửi lại cùng key → trả response cũ, không chạy lại. Không có header → server tự sinh key (không chống trùng).
+- **Idempotency:** endpoint ghi ledger nhận header `Idempotency-Key`. Bảng `operations` lưu (key, response). Gửi lại cùng key → trả response cũ, không chạy lại. Từ overhaul (ticket 04): key gắn với method + URL + hash body, dùng lại cho request khác → 422 `IDEMPOTENCY_KEY_REUSED`; mọi API tạo mới đều nhận key (trừ tạo API key tích hợp, không lưu response); job `idempotency.purge` xóa bản ghi > 30 ngày. Không có header → server tự sinh key (không chống trùng).
 - **Lỗi:** HTTP 400 (validation), 404 (không tồn tại/đã xóa), 409 (xung đột trạng thái/trùng), 422 (vi phạm quy tắc nghiệp vụ). Body: `{ "error": { "code": "TASK_INVALID_TRANSITION", "message": "...", "details": {} } }`.
-- **Bảo mật:** server `listen({ host: '127.0.0.1' })` và hook từ chối mọi `request.ip` không phải loopback.
+- **Bảo mật:** server `listen({ host: '127.0.0.1' })` và hook từ chối mọi `request.ip` không phải loopback. Từ overhaul (ticket 08): hook còn từ chối header `Host` có hostname khác `127.0.0.1`/`localhost`/`::1` (chống DNS rebinding, bỏ qua port) và request ghi (POST/PUT/PATCH/DELETE) dưới `/api/` thiếu header `X-PPH-Client` (chống CSRF; không có CORS nên trình duyệt cross-site không qua được preflight). `POST /api/v1/integrations/events` được miễn header vì xác thực bằng API key.
 
 ## 4. Database Schema (migration 001)
 

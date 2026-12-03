@@ -57,7 +57,7 @@ describe('startHub', () => {
     const fx = fixture();
     const hub = await startHub({ dataDir: fx.data, port: 0, log: silent });
     hubs.push(hub);
-    const r = await hub.app.inject({ method: 'POST', url: '/api/v1/system/backup' });
+    const r = await hub.app.inject({ method: 'POST', url: '/api/v1/system/backup', headers: { 'x-pph-client': 'pph-test' } });
     expect(r.json().file).toContain(join(fx.data, 'backups'));
   });
 

@@ -38,6 +38,18 @@ describe('Dashboard', () => {
     expect(screen.getByText(/Hoàn thành giáo trình 1/)).toBeInTheDocument();
   });
 
+  it('lists overdue tasks separately above the due-today list, each with a review action', async () => {
+    const d = makeDashboard();
+    d.today.overdue = [makeTask({ id: 't-od', title: 'Việc quá hạn lâu', missed: true, deadline: '2026-11-01T10:00:00.000Z' })];
+    mockFetch(settingsHandler, streakHandler, (c) => (c.url === '/api/v1/dashboard' ? { body: d } : undefined));
+    renderWithProviders(<DashboardPage />);
+    const overdue = await screen.findByRole('region', { name: 'Quá hạn cần xử lý' });
+    expect(within(overdue).getByText('Việc quá hạn lâu')).toBeInTheDocument();
+    expect(within(overdue).getByRole('link', { name: 'Xem lại' })).toHaveAttribute('href', '/tasks/t-od');
+    const due = screen.getByText('Viết báo cáo');
+    expect(overdue.compareDocumentPosition(due) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('Complete button calls POST /api/v1/tasks/:id/complete with an Idempotency-Key in one click', async () => {
     const calls = mockFetch(
       settingsHandler,
