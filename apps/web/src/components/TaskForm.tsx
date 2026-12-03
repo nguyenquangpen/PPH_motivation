@@ -64,15 +64,21 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         deadline: deadlineValue(),
       };
       if (task) {
-        const patch: UpdateTaskInput = { ...base };
+        // Chỉ gửi các trường đã sửa (deadline giữ nguyên → không gửi, tránh luật "deadline tương lai").
+        const patch: UpdateTaskInput = {};
+        if (base.title !== task.title) patch.title = base.title;
+        if (base.priority !== task.priority) patch.priority = base.priority;
+        if ((base.description ?? null) !== (task.description ?? null)) patch.description = base.description;
+        const sameInstant = (a: string | null | undefined, b: string | null) =>
+          a != null && b != null && new Date(a).getTime() === new Date(b).getTime();
+        if (base.deadline !== undefined && base.deadline !== task.deadline && !sameInstant(base.deadline, task.deadline)) patch.deadline = base.deadline;
         if (!locked) {
-          Object.assign(patch, {
-            contribution: c ?? undefined,
-            estimatedDuration: est ?? undefined,
-            actualDuration: act ?? null,
-            goalId: goalId || null,
-            milestoneIds: goalId ? milestoneIds : [],
-          });
+          if (c != null && c !== task.contribution) patch.contribution = c;
+          if (est != null && est !== task.estimatedDuration) patch.estimatedDuration = est;
+          if (act !== task.actualDuration) patch.actualDuration = act;
+          if ((goalId || null) !== task.goalId) patch.goalId = goalId || null;
+          const nextMs = goalId ? milestoneIds : [];
+          if (nextMs.slice().sort().join() !== task.milestoneIds.slice().sort().join()) patch.milestoneIds = nextMs;
         }
         return api.updateTask(task.id, patch);
       }

@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Gửi lại deadline cũ (kể cả đã qua) được chấp nhận, không phát sự kiện deadline_changed
-- [ ] Đổi sang deadline trong quá khứ vẫn bị từ chối, lỗi nêu đúng trường deadline
-- [ ] Form chỉ gửi các trường đã sửa
-- [ ] Kịch bản BDD viết trước và thất bại trước khi sửa
+- [x] Gửi lại deadline cũ (kể cả đã qua) được chấp nhận, không phát sự kiện deadline_changed
+- [x] Đổi sang deadline trong quá khứ vẫn bị từ chối, lỗi nêu đúng trường deadline
+- [x] Form chỉ gửi các trường đã sửa
+- [x] Kịch bản BDD viết trước và thất bại trước khi sửa
