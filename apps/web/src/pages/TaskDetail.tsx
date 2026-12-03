@@ -6,7 +6,7 @@ import { api, type TaskDetail } from '../api/endpoints';
 import { qk, TASK_CHANGE, useGoals, useInvalidate, useReasons, useTimezone } from '../api/queries';
 import { errorMessage, isApiError } from '../api/client';
 import { TaskForm } from '../components/TaskForm';
-import { CancelDialog, MissedReviewDialog, useTaskActions } from '../components/taskActions';
+import { CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from '../components/taskActions';
 import { TaskSessions } from '../components/TaskSessions';
 import { Badge, ErrorText, Modal, QueryView, useToast } from '../components/ui';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
@@ -33,6 +33,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
   const [edit, setEdit] = useState(false);
   const [cancel, setCancel] = useState(false);
   const [review, setReview] = useState(false);
+  const [confirmUndo, setConfirmUndo] = useState(false);
 
   const goal = (goals.data ?? []).find((g) => g.id === t.goalId);
   const listedTag = (reasons.data ?? []).find((r) => r.id === t.missedReasonTagId);
@@ -108,7 +109,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
             <button className="btn-ghost" onClick={() => setReview(true)}>Đổi lý do</button>
           )}
           {t.status === 'COMPLETED' && (
-            <button className="btn-ghost" disabled={undo.isPending} onClick={() => undo.mutate(t.id)}>↶ Hoàn tác</button>
+            <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Hoàn tác</button>
           )}
           <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
           <button className="btn-ghost ml-auto text-rose-600" disabled={del.isPending} onClick={() => window.confirm('Xóa Task này?') && del.mutate()}>Xóa</button>
@@ -166,6 +167,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
       )}
       {cancel && <CancelDialog task={t} onClose={() => setCancel(false)} />}
       {review && <MissedReviewDialog task={t} onClose={() => setReview(false)} />}
+      {confirmUndo && <UndoConfirmDialog task={t} onClose={() => setConfirmUndo(false)} />}
     </div>
   );
 }

@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Một hộp xác nhận dùng chung cho cả 3 lối
-- [ ] Hiện số XP sẽ bị đảo
-- [ ] Nếu đã qua deadline + Grace: cảnh báo sẽ bị phạt, kèm số XP ước tính
-- [ ] Hủy → Task giữ nguyên trạng thái hoàn thành
+- [x] Một hộp xác nhận dùng chung cho cả 3 lối
+- [x] Hiện số XP sẽ bị đảo
+- [x] Nếu đã qua deadline + Grace: cảnh báo sẽ bị phạt, kèm số XP ước tính
+- [x] Hủy → Task giữ nguyên trạng thái hoàn thành

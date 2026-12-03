@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import type { Priority, TaskDto, TaskStatus } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
-import { CancelDialog, useTaskActions } from './taskActions';
+import { CancelDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { QueryView, useToast } from './ui';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { fmtDue, fmtSession } from '../lib/format';
@@ -44,7 +44,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const tz = useTimezone();
   const toast = useToast();
   const goals = useGoals();
-  const { start, complete, undo } = useTaskActions();
+  const { start, complete } = useTaskActions();
   const goalName = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g.title])), [goals.data]);
   const [goalId, setGoalId] = useState('');
   const [search, setSearch] = useState('');
@@ -54,6 +54,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const [overCard, setOverCard] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(loadOrder);
   const [cancelTask, setCancelTask] = useState<TaskDto | null>(null);
+  const [undoTask, setUndoTask] = useState<TaskDto | null>(null);
   const q = useQuery({ queryKey: [...qk.tasks, { goalId }], queryFn: () => api.listTasks({ goalId: goalId || undefined }) });
   const now = DateTime.now().setZone(tz);
   const today = now.toISODate() ?? '';
@@ -66,7 +67,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const changeStatus = (t: TaskDto, to: TaskStatus) => {
     if (t.status === to) return;
     if (to === 'IN_PROGRESS' && t.status === 'TODO') start.mutate(t.id);
-    else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') undo.mutate(t.id);
+    else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') setUndoTask(t);
     else if (to === 'COMPLETED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) complete.mutate({ id: t.id });
     else if (to === 'CANCELLED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) setCancelTask(t);
     else if (to === 'TODO') toast('Không thể đưa về “Cần làm” — luồng là Cần làm → Đang làm → Hoàn thành', 'error');
@@ -193,6 +194,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
               ))}
             </div>
             {cancelTask && <CancelDialog task={cancelTask} onClose={() => setCancelTask(null)} />}
+            {undoTask && <UndoConfirmDialog task={undoTask} onClose={() => setUndoTask(null)} />}
           </div>
         );
       }}
