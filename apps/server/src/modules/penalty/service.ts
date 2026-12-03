@@ -184,18 +184,34 @@ export class PenaltyService {
     return !this.isExempt(tagId);
   }
 
+  /**
+   * Phạt = min(XP danh nghĩa, XP khả dụng hiện có), trừ bằng nhau vào Lifetime và Spendable. Trừ 0 → vẫn ghi đánh giá + activity, không tạo giao dịch.
+   * Phát xp.penalized khi có trừ thật, và level.down khi Level tụt.
+   */
   private applyPenalty(t: TaskRow, deadline: string): void {
-    const amount = this.penaltyAmount(t);
-    const tx = this.ctx.services.ledger.addXp({
-      type: 'PENALTY', amount, sourceType: 'TASK', sourceId: t.id, reason: `Phạt Task ${t.title} (deadline ${deadline})`,
+    const ledger = this.ctx.services.ledger;
+    const nominal = this.penaltyAmount(t);
+    const applied = Math.min(nominal, Math.max(ledger.balances().spendable, 0));
+    const levelBefore = ledger.level();
+    const tx = ledger.addXp({
+      type: 'PENALTY', amount: applied, sourceType: 'TASK', sourceId: t.id, penaltyReducesLifetime: true,
+      reason: `Phạt Task ${t.title} (deadline ${deadline})`,
     });
     if (tx) {
       this.ctx.db.prepare('UPDATE penalty_evaluations SET penalty_transaction_id = ? WHERE task_id = ? AND deadline = ?').run(tx.id, t.id, deadline);
     }
     this.ctx.services.activity.log({
-      type: 'TASK_PENALIZED', message: `Task ${t.title} bị đánh giá phạt ${amount} XP`, taskId: t.id, goalId: t.goal_id,
-      after: { deadline, amount, transactionId: tx?.id ?? null },
+      type: 'TASK_PENALIZED', taskId: t.id, goalId: t.goal_id,
+      message: applied === nominal ? `Task ${t.title} bị phạt ${applied} XP` : `Task ${t.title} bị đánh giá phạt ${nominal} XP, thực trừ ${applied} XP`,
+      after: { deadline, nominal, applied, amount: applied, transactionId: tx?.id ?? null },
     });
+    if (!tx) return;
+    const levelAfter = ledger.level();
+    this.ctx.events.emit('xp.penalized', { taskId: t.id, title: t.title, amount: applied, nominal, transactionId: tx.id, levelBefore, levelAfter });
+    if (levelAfter < levelBefore) {
+      this.ctx.services.activity.log({ type: 'LEVEL_DOWN', message: `Tụt xuống Level ${levelAfter}`, taskId: t.id, goalId: t.goal_id, before: levelBefore, after: levelAfter });
+      this.ctx.events.emit('level.down', { levelBefore, levelAfter, taskId: t.id });
+    }
   }
 
   private insertEvaluation(taskId: string, deadline: string): void {

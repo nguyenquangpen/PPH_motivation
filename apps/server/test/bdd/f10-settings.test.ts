@@ -11,7 +11,7 @@ describe('F-10 Settings', () => {
     // Release 2 thêm khóa scheduling (kiểm tra ở F-26/F-28)
     expect(res.body).toMatchObject({
       multiplier: 1.0, refDuration: 60, minFactor: 0.5, maxFactor: 2.0, smallThreshold: 20, poolTarget: 100, poolRewardXp: 120,
-      defaultMilestoneXp: 300, defaultGoalXp: 1000, xpPerLevel: 1000, penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 24,
+      defaultMilestoneXp: 300, defaultGoalXp: 1000, xpPerLevel: 1000, penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 12,
       freezesPerMonth: 2, behindMargin: 15, nearDueDays: 14, presetMajor: 100, presetMedium: 50, presetMinor: 10,
       timezone: 'Asia/Ho_Chi_Minh',
     });
@@ -45,7 +45,7 @@ describe('F-10 Settings', () => {
   scenario('[F-10] Ghi lịch sử thay đổi', async () => {
     const t = createTestApp();
     await t.api.put('/api/v1/settings', { gracePeriodHours: 48 });
-    expect(t.f.activity().some((a) => a.message === 'GracePeriodHours: 24 → 48')).toBe(true);
+    expect(t.f.activity().some((a) => a.message === 'GracePeriodHours: 12 → 48')).toBe(true);
   });
 
   scenario('[F-10] Khôi phục mặc định theo nhóm', async () => {

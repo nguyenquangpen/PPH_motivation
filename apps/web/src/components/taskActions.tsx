@@ -4,7 +4,8 @@ import { useMutation } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import type { MissedReviewAction, TaskDto } from '@pph/shared';
 import { api } from '../api/endpoints';
-import { TASK_CHANGE, useInvalidate, useReasons, useSettings, useTimezone } from '../api/queries';
+import { useQuery } from '@tanstack/react-query';
+import { qk, TASK_CHANGE, useInvalidate, useReasons, useSettings, useTimezone } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { localInputToIso } from '../lib/format';
 import { undoImpact } from '../lib/undo';
@@ -62,7 +63,8 @@ export function CompleteButton({ task, small = true }: { task: TaskDto; small?: 
 export function UndoConfirmDialog({ task, onClose }: { task: TaskDto; onClose: () => void }) {
   const { undo } = useTaskActions();
   const { settings } = useSettings();
-  const impact = undoImpact(task, settings);
+  const summary = useQuery({ queryKey: [...qk.xp, 'summary'], queryFn: api.xpSummary });
+  const impact = undoImpact(task, settings, Date.now(), summary.data?.spendableXp);
   return (
     <Modal title="Hoàn tác Task" onClose={onClose}>
       <div className="flex flex-col gap-3">
@@ -76,7 +78,7 @@ export function UndoConfirmDialog({ task, onClose }: { task: TaskDto; onClose: (
           <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-2 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
             Task đã quá deadline nên sẽ bị tính là bỏ lỡ ngay sau khi hoàn tác.
             {impact.penaltyApplies
-              ? <> Đã hết thời gian ân hạn (Grace) nên sẽ bị phạt khoảng <strong>{impact.penaltyEstimate} XP</strong> ở lần đánh giá kế tiếp. Nếu chỉ cần sửa thông tin, hãy giữ nguyên và dùng nút Sửa.</>
+              ? <> Đã hết thời gian ân hạn (Grace) nên sẽ bị phạt khoảng <strong>{impact.penaltyEstimate} XP</strong> (trừ cả XP khả dụng lẫn XP tích lũy) ở lần đánh giá kế tiếp. Nếu chỉ cần sửa thông tin, hãy giữ nguyên và dùng nút Sửa.</>
               : <> Hiện vẫn trong thời gian ân hạn (Grace) hoặc phạt đang tắt.</>}
           </p>
         )}

@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   multiplier: 1.0, refDuration: 60, minFactor: 0.5, maxFactor: 2.0,
   smallThreshold: 20, poolTarget: 100, poolRewardXp: 120,
   defaultMilestoneXp: 300, defaultGoalXp: 1000, xpPerLevel: 1000,
-  penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 24,
+  penaltyEnabled: true, penaltyPercent: 50, gracePeriodHours: 12,
   freezesPerMonth: 2, behindMargin: 15, nearDueDays: 14,
   presetMajor: 100, presetMedium: 50, presetMinor: 10,
   timezone: 'Asia/Ho_Chi_Minh',

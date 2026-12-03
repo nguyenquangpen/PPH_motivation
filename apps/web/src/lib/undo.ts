@@ -13,17 +13,23 @@ export type UndoImpact = {
   penaltyEstimate: number;
 };
 
-/** Ước tính hậu quả của hoàn tác để hiện trong hộp xác nhận (cùng công thức server hiện hành). */
-export function undoImpact(t: TaskDto, s: Settings, nowMs: number = Date.now()): UndoImpact {
+/**
+ * Ước tính hậu quả của hoàn tác để hiện trong hộp xác nhận (cùng luật phạt v0.2 với server):
+ * phạt = min(XP danh nghĩa, XP khả dụng còn lại sau khi đảo thưởng), trừ cả XP khả dụng lẫn XP tích lũy.
+ * `spendableXp` chưa biết → coi như đủ XP để trừ hết XP danh nghĩa.
+ */
+export function undoImpact(t: TaskDto, s: Settings, nowMs: number = Date.now(), spendableXp?: number): UndoImpact {
   const deadlineMs = t.deadline ? Date.parse(t.deadline) : null;
   const missedNow = deadlineMs !== null && nowMs > deadlineMs;
   const pastGrace = deadlineMs !== null && nowMs > deadlineMs + s.gracePeriodHours * HOUR_MS;
   const penaltyApplies = missedNow && pastGrace && s.penaltyEnabled;
+  const reversedXp = t.xpReceived ?? 0;
+  const nominal = t.expectedXp?.nominalXp ?? 0;
+  const available = spendableXp === undefined ? Infinity : Math.max(spendableXp - reversedXp, 0);
   return {
-    reversedXp: t.xpReceived ?? 0,
+    reversedXp,
     missedNow,
     penaltyApplies,
-    // Phạt = 100% XP danh nghĩa (PenaltyPercent cũ bị bỏ qua).
-    penaltyEstimate: penaltyApplies ? t.expectedXp?.nominalXp ?? 0 : 0,
+    penaltyEstimate: penaltyApplies ? Math.min(nominal, available) : 0,
   };
 }

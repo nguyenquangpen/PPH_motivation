@@ -21,6 +21,10 @@ export type DomainEvents = {
     transactionId: string; type: string; lifetimeDelta: number; spendableDelta: number;
     levelBefore: number; levelAfter: number;
   };
+  /** Phạt đã trừ XP thật (applied > 0). Phase 6 dùng để báo "Bị trừ N XP" và cho Sócc phản ứng. */
+  'xp.penalized': { taskId: string; title: string; amount: number; nominal: number; transactionId: string; levelBefore: number; levelAfter: number };
+  /** Level tụt do phạt. */
+  'level.down': { levelBefore: number; levelAfter: number; taskId: string | null };
   'settings.changed': { key: string; before: unknown; after: unknown };
   /** Release 2: tiêu đề/Goal/Priority/Contribution của Task đổi (để cập nhật Event trên Google) */
   'task.content_changed': { taskId: string };

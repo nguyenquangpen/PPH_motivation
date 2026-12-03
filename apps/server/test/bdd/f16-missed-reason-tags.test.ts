@@ -64,6 +64,7 @@ describe('F-16 Missed Reason Tags', () => {
 
   scenario('[F-16] Đổi cờ miễn trừ không hồi tố', async () => {
     const t = createTestApp();
+    t.f.balances(100, 100);
     const tag = t.f.tagId('Ước lượng sai');
     const t1 = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -1), reasonTagId: tag });
     t.clock.advanceHours(24);

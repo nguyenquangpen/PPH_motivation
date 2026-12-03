@@ -82,6 +82,7 @@ describe('F-29 Penalty Fairness for Infeasible Schedules', () => {
 
   scenario('[F-29] Không có phiên → quy tắc cũ', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 0);
     t.f.tick();
     expect(penalties(t, id).map((p) => p.spendable_delta)).toEqual([-5]);
@@ -89,6 +90,7 @@ describe('F-29 Penalty Fairness for Infeasible Schedules', () => {
 
   scenario('[F-29] Lịch đủ, ngày không quá tải → phạt', async () => {
     const t = createTestApp(MON_0800);
+    t.f.balances(100, 100);
     const id = missedTask(t, 120, 120);
     expect(t.s.scheduling.isInfeasible(id)).toBe(false);
     t.f.tick();

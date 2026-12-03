@@ -2,7 +2,7 @@
   {
     "category": "functional",
     "feature": "F-15 Missed Task & Penalty",
-    "description": "Đánh dấu Missed, review lý do, trừ Spendable XP sau Grace Period, miễn trừ và hoàn lại",
+    "description": "Đánh dấu Missed, review lý do; sau Grace 12 giờ trừ 100% XP danh nghĩa vào cả XP khả dụng lẫn XP tích lũy (dừng ở 0), miễn trừ và hoàn lại",
     "overallPass": true,
     "bdd": [
       {
@@ -58,38 +58,38 @@
       },
       {
         "scenario": "[F-15] Phạt sau Grace khi chưa có lý do",
-        "description": "Trừ ceil(50% × NominalXP) vào Spendable",
+        "description": "Trừ 100% XP danh nghĩa vào cả Lifetime và Spendable sau Grace 12 giờ",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task T contribution 100 estimated 120 (NominalXP 200), Missed, chưa chọn lý do",
-            "Lifetime 1000, Spendable 300"
+            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 100% (cả hai số dư), Grace 12h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
+            "Task T Trung bình thuộc Goal mức Cao (XP danh nghĩa 15), Missed, chưa chọn lý do",
+            "Lifetime 1500, Spendable 300"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 11 giờ rồi deadline + 12 giờ"
           ],
           "then": [
-            "Có giao dịch PENALTY −100",
-            "Spendable = 200",
-            "Lifetime = 1000",
-            "Level không đổi"
+            "Chưa có PENALTY ở deadline + 11 giờ",
+            "Có giao dịch PENALTY −15 vào cả Lifetime và Spendable",
+            "Lifetime = 1485 ; Spendable = 285 ; Level không đổi"
           ]
         },
         "passes": true
       },
       {
-        "scenario": "[F-15] Phạt Task nhỏ",
-        "description": "Task nhỏ phạt theo XP danh nghĩa",
+        "scenario": "[F-15] Phạt theo ưu tiên × mức Goal",
+        "description": "Phạt theo ưu tiên × mức Goal; không còn khái niệm Task nhỏ",
         "steps": {
           "given": [
-            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 50%, Grace 24h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
-            "Task nhỏ T contribution 10 estimated 30 (NominalXP 5), Missed, chưa chọn lý do"
+            "Settings đang ở giá trị mặc định (Multiplier 1.0, RefDuration 60, Min/MaxFactor 0.5/2.0, SmallThreshold 20, PoolTarget 100, PoolRewardXP 120, Milestone XP 300, Goal XP 1000, XPPerLevel 1000, Penalty bật 100% (cả hai số dư), Grace 12h, Freeze 2/tháng, múi giờ Asia/Ho_Chi_Minh)",
+            "Task T Trung bình thuộc \"Việc chung\" (Thấp) có XP danh nghĩa 5, Missed",
+            "Lifetime 100, Spendable 100"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 12 giờ"
           ],
           "then": [
-            "Có giao dịch PENALTY −3"
+            "Có giao dịch PENALTY −5 (cả hai số dư)"
           ]
         },
         "passes": true
@@ -103,7 +103,7 @@
             "Owner chọn lý do 'Bất khả kháng' trước khi hết Grace"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 12 giờ"
           ],
           "then": [
             "Không có giao dịch PENALTY cho T"
@@ -119,29 +119,28 @@
             "Task T Missed, Owner chọn lý do 'Trì hoãn' 2 giờ sau deadline"
           ],
           "when": [
-            "Thời gian đến deadline + 24 giờ"
+            "Thời gian đến deadline + 12 giờ"
           ],
           "then": [
-            "Không có PENALTY trước deadline + 24 giờ",
-            "Có PENALTY tại thời điểm deadline + 24 giờ"
+            "Không có PENALTY trước deadline + 12 giờ",
+            "Có PENALTY tại thời điểm deadline + 12 giờ"
           ]
         },
         "passes": true
       },
       {
         "scenario": "[F-15] Hoàn phạt khi đổi sang lý do miễn trừ",
-        "description": "Đổi tag miễn trừ sau khi bị phạt thì hoàn XP",
+        "description": "Đổi tag miễn trừ sau khi bị phạt thì hoàn đúng giao dịch đã trừ",
         "steps": {
           "given": [
-            "Task T đã bị PENALTY −100, tag 'Trì hoãn'",
-            "Spendable 50"
+            "Task T XP danh nghĩa 5 bị phạt −5 (Lifetime 145, Spendable 145)"
           ],
           "when": [
             "Owner đổi lý do của T sang 'Bất khả kháng'"
           ],
           "then": [
-            "Có PENALTY_REVERSAL +100",
-            "Spendable = 150"
+            "Có PENALTY_REVERSAL +5 đảo đúng giao dịch phạt",
+            "Lifetime = 150 ; Spendable = 150"
           ]
         },
         "passes": true
@@ -171,7 +170,7 @@
             "Task T Missed, chưa chọn lý do, gắn Goal G đang Paused"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 12 giờ"
           ],
           "then": [
             "Không có PENALTY",
@@ -189,7 +188,7 @@
             "Task T Missed, chưa chọn lý do"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 12 giờ"
           ],
           "then": [
             "Không có PENALTY",
@@ -203,13 +202,13 @@
         "description": "Phạt đã có không bị hoàn khi tắt",
         "steps": {
           "given": [
-            "Task T đã bị PENALTY −100"
+            "Task T XP danh nghĩa 5 đã bị phạt"
           ],
           "when": [
             "Owner tắt Penalty Enabled"
           ],
           "then": [
-            "Giao dịch PENALTY −100 vẫn hiệu lực"
+            "Giao dịch PENALTY −5 vẫn hiệu lực"
           ]
         },
         "passes": true
@@ -219,14 +218,14 @@
         "description": "Đánh giá ngay khi Missed",
         "steps": {
           "given": [
-            "GracePeriodHours = 0, các tham số khác mặc định",
-            "Task T NominalXP 100, chưa chọn lý do"
+            "Owner đặt Grace = 0",
+            "Task T XP danh nghĩa 5, chưa chọn lý do"
           ],
           "when": [
             "T vừa quá deadline"
           ],
           "then": [
-            "Có PENALTY −50 ngay khi T Missed"
+            "Có PENALTY −5 ngay khi T Missed"
           ]
         },
         "passes": true
@@ -289,7 +288,7 @@
         "steps": {
           "given": [
             "Task T Missed, chưa chọn lý do",
-            "Hub không chạy từ trước deadline + 24 giờ đến 2 ngày sau"
+            "Hub không chạy từ trước deadline + 12 giờ đến 2 ngày sau"
           ],
           "when": [
             "Owner khởi động lại Hub"
@@ -317,18 +316,92 @@
         "passes": true
       },
       {
-        "scenario": "[F-15] NominalXP bằng 0",
-        "description": "Phạt 0 không tạo giao dịch nhưng ghi Activity",
+        "scenario": "[F-15] Trừ 0 vẫn ghi đánh giá",
+        "description": "Trừ 0 (hết XP khả dụng) không tạo giao dịch nhưng vẫn ghi đánh giá và Activity",
         "steps": {
           "given": [
-            "Task T contribution 0, Missed, chưa chọn lý do"
+            "Task T XP danh nghĩa 5, Missed, chưa chọn lý do",
+            "Spendable = 0"
           ],
           "when": [
-            "Đến deadline + 24 giờ"
+            "Đến deadline + 12 giờ"
           ],
           "then": [
             "Không có giao dịch PENALTY",
-            "Activity ghi T bị đánh giá phạt 0 XP"
+            "Có 1 dòng đánh giá cho T",
+            "Activity ghi XP danh nghĩa 5 và số thực trừ 0"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-15] Phạt dừng ở XP khả dụng bằng 0",
+        "description": "Số bị trừ = min(XP danh nghĩa, XP khả dụng)",
+        "steps": {
+          "given": [
+            "Task T XP danh nghĩa 15, Missed",
+            "Lifetime 500, Spendable 8"
+          ],
+          "when": [
+            "Đến deadline + 12 giờ"
+          ],
+          "then": [
+            "Có PENALTY −8 vào cả Lifetime và Spendable",
+            "Lifetime = 492 ; Spendable = 0",
+            "Activity ghi XP danh nghĩa 15 và số thực trừ 8"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-15] Tụt Cấp phát level.down và xp.penalized",
+        "description": "Phạt làm Level tụt và phát hai sự kiện",
+        "steps": {
+          "given": [
+            "Lifetime 1005 (Level 2), Spendable 1005",
+            "Task T XP danh nghĩa 15, Missed"
+          ],
+          "when": [
+            "Đến deadline + 12 giờ"
+          ],
+          "then": [
+            "Lifetime = 990 (Level 1)",
+            "Phát xp.penalized với tên Task và 15 XP",
+            "Phát level.down từ Level 2 xuống Level 1"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-15] Grace mặc định 12 giờ (migration)",
+        "description": "Migration đặt Grace đã lưu về 12",
+        "steps": {
+          "given": [
+            "Settings đã lưu GracePeriodHours = 24"
+          ],
+          "when": [
+            "Chạy migration 011"
+          ],
+          "then": [
+            "GracePeriodHours = 12",
+            "Cài mới mặc định 12"
+          ]
+        },
+        "passes": true
+      },
+      {
+        "scenario": "[F-15] Hoàn phạt kiểu cũ đảo đúng giao dịch",
+        "description": "Phạt cũ chỉ trừ Spendable thì hoàn cũng chỉ cộng Spendable",
+        "steps": {
+          "given": [
+            "Task T có PENALTY cũ −20 (chỉ Spendable)"
+          ],
+          "when": [
+            "Owner đổi lý do sang miễn trừ"
+          ],
+          "then": [
+            "PENALTY_REVERSAL +20 chỉ vào Spendable",
+            "Lifetime không đổi"
           ]
         },
         "passes": true

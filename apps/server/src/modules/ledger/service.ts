@@ -25,7 +25,7 @@ const REVERSAL_OF: Partial<Record<XpTxType, XpTxType>> = {
 };
 
 /** Δ Lifetime / Spendable theo loại giao dịch (F-09). amount luôn dương. */
-const deltasFor = (type: XpTxType, amount: number): { lifetime: number; spendable: number } => {
+const deltasFor = (type: XpTxType, amount: number, lifetimeToo = false): { lifetime: number; spendable: number } => {
   switch (type) {
     case 'TASK_REWARD':
     case 'POOL_REWARD':
@@ -33,8 +33,10 @@ const deltasFor = (type: XpTxType, amount: number): { lifetime: number; spendabl
     case 'GOAL_REWARD':
       return { lifetime: amount, spendable: amount };
     case 'REDEEM':
-    case 'PENALTY':
       return { lifetime: 0, spendable: -amount };
+    case 'PENALTY':
+      // Luật v0.2: phạt trừ bằng nhau vào cả hai số dư (lifetimeToo). Phạt kiểu cũ (chỉ Spendable) vẫn tồn tại trong lịch sử.
+      return { lifetime: lifetimeToo ? -amount : 0, spendable: -amount };
     default:
       throw new Error(`deltasFor: loại ${type} chỉ tạo qua reverseXp`);
   }
@@ -68,9 +70,9 @@ export class LedgerService {
   }
 
   /** Tạo giao dịch XP (reward/redeem/penalty). amount > 0. amount = 0 → không tạo, trả null. */
-  addXp(input: { type: XpTxType; amount: number; sourceType: XpSourceType; sourceId: string | null; reason?: string }): XpTransactionDto | null {
+  addXp(input: { type: XpTxType; amount: number; sourceType: XpSourceType; sourceId: string | null; reason?: string; penaltyReducesLifetime?: boolean }): XpTransactionDto | null {
     if (input.amount <= 0) return null;
-    const d = deltasFor(input.type, input.amount);
+    const d = deltasFor(input.type, input.amount, input.penaltyReducesLifetime);
     return this.insertXp(input.type, d.lifetime, d.spendable, input.sourceType, input.sourceId, null, input.reason ?? null);
   }
 

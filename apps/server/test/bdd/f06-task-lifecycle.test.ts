@@ -124,12 +124,13 @@ describe('F-06 Task Lifecycle', () => {
 
   scenario('[F-06] Hủy Task Missed với lý do không miễn trừ', async () => {
     const t = createTestApp();
+    t.f.balances(100, 100);
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -2) });
     const lt = t.s.ledger.balances().lifetime;
     const res = await t.api.post(`/api/v1/tasks/${id}/cancel`, { reasonTagId: t.f.tagId('Trì hoãn') });
     expect(res.body.status).toBe('CANCELLED');
     expect(t.f.xpTx('PENALTY').map((x) => x.spendable_delta)).toEqual([-5]);
-    expect(t.s.ledger.balances().lifetime).toBe(lt);
+    expect(t.s.ledger.balances().lifetime).toBe(lt - 5); // luật v0.2: phạt trừ cả Lifetime
   });
 
   scenario('[F-06] Hủy Task Missed bắt buộc lý do', async () => {
@@ -151,6 +152,7 @@ describe('F-06 Task Lifecycle', () => {
 
   scenario('[F-06] Hủy Task đã bị phạt', async () => {
     const t = createTestApp();
+    t.f.balances(100, 100);
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -1) });
     t.clock.advanceHours(24); // quá deadline + grace
     t.f.tick();
@@ -173,6 +175,7 @@ describe('F-06 Task Lifecycle', () => {
 
   scenario('[F-06] Hoàn thành Task đã bị phạt', async () => {
     const t = createTestApp();
+    t.f.balances(100, 100);
     const id = t.f.taskRaw({ contribution: 100, estimated: 120, deadline: iso(t.ctx.nowIso(), -25) });
     t.f.tick();
     const pen = t.f.xpTx('PENALTY');
