@@ -11,18 +11,21 @@ import level_down from './lines/level_down.json';
 
 /** Trạng thái lời thoại của Sócc. */
 export type LineState = 'greeting' | 'idle_chatter' | 'clicked' | 'session_start' | 'task_done' | 'overdue' | 'milestone_goal_done' | 'level_up' | 'penalty' | 'level_down';
-export type LineVars = { task?: string; xp?: number; level?: number; n?: number };
+export type LineVars = { task?: string; xp?: number; level?: number; n?: number; name?: string };
+/** Tên mặc định khi chưa có Cài đặt. */
+export const DEFAULT_MASCOT_NAME = 'Sócc';
 
 export const LINES: Record<LineState, string[]> = {
   greeting, idle_chatter, clicked, session_start, task_done, overdue, milestone_goal_done, level_up, penalty, level_down,
 };
 
-const PLACEHOLDER = /\{(task|xp|level|n)\}/g;
-const needs = (line: string): string[] => [...line.matchAll(PLACEHOLDER)].map((m) => m[1]!);
+const PLACEHOLDER = /\{(task|xp|level|n|name)\}/g;
+// {name} luôn có giá trị (mặc định Sócc) nên không làm câu bị loại
+const needs = (line: string): string[] => [...line.matchAll(PLACEHOLDER)].map((m) => m[1]!).filter((k) => k !== 'name');
 
-/** Thay {task}/{xp}/{level}/{n} bằng giá trị. */
+/** Thay {task}/{xp}/{level}/{n}/{name} bằng giá trị. */
 export const fillLine = (line: string, vars: LineVars): string =>
-  line.replace(PLACEHOLDER, (_m, k: keyof LineVars) => String(vars[k] ?? ''));
+  line.replace(PLACEHOLDER, (_m, k: keyof LineVars) => String(k === 'name' ? vars.name ?? DEFAULT_MASCOT_NAME : vars[k] ?? ''));
 
 /**
  * Chọn ngẫu nhiên một câu của trạng thái: chỉ lấy câu mà mọi placeholder đều có giá trị, và không lặp câu vừa nói (`last`).

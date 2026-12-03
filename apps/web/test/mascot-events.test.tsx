@@ -15,7 +15,7 @@ const MIN = 60_000;
 const bubble = () => screen.queryByTestId('mascot-bubble');
 const text = () => bubble()?.textContent ?? '';
 const matches = (t: string, state: keyof typeof LINES) =>
-  LINES[state].some((l) => new RegExp('^' + l.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(task|xp|level|n)\}/g, '.+') + '$').test(t));
+  LINES[state].some((l) => new RegExp('^' + l.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(task|xp|level|n|name)\}/g, '.+') + '$').test(t));
 const setVisibility = (v: 'visible' | 'hidden') => Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
 const notif = (type: NotificationType, over: Partial<NotificationDto> = {}): NotificationDto => ({
   id: 'n-' + Math.random().toString(36).slice(2), type, objectType: null, objectId: null, title: '', body: null, read: false,

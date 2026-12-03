@@ -1,17 +1,17 @@
 [
   "Huhu, tụt xuống Level {level} rồi. Leo lại thôi nào!",
-  "Level {level} rồi nè. Sócc không bỏ cuộc, bạn cũng đừng!",
+  "Level {level} rồi nè. {name} không bỏ cuộc, bạn cũng đừng!",
   "Tụt Cấp! Giờ là Level {level}. Làm vài việc nhỏ là lên lại liền.",
-  "Xuống Level {level} rồi. Cáo này vẫn tin bạn leo lại được!",
+  "Xuống Level {level} rồi. {name} vẫn tin bạn leo lại được!",
   "Ối, rớt về Level {level}. Hít sâu, rồi làm một việc đi nào!",
-  "Level {level} thôi hả? Sócc trêu nhẹ: còn đường lên lại mà!",
+  "Level {level} thôi hả? {name} trêu nhẹ: còn đường lên lại mà!",
   "Tụt xuống Level {level}. Ngã ở đâu thì đứng dậy ở đó!",
   "Đau nhẹ: giờ bạn là Level {level}. Huấn luyện viên yêu cầu một cú bật lại!",
   "Về Level {level} rồi. Không sao, XP kiếm lại được mà.",
-  "Sócc buồn xíu: Level {level}. Mình cùng lên lại nhé!",
+  "{name} buồn xíu: Level {level}. Mình cùng lên lại nhé!",
   "Level {level} chào bạn lần nữa. Lần này giữ vững nha!",
   "Rớt Cấp rồi, giờ là Level {level}. Hôm nay làm xong việc là gỡ lại được.",
-  "Tụt hạng xuống Level {level}. Cáo này đang cổ vũ ầm ĩ đây!",
+  "Tụt hạng xuống Level {level}. {name} đang cổ vũ ầm ĩ đây!",
   "Level {level} rồi. Đừng buồn, huấn luyện viên nào cũng từng thua.",
   "Xuống Level {level}. Giờ là lúc ghi bàn gỡ lại!"
 ]

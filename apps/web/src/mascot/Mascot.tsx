@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useOverdue } from '../api/queries';
+import { useOverdue, useSettings } from '../api/queries';
 import { MOOD_ICON, mascotBus, type MascotEvent, type Mood } from './events';
 import { useMascotFeed } from './useMascotFeed';
 import { FoxPlaceholder } from './FoxPlaceholder';
 import { fillLine, pickLine, type LineState, type LineVars } from './lines';
-import { FRAME, useSprite } from './useSprite';
+import { moodAnims } from './animals';
+import { SpriteView } from './SpriteView';
+import { useSprite, useSpriteChain } from './useSprite';
 
 export const POS_KEY = 'pph.mascot.pos';
 export const GREET_KEY = 'pph.mascot.lastGreeting';
@@ -13,7 +15,6 @@ const IDLE_MIN_MS = 10 * 60_000;
 const IDLE_MAX_MS = 30 * 60_000;
 const BUBBLE_MS = 8_000;
 const QUEUE_MAX = 3;
-const ANIM: Record<Mood, string> = { happy: 'Run', alert: 'Run', sad: 'Hurt', talk: 'Idle' };
 const MOOD_CLASS: Partial<Record<Mood, string>> = { happy: 'mascot-hop', alert: 'mascot-hop', sad: 'mascot-shake' };
 
 type Pos = { right: number; bottom: number };
@@ -35,7 +36,10 @@ const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD theo g
 /** Sócc — chú cáo huấn luyện viên: đứng góc dưới phải, kéo được, bấm thì nói, tự nói linh tinh 10–30 phút/lần khi cửa sổ đang hiển thị. */
 export function Mascot() {
   const { count: overdue, loaded: overdueLoaded } = useOverdue();
-  const vars: LineVars = overdue > 0 ? { n: overdue } : {};
+  const { settings } = useSettings();
+  const animal = settings.mascotAnimal;
+  const name = settings.mascotName;
+  const vars: LineVars = { name, ...(overdue > 0 ? { n: overdue } : {}) };
   const varsRef = useRef(vars);
   varsRef.current = vars;
 
@@ -134,14 +138,14 @@ export function Mascot() {
     window.addEventListener('mouseup', up);
   };
 
-  const idleSheet = useSprite('fox', 'Idle');
-  const moodSheet = useSprite('fox', ANIM[mood]);
+  const idleSheet = useSprite(animal, 'Idle');
+  const moodSheet = useSpriteChain(animal, moodAnims(animal, mood));
   const sheet = moodSheet ?? idleSheet;
   const icon = MOOD_ICON[mood];
 
   return (
     <div
-      data-testid="mascot" aria-label="Sócc" data-mood={mood}
+      data-testid="mascot" aria-label={name} data-mood={mood}
       className="fixed z-40 cursor-grab select-none active:cursor-grabbing"
       style={{ right: pos.right, bottom: pos.bottom, width: SIZE, height: SIZE }}
       onMouseDown={onMouseDown}
@@ -159,14 +163,7 @@ export function Mascot() {
       )}
       <div className={MOOD_CLASS[mood]}>
       {sheet ? (
-        <div
-          data-testid="mascot-sprite" aria-hidden
-          className="mascot-sprite"
-          style={{
-            width: FRAME, height: FRAME, transform: `scale(${SIZE / FRAME})`, transformOrigin: 'top left',
-            backgroundImage: `url(${sheet.url})`, '--frames': sheet.frames,
-          } as React.CSSProperties}
-        />
+        <SpriteView sheet={sheet} size={SIZE} />
       ) : (
         <FoxPlaceholder size={SIZE} />
       )}

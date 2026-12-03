@@ -6,6 +6,7 @@ import { qk, useCategories, useInvalidate, useReasons, useSettings, useTimezone 
 import { errorMessage } from '../api/client';
 import { Badge, Empty, ErrorText, QueryView, useToast } from '../components/ui';
 import { todayIn } from '../lib/format';
+import { CharacterPicker } from '../mascot/CharacterPicker';
 import { CalendarSection, WorkingHoursSection } from '../components/SettingsRelease2';
 
 /** IANA time zones offered by the runtime, with the current value kept even if missing from the list. */
@@ -116,6 +117,7 @@ function MascotRow({ settings }: { settings: Settings }) {
         <span className="text-sm muted">{settings.mascotEnabled ? 'Bật' : 'Tắt'}</span>
       </label>
       <p className="text-xs muted">Chú cáo huấn luyện viên ở góc dưới phải. Tắt thì thông báo sẽ hiện bằng thông báo Windows.</p>
+      {settings.mascotEnabled && <CharacterPicker settings={settings} />}
       <ErrorText error={save.error} />
     </div>
   );
