@@ -32,7 +32,7 @@ Owner vừa là người dùng vừa là người bảo trì Hub:
   - Danh sách Task dựng theo lô và lọc theo phạm vi.
   - Phiên kế tiếp nằm sẵn trong Task.
   - Job chỉ truy vấn dòng cần thiết; thêm index.
-  - Job kiểm tra toàn vẹn + đối soát hằng tuần báo lỗi bằng thông báo.
+  - Job kiểm tra toàn vẹn + đối soát hằng tuần báo lỗi bằng dòng cảnh báo (Phase 6).
   - Kiểm tra backup mới nhất mở được.
 
 ## User Stories
@@ -55,7 +55,7 @@ Owner vừa là người dùng vừa là người bảo trì Hub:
 16. As a planning agent, I want optional scope, date-range and paging parameters on the Task list API, so that I can fetch only what I need.
 17. As an Owner, I want background jobs to stay light, so that the desktop app doesn't use CPU every minute for nothing.
 18. As an Owner, I want the Hub to check its database integrity and ledger consistency weekly, so that corruption is noticed early.
-19. As an Owner, I want a notification if that check fails, with details in the activity history, so that I can restore a backup before things get worse.
+19. As an Owner, I want a warning line if that check fails, with details in the activity history, so that I can restore a backup before things get worse.
 20. As an Owner, I want each new daily backup to be verified as openable, so that I can trust my backups when I need them.
 
 ## Implementation Decisions
@@ -83,13 +83,13 @@ Owner vừa là người dùng vừa là người bảo trì Hub:
   
   Web views request open Tasks plus completed Tasks only for the window they show; the "done" tab pages.
 - **Task DTO** gains next upcoming session (start/end or null) and the count of upcoming sessions. The Board stops fetching sessions per card.
-- **Scheduler jobs** (deadline soon, missed notification, penalty evaluation, recurring generation) select candidate rows with SQL filters on status and time window, never full DTO lists.
+- **Scheduler jobs** (session-start reminder, penalty evaluation, recurring generation, Google PPH import) select candidate rows with SQL filters on status and time window, never full DTO lists.
 - **New migration with indexes:** tasks by deadline, tasks by status + deadline, completions by completion time, notifications by object, activity by Task, activity by Goal.
 - **Performance budget**, measured on seeded data of 5,000 Tasks and 20,000 ledger rows:
   - open-Task list, Today and dashboard reads each ≤ 100 ms;
   - one scheduler tick ≤ 200 ms.
-- **Weekly integrity job:** SQLite quick check plus the existing ledger reconciliation. On failure: one notification (deduplicated per week) and an activity entry with the failing checks. No automatic repair.
-- **Backup verification:** after each backup, open it read-only and run a quick check; a failure is logged and raises a notification.
+- **Weekly integrity job:** SQLite quick check plus the existing ledger reconciliation. On failure: one warning line (deduplicated per week) and an activity entry with the failing checks. No automatic repair.
+- **Backup verification:** after each backup, open it read-only and run a quick check; a failure is logged and raises a warning line.
 
 ## Testing Decisions
 
@@ -98,7 +98,7 @@ Owner vừa là người dùng vừa là người bảo trì Hub:
   - Task list scope/range/paging and backward-compatible default.
   - Next-session fields.
   - Performance budget on seeded bulk data with timing assertions.
-  - Integrity job raising a notification when the ledger is made inconsistent in a test database.
+  - Integrity job raising a warning when the ledger is made inconsistent in a test database.
   - Backup verification flagging an unreadable backup file.
 - **Seam B — web component tests:** the Board renders next-session info from the Task payload without per-card session requests (assert on recorded fetch calls).
 - **CI itself** is verified by a green run on the pull request that introduces it; the release workflow by a test tag on a fork or a pre-release tag (Owner's choice).

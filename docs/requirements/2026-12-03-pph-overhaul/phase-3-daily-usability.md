@@ -6,7 +6,7 @@
 | Created | 2026-12-03 |
 | Status | Draft — chờ Owner xác nhận seam kiểm thử |
 | Nguồn | Review toàn bộ repo ngày 2026-12-03; handoff 2026-11-28 (quy trình lập kế hoạch tuần) |
-| Phụ thuộc | Phase 2 (chip kích cỡ, luật Task quá hạn); Phase 1 (hiển thị mặc định, xác nhận hoàn tác) |
+| Phụ thuộc | Phase 2 (ưu tiên 3 mức, "Việc chung", luật Task quá hạn); Phase 6 (thông báo, Sócc); Phase 1 (hiển thị mặc định, xác nhận hoàn tác) |
 
 ## Problem Statement
 
@@ -30,7 +30,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 - **Trang chủ thành "Hôm nay":**
   - Một danh sách theo thứ tự hành động: Quá hạn → Đang làm → Lịch hôm nay (phiên làm việc) → Đến hạn hôm nay → Không có hạn → Đã xong hôm nay.
   - Kèm khung nhỏ XP / Cấp / Chuỗi ngày / cảnh báo lịch.
-- **Thêm nhanh:** gõ tiêu đề + Enter là có Task (mặc định: kích cỡ Vừa, hạn cuối ngày hôm nay); chip đổi kích cỡ / Goal / ngày.
+- **Thêm nhanh:** gõ tiêu đề + Enter là có Task (mặc định: ưu tiên Trung bình, hạn cuối ngày hôm nay); chip đổi ưu tiên / Goal / ngày.
 - **Hoàn thành một chạm** với toast "Hoàn tác" trong 10 giây.
 - **Việc lặp lại:** hằng ngày / ngày làm việc / các thứ chọn trong tuần, có giờ hạn và khung phiên tùy chọn. Hub tự sinh Task 7 ngày tới và tự đóng lần bỏ lỡ; mỗi việc lặp có chuỗi riêng.
 - **Trang "Tuần":** tổng kết tuần trước và lên kế hoạch tuần tới ngay trong app.
@@ -45,14 +45,14 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 3. As an Owner, I want Tasks I have started to appear in their own "Đang làm" group, so that I resume work quickly.
 4. As an Owner, I want every Task with a work session today to appear under "Lịch hôm nay" in session-time order, even if its deadline is another day, so that my calendar and my list agree.
 5. As an Owner, I want each Task to appear in only one group, so that Today isn't cluttered with duplicates.
-6. As an Owner, I want each Task row to show its Goal, size and today's session times, so that I see context at a glance.
+6. As an Owner, I want each Task row to show its Goal, priority, XP and today's session times, so that I see context at a glance.
 7. As an Owner, I want open Tasks without a deadline in a collapsible group, so that they are visible but not noisy.
 8. As an Owner, I want Tasks completed today in a collapsed "Đã xong hôm nay" group with the XP each earned, so that I see my progress.
 9. As an Owner, I want a compact side panel with XP khả dụng, Cấp, Chuỗi ngày and schedule warnings, so that motivation stays visible without a separate page.
 10. As an Owner, I want Today to load in one request, so that it opens instantly.
 11. As an Owner, I want to type a title and press Enter to create a Task, so that capturing work takes seconds.
-12. As an Owner, I want quick-added Tasks to default to size Vừa and a deadline at the end of today, so that they land in Today.
-13. As an Owner, I want chips to change size, Goal and day (Hôm nay / Ngày mai / Không hạn / chọn ngày) before pressing Enter, so that I can set the essentials without opening the full form.
+12. As an Owner, I want quick-added Tasks to default to priority Trung bình and a deadline at the end of today, so that they land in Today.
+13. As an Owner, I want chips to change priority, Goal and day (Hôm nay / Ngày mai / Không hạn / chọn ngày) before pressing Enter, so that I can set the essentials without opening the full form.
 14. As an Owner, I want the quick-add field to stay focused after creating, so that I can add several Tasks in a row.
 15. As an Owner, I want quick add on the Board too, defaulting to the Goal I'm filtering by, so that context carries over.
 16. As an Owner, I want one click to complete a Task, with a toast showing the XP earned and a "Hoàn tác" button for 10 seconds, so that mistakes are instantly reversible without a dialog.
@@ -60,7 +60,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 18. As an Owner, I want to create a recurring Task (hằng ngày, ngày làm việc T2–T6, or chosen weekdays), so that habits don't need daily manual entry.
 19. As an Owner, I want to give a recurring Task a due time of day, so that each occurrence has a sensible deadline.
 20. As an Owner, I want to give a recurring Task an optional session window (e.g. 19:00–20:00), so that each occurrence is blocked on my Google Calendar.
-21. As an Owner, I want to set size, Goal, priority and estimate on the recurring Task, so that each occurrence earns XP and Goal progress like a normal Task.
+21. As an Owner, I want to set Goal, priority and estimate on the recurring Task, so that each occurrence earns XP and Goal progress like a normal Task.
 22. As an Owner, I want occurrences generated 7 days ahead, so that my week and my calendar are planned in advance.
 23. As an Owner, I want generation to never create two occurrences for the same day, even if the app restarts or the clock jumps, so that I never see duplicates.
 24. As an Owner, I want to start and end recurrence on chosen dates, so that temporary habits stop on their own.
@@ -79,7 +79,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 37. As an Owner, I want all screens to use one consistent Vietnamese vocabulary (except "XP"), so that I don't have to translate concepts.
 38. As an Owner, I want only XP khả dụng and Cấp on everyday screens, with Lifetime XP and transactions on the Rewards page, so that the main screens stay simple.
 39. As an Owner, I want a warning on a Goal when a Milestone of type "Task liên kết" has no linked Task, so that I know it can never complete.
-40. As an Owner, I want a Goal that reached 100% to show a "Đánh dấu hoàn thành" button on its card, its detail page and its notification, so that completing it is one click.
+40. As an Owner, I want a Goal that reached 100% to show a "Đánh dấu hoàn thành" button on its card and its detail page (Sócc also announces it, Phase 6), so that completing it is one click.
 41. As an Owner, I want the Board and List views to share Goal, search and day filters through the URL, so that switching views keeps my context and links are shareable.
 
 ## Implementation Decisions
@@ -93,12 +93,12 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 - The existing dashboard endpoint is kept for compatibility but no longer used by the home page.
 
 **Quick add and completion**
-- Quick add creates a Task through the existing create endpoint, with an Idempotency-Key. Defaults: Contribution = presetMedium, estimate 30 minutes, deadline end of today in the Owner's timezone, no Goal (Board: current Goal filter).
+- Quick add creates a Task through the existing create endpoint, with an Idempotency-Key. Defaults: priority MEDIUM (Contribution derived, Phase 2), estimate 30 minutes, deadline end of today in the Owner's timezone, Goal "Việc chung" (Board: current Goal filter).
 - Completion toast shows the XP received and a "Hoàn tác" action valid for 10 seconds; this undo skips the confirmation dialog.
 
 **Recurring Tasks (new module)**
 - A recurring Task stores:
-  - the template: title, description, Contribution, Goal, priority, estimate;
+  - the template: title, description, Goal, priority, estimate (Contribution derived from priority);
   - a frequency: DAILY, WEEKDAYS, or WEEKLY with a set of weekdays;
   - an optional due time of day (default 23:59) and an optional session window (start/end time of day);
   - a start date, an optional end date, a paused flag, and a penalise mode (FOLLOW_GLOBAL or NEVER);
@@ -132,7 +132,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
   | Goal | Mục tiêu |
   | Task | Việc |
   | Milestone | Cột mốc |
-  | Contribution | Đóng góp (chip label: Kích cỡ) |
+  | Contribution | Đóng góp (tự tính từ ưu tiên, không có trên form) |
   | Spendable XP | XP khả dụng |
   | Lifetime XP | XP tích lũy |
   | Level | Cấp |
@@ -148,7 +148,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 
 **Small fixes**
 - Goal detail and the Milestone form warn when a "Task liên kết" Milestone has zero linked Tasks.
-- The Goal card, the Goal detail page and the GOAL_REACHED_100 notification offer "Đánh dấu hoàn thành" (the existing completion endpoint and its below-100% confirmation stay).
+- The Goal card and the Goal detail page offer (Sócc announces GOAL_REACHED_100) "Đánh dấu hoàn thành" (the existing completion endpoint and its below-100% confirmation stay).
 - Board and List read and write the same URL parameters for Goal, search and day.
 
 ## Testing Decisions
@@ -168,7 +168,7 @@ Hub có nhiều tính năng nhưng không trả lời nhanh câu hỏi hằng ng
 ## Out of Scope
 
 - Natural-language parsing in quick add ("ngày mai 9h …").
-- Mobile app / PWA, push notifications for habits beyond existing notifications.
+- Mobile app / PWA, reminders for habits beyond the Phase 6 session-start reminder.
 - Migrating the Owner's existing per-day Tasks into recurring Tasks (old Tasks stay as they are).
 - Monthly frequencies, "every N days", or exceptions on single dates (the Owner can delete one occurrence instead).
 - Server-side manual ordering of Tasks; weekly free-text notes; AI-generated plans.
