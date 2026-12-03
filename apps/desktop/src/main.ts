@@ -120,7 +120,10 @@ function createTray(): void {
 }
 
 function toast(n: HubNotification): void {
-  if (SMOKE || !Notification.isSupported()) return;
+  if (SMOKE || n.silent || !Notification.isSupported()) return; // chỉ SESSION_START / XP_PENALIZED không silent
+  // Sócc đang bật và cửa sổ đang hiện → Sócc nói thay thông báo Windows
+  const windowVisible = !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized();
+  if (windowVisible && hub?.ctx.services.settings.get().mascotEnabled) return;
   const t = new Notification({ title: n.title, body: n.body ?? '', icon: asset('icon.png'), silent: false });
   t.on('click', () => showWindow(routeFor(n)));
   t.show();

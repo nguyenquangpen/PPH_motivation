@@ -5,7 +5,7 @@ import { NotificationService } from './service.js';
 
 /**
  * F-19. notify()/existsEver()/hideForObject() là CORE.
- * Rule: LEVEL_UP, POOL_REWARD (event xp.transaction_created); job TASK_DEADLINE_SOON.
+ * Rule: LEVEL_UP, POOL_REWARD (event xp.transaction_created); job SESSION_START (ticket 18).
  */
 export const notificationsModule: HubModule = {
   name: 'notifications',
@@ -14,7 +14,7 @@ export const notificationsModule: HubModule = {
   },
   wire(ctx) {
     ctx.events.on('xp.transaction_created', (tx) => ctx.services.notifications.onXpTransaction(tx));
-    ctx.scheduler.register({ name: 'notifications.deadline_soon', run: (nowIso) => ctx.services.notifications.runDeadlineSoon(nowIso) });
+    ctx.scheduler.register({ name: 'notifications.session_start', run: (nowIso) => ctx.services.notifications.runSessionStart(nowIso) });
   },
   routes(app, ctx) {
     const svc = () => ctx.services.notifications;

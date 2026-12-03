@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Job mới SESSION_START: báo một lần cho mỗi (phiên, giờ bắt đầu); dời phiên thì báo theo giờ mới
-- [ ] Task không có phiên không được nhắc
-- [ ] Bỏ job TASK_DEADLINE_SOON và thông báo TASK_MISSED
-- [ ] Các loại khác vẫn ghi nhưng đánh dấu silent
-- [ ] App desktop chỉ bật thông báo Windows cho SESSION_START (và XP_PENALIZED ở ticket 22)
+- [x] Job mới SESSION_START: báo một lần cho mỗi (phiên, giờ bắt đầu); dời phiên thì báo theo giờ mới
+- [x] Task không có phiên không được nhắc
+- [x] Bỏ job TASK_DEADLINE_SOON và thông báo TASK_MISSED
+- [x] Các loại khác vẫn ghi nhưng đánh dấu silent
+- [x] App desktop chỉ bật thông báo Windows cho SESSION_START (và XP_PENALIZED ở ticket 22)

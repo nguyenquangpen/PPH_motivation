@@ -11,7 +11,7 @@ import { localDate } from './core/time.js';
 import { detectTimezone } from './core/detect-timezone.js';
 
 export type HubNotification = {
-  id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null;
+  id: string; type: NotificationType; objectType: string | null; objectId: string | null; title: string; body: string | null; silent: boolean;
 };
 
 export type HubOptions = {
@@ -22,7 +22,7 @@ export type HubOptions = {
   /** Thư mục migrations SQL khi chạy từ bản đóng gói (mặc định: cạnh source). */
   migrationsDir?: string;
   clock?: Clock;
-  /** Gọi SAU khi transaction tạo notification đã commit (dùng cho toast của hệ điều hành). */
+  /** Gọi SAU khi transaction tạo notification đã commit (dùng cho toast của hệ điều hành); không gọi cho thông báo silent. */
   onNotification?: (n: HubNotification) => void;
   /** Release 2: tiêm provider lịch / secret store (Electron dùng safeStorage). */
   calendarProvider?: import('./modules/calendar/provider.js').CalendarProvider;
@@ -75,6 +75,7 @@ export async function startHub(opts: HubOptions): Promise<Hub> {
   if (opts.onNotification) {
     const cb = opts.onNotification;
     ctx.events.on('notification.created', (n) => {
+      if (n.silent) return;
       // Chờ transaction hiện tại kết thúc; chỉ báo nếu notification thật sự đã được lưu (không bị rollback).
       setImmediate(() => {
         if (db.open && db.prepare('SELECT 1 FROM notifications WHERE id = ?').get(n.id)) cb(n);

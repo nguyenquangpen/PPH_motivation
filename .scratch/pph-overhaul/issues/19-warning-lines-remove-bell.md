@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Dòng cảnh báo chỉ hiển thị chữ, không lọc
-- [ ] Ẩn khi không có gì cần cảnh báo
-- [ ] Chuông và danh sách thông báo biến khỏi giao diện
+- [x] Dòng cảnh báo chỉ hiển thị chữ, không lọc
+- [x] Ẩn khi không có gì cần cảnh báo
+- [x] Chuông và danh sách thông báo biến khỏi giao diện

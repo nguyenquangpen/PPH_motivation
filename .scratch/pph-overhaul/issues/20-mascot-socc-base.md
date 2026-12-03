@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Dùng sprite cáo nếu thư mục sprite (git-ignored) có file; không có → hình tạm tự vẽ được commit
-- [ ] Hướng dẫn tải asset CraftPix nằm cạnh thư mục sprite
-- [ ] Kéo đi được, vị trí được nhớ; setting bật/tắt (mặc định bật)
-- [ ] File câu nói tiếng Việt cho `greeting`, `idle_chatter`, `clicked` (~15 câu, có placeholder); test kiểm tra file hợp lệ và ≥ 10 câu
-- [ ] Chọn ngẫu nhiên, không lặp câu vừa nói
-- [ ] Tự nói sau 10–30 phút ngẫu nhiên, chỉ khi cửa sổ đang hiển thị
-- [ ] Chào lần mở app đầu tiên trong ngày
+- [x] Dùng sprite cáo nếu thư mục sprite (git-ignored) có file; không có → hình tạm tự vẽ được commit
+- [x] Hướng dẫn tải asset CraftPix nằm cạnh thư mục sprite
+- [x] Kéo đi được, vị trí được nhớ; setting bật/tắt (mặc định bật)
+- [x] File câu nói tiếng Việt cho `greeting`, `idle_chatter`, `clicked` (~15 câu, có placeholder); test kiểm tra file hợp lệ và ≥ 10 câu
+- [x] Chọn ngẫu nhiên, không lặp câu vừa nói
+- [x] Tự nói sau 10–30 phút ngẫu nhiên, chỉ khi cửa sổ đang hiển thị
+- [x] Chào lần mở app đầu tiên trong ngày

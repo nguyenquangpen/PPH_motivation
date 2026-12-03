@@ -26,6 +26,8 @@ export const SettingsObject = z.object({
   insufficientMinMinutes: z.number().int().min(0).max(1440),
   insufficientMinPercent: z.number().int().min(0).max(100),
   overloadPercent: z.number().int().min(1).max(500),
+  // ---- Phase 6: nhân vật Sócc (ticket 20) ----
+  mascotEnabled: z.boolean(),
 });
 
 /** Giờ làm việc theo thứ: mon..sun → danh sách khung HH:mm–HH:mm (end tối đa 24:00). Kiểm tra chồng khung ở service. */
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   insufficientMinMinutes: 15,
   insufficientMinPercent: 10,
   overloadPercent: 100,
+  mascotEnabled: true,
 };
 
 export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
@@ -73,5 +76,6 @@ export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
   goalWarning: ['behindMargin', 'nearDueDays'],
   preset: ['presetMajor', 'presetMedium', 'presetMinor'],
   general: ['timezone'],
+  mascot: ['mascotEnabled'],
   scheduling: ['workingHours', 'insufficientMinMinutes', 'insufficientMinPercent', 'overloadPercent'],
 };

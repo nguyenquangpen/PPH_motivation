@@ -162,7 +162,6 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
         <section className="card" aria-labelledby="alerts-h">
           <h2 id="alerts-h" className="card-title">Cảnh báo</h2>
           <ul className="flex flex-col gap-1 text-sm">
-            <li>Thông báo chưa đọc: <strong>{d.alerts.unreadNotifications}</strong></li>
             <li>
               <Link to="/tasks?missed=true" className={`link ${d.alerts.missedReview > 0 ? 'font-semibold text-rose-600 dark:text-rose-400' : ''}`}>
                 Cần review: {d.alerts.missedReview}

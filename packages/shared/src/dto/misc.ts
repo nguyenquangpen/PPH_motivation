@@ -23,6 +23,8 @@ export type CheckinDto = { date: string; mood: number | null; note: string | nul
 export type NotificationDto = {
   id: string; type: NotificationType; objectType: string | null; objectId: string | null;
   title: string; body: string | null; read: boolean; createdAt: string;
+  /** true = chỉ ghi nhận (nguồn sự kiện cho Sócc), không bật pop-up. */
+  silent: boolean;
 };
 
 // ---------- Activity (F-18) ----------
