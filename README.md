@@ -53,6 +53,7 @@ npm run desktop:dist    # tạo bộ cài apps/desktop/release/PPH-Setup-<versio
 ## CI và phát hành
 
 - **CI** (`.github/workflows/ci.yml`, runner Windows) chạy khi mở PR hoặc push `main`: job `test` (typecheck + `test:unit`, đính kèm báo cáo BDD) rồi job `e2e` (Edge của runner, đính kèm ảnh chụp). Không tải binary Electron, không cần secret. Bắt buộc job `test` trước khi merge: cấu hình trong GitHub → Settings → Branches.
+- **Release** (`.github/workflows/release.yml`): bump `version` trong `apps/desktop/package.json`, commit, rồi `git tag v<version> && git push origin v<version>`. Workflow fail nếu tag khác version gói desktop, build `PPH-Setup-<version>.exe` và tạo **bản nháp** GitHub Release kèm bộ cài. Không ký code, không tự cập nhật; workflow không cài hay chạy app. Cài đè lên máy dùng thật vẫn làm thủ công theo `docs/handoff/2026-11-28-agent-handoff.md` §4.
 
 ## Dữ liệu & backup
 
