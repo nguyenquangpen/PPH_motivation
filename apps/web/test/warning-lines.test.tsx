@@ -27,9 +27,9 @@ describe('Warning lines', () => {
   });
 
   it('shows the Google sync error line', async () => {
-    mockFetch(settingsHandler, tasks(0), calendar('ERROR', 'Phiên đăng nhập Google đã hết hạn'));
+    mockFetch(settingsHandler, tasks(0), calendar('ERROR', 'Google session expired'));
     page();
-    expect(await screen.findByText(/Đồng bộ Google lỗi/)).toHaveTextContent('Phiên đăng nhập Google đã hết hạn');
+    expect(await screen.findByText(/Google sync failed/)).toHaveTextContent('Google session expired');
     expect(screen.queryByText(/overdue task/)).toBeNull();
   });
 

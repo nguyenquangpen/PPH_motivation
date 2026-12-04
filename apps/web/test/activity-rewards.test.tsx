@@ -16,20 +16,20 @@ describe('Activity type filter', () => {
   it('builds a comma-separated type filter and labels entries', async () => {
     const calls = mockFetch(settingsHandler, (c) => (c.url.startsWith('/api/v1/activity') ? {
       body: {
-        items: [{ id: 'a1', type: 'TASK_COMPLETED', message: 'Hoàn thành Task X', goalId: null, taskId: null, milestoneId: null, itemId: null, before: null, after: null, createdAt: '2026-11-06T02:00:00.000Z' }],
+        items: [{ id: 'a1', type: 'TASK_COMPLETED', message: 'Completed Task X', goalId: null, taskId: null, milestoneId: null, itemId: null, before: null, after: null, createdAt: '2026-11-06T02:00:00.000Z' }],
         page: 1, pageSize: 50, total: 1, totalPages: 1,
       },
     } : undefined));
     renderWithProviders(<Routes><Route path="/activity" element={<ActivityPage />} /></Routes>, '/activity');
-    const row = (await screen.findByText('Hoàn thành Task X')).closest('li')!;
-    expect(within(row).getByText('Hoàn thành Task')).toBeInTheDocument();
+    const row = (await screen.findByText('Completed Task X')).closest('li')!;
+    expect(within(row).getByText('Task completed')).toBeInTheDocument();
 
-    const picker = screen.getByLabelText('Thêm loại hoạt động');
+    const picker = screen.getByLabelText('Add activity type');
     await userEvent.selectOptions(picker, 'TASK_COMPLETED');
     await userEvent.selectOptions(picker, 'XP_PENALTY');
     await waitFor(() => expect(calls.some((c) => c.url.includes('type=TASK_COMPLETED%2CXP_PENALTY'))).toBe(true));
     // Remove a chip
-    await userEvent.click(screen.getByTitle('Bỏ lọc TASK_COMPLETED'));
+    await userEvent.click(screen.getByTitle('Remove filter TASK_COMPLETED'));
     await waitFor(() => expect(calls.at(-1)!.url).toMatch(/type=XP_PENALTY(&|$)/));
   });
 });

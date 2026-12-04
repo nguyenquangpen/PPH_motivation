@@ -80,12 +80,12 @@ export function SuggestionsDialog({ taskId, onClose }: { taskId: string; onClose
         {(d) => (
           <div className="flex flex-col gap-3">
             <p className="text-sm">Still to schedule: <strong>{d.remainingMinutes} min</strong> · before {fmtDateTime(d.windowEnd, tz)}</p>
-            {d.message && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">{d.message}</p>}
+            {d.message && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{d.message}</p>}
             {!d.calendarDataAvailable && !d.message && <p className="text-xs muted">No Google Calendar data yet. Suggestions use working hours only.</p>}
             {d.options.length === 0 ? <Empty>No options available.</Empty> : (
               <ul className="flex flex-col gap-2">
                 {d.options.slice(0, 3).map((o) => (
-                  <li key={o.index} className="rounded-md border border-slate-200 p-3 dark:border-slate-700" data-testid="suggestion-option">
+                  <li key={o.index} className="rounded-md border border-slate-200 p-3" data-testid="suggestion-option">
                     <div className="mb-1 flex items-center gap-2">
                       <strong>Option {o.index}</strong>
                       <Badge color="blue">{o.kind === 'CONTIGUOUS' ? 'One block' : 'Split up'}</Badge>
@@ -101,7 +101,7 @@ export function SuggestionsDialog({ taskId, onClose }: { taskId: string; onClose
               </ul>
             )}
             {conflict ? (
-              <div role="alert" className="flex items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+              <div role="alert" className="flex items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 The calendar changed. Reload the suggestions.
                 <button className="btn-ghost btn-sm ml-auto" onClick={() => { apply.reset(); void q.refetch(); }}>Reload</button>
               </div>
@@ -137,7 +137,7 @@ export function LinkEventDialog({ taskId, onClose }: { taskId: string; onClose: 
           <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
             {list.map((e) => (
               <li key={e.eventId} data-testid="link-event-option"
-                className="flex items-center gap-2 rounded-md border border-slate-200 p-2 dark:border-slate-700">
+                className="flex items-center gap-2 rounded-md border border-slate-200 p-2">
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{e.title || '(No title)'}</div>
                   <div className="text-xs muted">{fmtDateTime(e.start, tz)} – {fmtDateTime(e.end, tz).slice(-5)}</div>
@@ -203,7 +203,7 @@ export function TaskSessions({ taskId, estimated, locked }: { taskId: string; es
         )}
       </div>
       {warnings.map((x) => (
-        <div key={x.kind} className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+        <div key={x.kind} className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm">
           <Badge color="amber">{WARNING_KIND_LABEL[x.kind] ?? x.kind}</Badge>
           <span>Missing {x.missingMinutes} min (scheduled {x.scheduledMinutes}/{x.estimatedMinutes})</span>
           <span className="ml-auto"><AcceptButton kind="TASK" refId={x.taskId} /></span>

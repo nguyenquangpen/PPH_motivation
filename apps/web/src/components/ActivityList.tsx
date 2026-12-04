@@ -14,27 +14,27 @@ function short(v: unknown): string {
 }
 
 const ICONS: [string, string, string][] = [
-  ['TASK_', '✓', 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'],
-  ['GOAL_', '◎', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'],
-  ['MILESTONE_', '⚑', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'],
-  ['XP_', '★', 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'],
-  ['LEVEL_UP', '★', 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300'],
-  ['SHOP_', '◈', 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'],
-  ['REDEMPTION_', '◈', 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300'],
-  ['STREAK_', '↯', 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300'],
-  ['CHECKIN_', '☑', 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300'],
-  ['INTEGRATION_', '⇄', 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300'],
+  ['TASK_', '✓', 'bg-indigo-100 text-indigo-700'],
+  ['GOAL_', '◎', 'bg-emerald-100 text-emerald-700'],
+  ['MILESTONE_', '⚑', 'bg-emerald-100 text-emerald-700'],
+  ['XP_', '★', 'bg-amber-100 text-amber-700'],
+  ['LEVEL_UP', '★', 'bg-amber-100 text-amber-700'],
+  ['SHOP_', '◈', 'bg-rose-100 text-rose-700'],
+  ['REDEMPTION_', '◈', 'bg-rose-100 text-rose-700'],
+  ['STREAK_', '↯', 'bg-orange-100 text-orange-700'],
+  ['CHECKIN_', '☑', 'bg-orange-100 text-orange-700'],
+  ['INTEGRATION_', '⇄', 'bg-sky-100 text-sky-700'],
 ];
 function iconOf(type: string): { glyph: string; cls: string } {
   const m = ICONS.find(([p]) => type.startsWith(p));
-  return m ? { glyph: m[1], cls: m[2] } : { glyph: '•', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
+  return m ? { glyph: m[1], cls: m[2] } : { glyph: '•', cls: 'bg-slate-100 text-slate-600' };
 }
 
 function dayLabel(day: DateTime, now: DateTime): string {
   const diff = Math.round(now.startOf('day').diff(day, 'days').days);
-  if (diff === 0) return 'Hôm nay';
-  if (diff === 1) return 'Hôm qua';
-  return day.toFormat('dd/MM/yyyy');
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return day.toFormat('d MMM yyyy');
 }
 
 function Item({ a, tz }: { a: ActivityItemDto; tz: string }) {
@@ -47,14 +47,14 @@ function Item({ a, tz }: { a: ActivityItemDto; tz: string }) {
         <p className="break-words text-sm">{a.message}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs muted">
           <span title={a.type}>{activityTypeLabel(a.type)}</span>
-          {a.goalId && <Link className="link" to={`/goals/${a.goalId}`}>Xem Goal</Link>}
-          {a.taskId && <Link className="link" to={`/tasks/${a.taskId}`}>Xem Task</Link>}
-          {a.itemId && <Link className="link" to="/rewards">Xem vật phẩm</Link>}
+          {a.goalId && <Link className="link" to={`/goals/${a.goalId}`}>View Goal</Link>}
+          {a.taskId && <Link className="link" to={`/tasks/${a.taskId}`}>View Task</Link>}
+          {a.itemId && <Link className="link" to="/rewards">View item</Link>}
         </div>
         {(a.before != null || a.after != null) && (
           <p className="mt-0.5 break-all text-xs muted">
-            {a.before != null && <>Trước: {short(a.before)} </>}
-            {a.after != null && <>· Sau: {short(a.after)}</>}
+            {a.before != null && <>Before: {short(a.before)} </>}
+            {a.after != null && <>· After: {short(a.after)}</>}
           </p>
         )}
       </div>
@@ -72,9 +72,9 @@ export function ActivityList({ filters, onPage }: { filters: ActivityFilters; on
     placeholderData: keepPreviousData,
   });
   return (
-    <QueryView q={q} unavailable="Lịch sử hoạt động chưa sẵn sàng.">
+    <QueryView q={q} unavailable="Activity history is not available yet.">
       {(p) => {
-        if (p.items.length === 0) return <Empty>Không có hoạt động.</Empty>;
+        if (p.items.length === 0) return <Empty>No activity.</Empty>;
         const now = DateTime.now().setZone(tz);
         const groups: { key: string; label: string; items: ActivityItemDto[] }[] = [];
         for (const a of p.items) {
@@ -88,8 +88,8 @@ export function ActivityList({ filters, onPage }: { filters: ActivityFilters; on
           <>
             {groups.map((g) => (
               <section key={g.key} className="mb-2">
-                <h3 className="sticky top-12 z-10 -mx-1 bg-white/95 px-1 py-1.5 text-xs font-semibold uppercase tracking-wide muted dark:bg-slate-900/95">{g.label}</h3>
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                <h3 className="sticky top-12 z-10 -mx-1 bg-white/95 px-1 py-1.5 text-xs font-semibold uppercase tracking-wide muted">{g.label}</h3>
+                <ul className="divide-y divide-slate-100">
                   {g.items.map((a) => <Item key={a.id} a={a} tz={tz} />)}
                 </ul>
               </section>

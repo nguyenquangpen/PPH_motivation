@@ -61,7 +61,7 @@ export function DateTimePicker({ value, onChange, label, placeholder = 'Pick dat
     <div className="relative inline-block" ref={box}>
       <button
         type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
-        className="flex min-w-48 items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-left text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="flex min-w-48 items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-left text-sm"
         onClick={() => (open ? setOpen(false) : openPicker())}
       >
         <span className={parsed?.isValid ? '' : 'muted'}>{parsed?.isValid ? parsed.setLocale('en').toFormat('dd MMM yyyy  HH:mm') : placeholder}</span>
@@ -69,9 +69,9 @@ export function DateTimePicker({ value, onChange, label, placeholder = 'Pick dat
       </button>
       {open && (
         <div role="dialog" aria-label={`Pick ${label}`}
-          className="absolute left-0 top-full z-50 mt-1 flex w-[26rem] max-w-[90vw] gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex flex-col items-center justify-between border-r border-slate-200 pr-4 dark:border-slate-700">
-            <div className="text-xs muted">{draft.setLocale('en').toFormat('dd MMM yyyy')}</div>
+          className="absolute left-0 top-full z-50 mt-1 flex w-[26rem] max-w-[90vw] gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-xl">
+          <div className="flex flex-col items-center justify-between border-r border-slate-200 pr-4">
+            <div className="text-xs muted">{draft.setLocale('en').toFormat('d MMM yyyy')}</div>
             <div className="flex items-center">
               <Spinner label="Hour" value={draft.hour} onUp={() => setHour(draft.hour + 1)} onDown={() => setHour(draft.hour - 1)} onType={(n) => setHour(Math.min(n, 23))} />
               <span className="pb-1 text-3xl font-semibold">:</span>
@@ -92,9 +92,9 @@ export function DateTimePicker({ value, onChange, label, placeholder = 'Pick dat
                 const other = d.month !== month.month;
                 return (
                   <button
-                    key={d.toISODate()} type="button" aria-label={d.setLocale('en').toFormat('dd MMM yyyy')} aria-pressed={sel}
+                    key={d.toISODate()} type="button" aria-label={d.setLocale('en').toFormat('d MMM yyyy')} aria-pressed={sel}
                     onClick={() => { setDraft(draft.set({ year: d.year, month: d.month, day: d.day })); if (other) setMonth(d.startOf('month')); }}
-                    className={`mx-auto h-8 w-8 rounded-full text-sm tabular-nums ${sel ? 'bg-indigo-600 font-semibold text-white' : d.hasSame(today, 'day') ? 'ring-1 ring-indigo-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800'} ${other && !sel ? 'text-slate-400' : ''}`}
+                    className={`mx-auto h-8 w-8 rounded-full text-sm tabular-nums ${sel ? 'bg-indigo-600 font-semibold text-white' : d.hasSame(today, 'day') ? 'ring-1 ring-indigo-400' : 'hover:bg-slate-100'} ${other && !sel ? 'text-slate-400' : ''}`}
                   >{d.day}</button>
                 );
               })}

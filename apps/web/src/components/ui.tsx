@@ -12,15 +12,15 @@ export function ProgressBar({ percent, overflow = 0, size = 'md', warn = false }
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`relative w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700 ${h}`}
+        className={`relative w-full overflow-hidden rounded-full bg-slate-200 ${h}`}
         role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}
       >
         <div className={`${h} ${color} rounded-full transition-all`} style={{ width: `${p}%` }} />
       </div>
-      <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1).replace(".", ",")}%</span>
+      <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1)}%</span>
       {overflow > 0 && (
-        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-          +{overflow} vượt mục tiêu
+        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+          +{overflow} over target
         </span>
       )}
     </div>
@@ -37,7 +37,7 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-slate-700" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-slate-200" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
           className={`${color} transition-all`} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
@@ -50,11 +50,11 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
 
 // ---------- Badge ----------
 const BADGE: Record<string, string> = {
-  gray: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  green: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
-  red: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
-  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  blue: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+  gray: 'bg-slate-100 text-slate-700',
+  green: 'bg-emerald-100 text-emerald-700',
+  red: 'bg-rose-100 text-rose-700',
+  amber: 'bg-amber-100 text-amber-800',
+  blue: 'bg-indigo-100 text-indigo-700',
 };
 export function Badge({ children, color = 'gray', title }: { children: ReactNode; color?: keyof typeof BADGE | string; title?: string }) {
   return (
@@ -68,7 +68,7 @@ export function Badge({ children, color = 'gray', title }: { children: ReactNode
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+    <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
       {errorMessage(error)}
     </p>
   );
@@ -82,9 +82,9 @@ export function Empty({ children }: { children: ReactNode }) {
 export function QueryView<T>({ q, children, unavailable }: {
   q: UseQueryResult<T>; children: (data: T) => ReactNode; unavailable?: string;
 }) {
-  if (q.isPending) return <p className="py-3 text-sm muted">Đang tải…</p>;
+  if (q.isPending) return <p className="py-3 text-sm muted">Loading…</p>;
   if (q.isError) {
-    if (isNotFound(q.error)) return <Empty>{unavailable ?? 'Chưa có dữ liệu hoặc chức năng chưa sẵn sàng.'}</Empty>;
+    if (isNotFound(q.error)) return <Empty>{unavailable ?? 'No data yet or not available.'}</Empty>;
     return <ErrorText error={q.error} />;
   }
   return <>{children(q.data as T)}</>;
@@ -107,7 +107,7 @@ export function Modal({ title, onClose, children, width = 'max-w-lg' }: {
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Đóng">✕</button>
+          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}
       </div>
@@ -131,9 +131,9 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
   const pages = Math.max(1, Math.ceil(total / Math.max(pageSize, 1)));
   return (
     <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-      <span className="muted">Trang {page}/{pages} · {total} mục</span>
-      <button className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Trước</button>
-      <button className="btn-ghost btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau ›</button>
+      <span className="muted">Page {page}/{pages} · {total} items</span>
+      <button className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Previous</button>
+      <button className="btn-ghost btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
     </div>
   );
 }
@@ -157,7 +157,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`rounded-md px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900'}`}
+            className={`rounded-md px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white'}`}
           >
             {t.text}
           </div>

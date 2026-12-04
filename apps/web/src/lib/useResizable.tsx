@@ -28,7 +28,7 @@ export function useResizable({ storageKey, initial, min, max, dir }: {
     'aria-orientation': 'vertical' as const,
     'aria-valuenow': width, 'aria-valuemin': min, 'aria-valuemax': max,
     tabIndex: 0,
-    title: 'Kéo để đổi độ rộng (nhấp đúp để đặt lại)',
+    title: 'Drag to resize (double-click to reset)',
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
