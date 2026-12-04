@@ -15,3 +15,9 @@ export type ReconciliationDto = {
   ok: boolean;
   checks: { name: string; stored: number; recomputed: number; diff: number }[];
 };
+
+/** Ticket 30: XP per local day. earned = same rule as "XP earned today" (floored at 0); lost = penalties net of penalty reversals (floored at 0, positive number). */
+export type XpDailyDto = {
+  from: string; to: string;
+  days: { date: string; earned: number; lost: number }[];
+};

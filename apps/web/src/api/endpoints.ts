@@ -2,7 +2,7 @@ import type {
   ActivityItemDto, ActivityPageDto, CategoryDto, CheckinDto, CreateGoalInput, CreateMilestoneInput, CreateRewardItemInput,
   CreateTaskInput, DashboardDto, GoalDetailDto, GoalDto, GoalStatus, MilestoneDto, MilestoneStatus, MissedReviewAction,
   NotificationDto, NotificationListDto, Page, ReasonTagDto, ReconciliationDto, RedemptionDto, RewardItemDto, Settings, StreakDto,
-  TaskDto, TaskHistoryDto, TaskStatus, UpdateGoalInput, UpdateTaskInput, XpSummaryDto, XpTransactionDto,
+  TaskDto, TaskHistoryDto, TaskStatus, UpdateGoalInput, UpdateTaskInput, XpSummaryDto, XpTransactionDto, XpDailyDto,
   SessionDto, SessionInput, CalendarStatusDto, CalendarListItemDto, SuggestionsDto, ScheduleWarningsDto, WorkingHours,
   IntegrationAppDto, CreatedKeyDto, RuleDto, IntegrationEventDto, ExternalEventDto,
 } from '@pph/shared';
@@ -181,6 +181,8 @@ export const api = {
   },
   retryEvent: (eventId: string) =>
     request<unknown>(`/integrations/events/${enc(eventId)}/retry`, { method: 'POST', body: {}, idempotent: true }),
+
+  xpDaily: (from: string, to: string) => request<XpDailyDto>(`/xp/daily?from=${from}&to=${to}`),
 
   // ---------- Dashboard ----------
   dashboard: () => request<DashboardDto>('/dashboard'),

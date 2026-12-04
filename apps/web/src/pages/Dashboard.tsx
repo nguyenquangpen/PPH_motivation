@@ -6,6 +6,7 @@ import { api } from '../api/endpoints';
 import { qk, useTimezone } from '../api/queries';
 import { CalendarErrorBanner } from '../components/ScheduleWarningsCard';
 import { ErrorText } from '../components/ui';
+import { XpChartCard } from '../components/XpChart';
 import { useTaskActions } from '../components/taskActions';
 import { dateTimeLabel, dayLabel, greeting, timeLabel } from '../lib/dayLabel';
 import { fmtSigned, xpSentence } from '../lib/xpSentence';
@@ -190,12 +191,8 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
   return (
     <>
       <Stats d={d} />
-      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[2fr_1fr]">
-        {/* Ticket 30 replaces this placeholder with the XP chart. */}
-        <section className="card" aria-labelledby="xpchart-h" data-testid="xp-chart-placeholder">
-          <CardTitle>{<span id="xpchart-h">XP this week</span>}</CardTitle>
-          <div className="grid h-[190px] place-items-center rounded-xl bg-surface text-sm text-mut">Chart coming soon</div>
-        </section>
+      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <XpChartCard today={d.today.date} />
         <GoalsCard goals={d.goals} />
       </div>
       <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.2fr_1fr_1fr]">
