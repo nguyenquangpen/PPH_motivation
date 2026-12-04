@@ -1,42 +1,44 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import {
-  UnlockType, XpSourceType, XpTxType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto,
-} from '@pph/shared';
+import { UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto } from '@pph/shared';
 import { api, type XpTxFilters } from '../api/endpoints';
 import { qk, useGoals, useInvalidate, useTimezone, XP_CHANGE } from '../api/queries';
 import { errorMessage } from '../api/client';
-import { Badge, Empty, ErrorText, Field, Modal, Pagination, ProgressBar, QueryView, useToast } from '../components/ui';
-import { endOfDayIso, fmtDateTime, fmtNum, fmtXp, startOfDayIso, XP_SOURCE_LABEL, XP_TYPE_LABEL } from '../lib/format';
+import { Empty, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
+import { KebabMenu } from '../components/KebabMenu';
+import { fmtDateTime } from '../lib/format';
+import { fmtSigned, xpSentence } from '../lib/xpSentence';
 
 const UNLOCK_LABEL: Record<UnlockType, string> = {
-  LEVEL: 'Đạt Level ≥ N', MILESTONE_COMPLETED: 'Hoàn thành Milestone', GOAL_COMPLETED: 'Hoàn thành Goal',
+  LEVEL: 'Reach Level N', MILESTONE_COMPLETED: 'Complete a Milestone', GOAL_COMPLETED: 'Complete a Goal',
 };
+
+const num = (n: number) => n.toLocaleString('en-US');
 
 function Summary() {
   const q = useQuery({ queryKey: [...qk.xp, 'summary'], queryFn: api.xpSummary });
   return (
-    <section className="card">
-      <h2 className="card-title">Tổng quan XP</h2>
-      <QueryView q={q} unavailable="Chưa có dữ liệu XP.">
-        {(s) => {
-          const inLevel = ((Math.max(s.lifetimeXp, 0) % s.xpPerLevel) / s.xpPerLevel) * 100;
-          return (
-            <div className="grid grid-cols-6 gap-4">
-              <div><div className="text-xs muted">Level</div><div className="text-2xl font-bold">{s.level}</div></div>
-              <div><div className="text-xs muted">Lifetime XP</div><div className="text-2xl font-bold tabular-nums">{fmtNum(s.lifetimeXp)}</div></div>
-              <div><div className="text-xs muted">Spendable XP</div><div className={`text-2xl font-bold tabular-nums ${s.spendableXp < 0 ? 'text-rose-600' : ''}`}>{fmtNum(s.spendableXp)}</div></div>
-              <div><div className="text-xs muted">XP hôm nay</div><div className="text-2xl font-bold tabular-nums">{fmtNum(s.xpToday)}</div></div>
-              <div className="col-span-2">
-                <div className="text-xs muted">Tiến độ lên Level {s.level + 1}</div>
-                <ProgressBar percent={inLevel} size="sm" />
+    <QueryView q={q} unavailable="No XP data yet.">
+      {(s) => {
+        const pct = s.xpPerLevel > 0 ? ((Math.max(s.lifetimeXp, 0) % s.xpPerLevel) / s.xpPerLevel) * 100 : 0;
+        return (
+          <div className="grid grid-cols-2 gap-[18px]">
+            <div className="stat-card" aria-label="Level">
+              <div className="stat-label">Level {s.level}</div>
+              <div className="stat-value">{Math.round(pct)}%<small className="text-[15px] font-semibold text-mut"> to Level {s.level + 1}</small></div>
+              <div className="my-1 h-[7px] overflow-hidden rounded-full bg-[#eceef6]" role="progressbar" aria-label={`Progress to Level ${s.level + 1}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+                <i className="block h-full rounded-full bg-gradient-to-r from-[#7b61f5] to-pri-dark" style={{ width: `${Math.round(pct)}%` }} />
               </div>
             </div>
-          );
-        }}
-      </QueryView>
-    </section>
+            <div className="stat-card" aria-label="XP balance">
+              <div className="stat-label">XP balance</div>
+              <div className={`stat-value ${s.spendableXp < 0 ? 'text-[#b4232a]' : ''}`}>{num(s.spendableXp)}</div>
+              <div className="stat-note">Spend it in the shop below</div>
+            </div>
+          </div>
+        );
+      }}
+    </QueryView>
   );
 }
 
@@ -71,7 +73,7 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
       };
       return item ? api.updateItem(item.id, body) : api.createItem(body);
     },
-    onSuccess: () => { toast(item ? 'Đã lưu vật phẩm' : 'Đã thêm vật phẩm'); onDone(); return inv(['shop', 'activity']); },
+    onSuccess: () => { toast(item ? 'Item saved' : 'Item added'); onDone(); return inv(['shop', 'activity']); },
   });
   const p = Number(price);
   const invalid = !name.trim() || !Number.isInteger(p) || p < 1 || p > 1_000_000 || (!!unlockType && !unlockValue);
@@ -79,22 +81,22 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
 
   return (
     <form onSubmit={submit} className="grid grid-cols-12 gap-3">
-      <Field label="Tên" className="col-span-8"><input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
-      <Field label="Biểu tượng" className="col-span-4"><input value={icon} maxLength={50} onChange={(e) => setIcon(e.target.value)} placeholder="🎁" /></Field>
-      <Field label="Giá (XP)" className="col-span-4"><input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-      <Field label="Điều kiện mở khóa" className="col-span-8">
+      <Field label="Name" className="col-span-8"><input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Icon" className="col-span-4"><input value={icon} maxLength={50} onChange={(e) => setIcon(e.target.value)} placeholder="🎁" /></Field>
+      <Field label="Price (XP)" className="col-span-4"><input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+      <Field label="Unlock condition" className="col-span-8">
         <select value={unlockType} onChange={(e) => { setUnlockType(e.target.value as UnlockType | ''); setUnlockValue(''); }}>
-          <option value="">Không có</option>
+          <option value="">None</option>
           {UnlockType.map((u) => <option key={u} value={u}>{UNLOCK_LABEL[u]}</option>)}
         </select>
       </Field>
       {unlockType === 'LEVEL' && (
-        <Field label="Level tối thiểu" className="col-span-4"><input type="number" min={1} value={unlockValue} onChange={(e) => setUnlockValue(e.target.value)} /></Field>
+        <Field label="Minimum level" className="col-span-4"><input type="number" min={1} value={unlockValue} onChange={(e) => setUnlockValue(e.target.value)} /></Field>
       )}
       {unlockType === 'GOAL_COMPLETED' && (
         <Field label="Goal" className="col-span-8">
           <select value={unlockValue} onChange={(e) => setUnlockValue(e.target.value)}>
-            <option value="">— Chọn Goal —</option>
+            <option value="">— Select a Goal —</option>
             {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
           </select>
         </Field>
@@ -102,8 +104,8 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
       {unlockType === 'MILESTONE_COMPLETED' && (
         <Field label="Milestone" className="col-span-12">
           <select value={unlockValue} onChange={(e) => setUnlockValue(e.target.value)} disabled={milestones.isLoading}>
-            <option value="">{milestones.isLoading ? 'Đang tải…' : '— Chọn Milestone —'}</option>
-            {unlockValue && !msKnown && !milestones.isLoading && <option value={unlockValue}>Milestone hiện tại</option>}
+            <option value="">{milestones.isLoading ? 'Loading…' : '— Select a Milestone —'}</option>
+            {unlockValue && !msKnown && !milestones.isLoading && <option value={unlockValue}>Current Milestone</option>}
             {msGroups.map((grp) => (
               <optgroup key={grp.goalId} label={grp.title}>
                 {grp.items.map((ms) => (
@@ -114,11 +116,11 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
           </select>
         </Field>
       )}
-      <Field label="Mô tả" className="col-span-12"><textarea rows={2} value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} /></Field>
+      <Field label="Description" className="col-span-12"><textarea rows={2} value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} /></Field>
       <div className="col-span-12"><ErrorText error={m.error} /></div>
       <div className="col-span-12 flex justify-end gap-2">
-        <button type="button" className="btn-ghost" onClick={onDone}>Hủy</button>
-        <button type="submit" className="btn-primary" disabled={invalid || m.isPending}>{item ? 'Lưu' : 'Thêm'}</button>
+        <button type="button" className="btn-ghost" onClick={onDone}>Cancel</button>
+        <button type="submit" className="btn-primary" disabled={invalid || m.isPending}>{item ? 'Save' : 'Add'}</button>
       </div>
     </form>
   );
@@ -131,48 +133,49 @@ function Shop() {
   const q = useQuery({ queryKey: [...qk.shop, 'items'], queryFn: api.listItems });
   const redeem = useMutation({
     mutationFn: (id: string) => api.redeem(id),
-    onSuccess: (r) => { toast(`Đã đổi “${r?.itemName ?? 'vật phẩm'}”`); return inv(XP_CHANGE); },
+    onSuccess: (r) => { toast(`Redeemed “${r?.itemName ?? 'item'}”`); return inv(XP_CHANGE); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const del = useMutation({
     mutationFn: (id: string) => api.deleteItem(id),
-    onSuccess: () => { toast('Đã xóa vật phẩm'); return inv(['shop', 'activity']); },
+    onSuccess: () => { toast('Item deleted'); return inv(['shop', 'activity']); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
 
   return (
     <section className="card">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="card-title mb-0">Cửa hàng phần thưởng</h2>
-        <button className="btn-ghost btn-sm" onClick={() => setEditing('new')}>+ Thêm vật phẩm</button>
+        <h2 className="card-title mb-0">Shop</h2>
+        <button className="btn-ghost btn-sm" onClick={() => setEditing('new')}>+ Add item</button>
       </div>
-      <QueryView q={q} unavailable="Cửa hàng chưa sẵn sàng.">
+      <QueryView q={q} unavailable="The shop is not available yet.">
         {(items) =>
-          items.length === 0 ? <Empty>Chưa có vật phẩm.</Empty> : (
+          items.length === 0 ? <Empty>No items yet.</Empty> : (
             <ul className="grid grid-cols-3 gap-3">
               {items.map((it) => (
-                <li key={it.id} className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-700">
+                <li key={it.id} className="flex flex-col gap-2 rounded-ctl bg-surface p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate font-semibold">{it.icon ? `${it.icon} ` : ''}{it.name}</div>
-                      <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">{fmtNum(it.priceXp)} XP</div>
+                      <div className="truncate font-bold">{it.icon ? `${it.icon} ` : ''}{it.name}</div>
+                      <div className="text-sm font-bold text-pri">{num(it.priceXp)} XP</div>
                     </div>
-                    {it.state === 'AVAILABLE' && <Badge color="green">Có thể đổi</Badge>}
-                    {it.state === 'INSUFFICIENT_XP' && <Badge color="amber">Còn thiếu {fmtNum(it.missingXp)} XP</Badge>}
-                    {it.state === 'LOCKED' && <Badge color="red" title={it.lockReason ?? ''}>Bị khóa</Badge>}
+                    <KebabMenu
+                      label={`Actions for ${it.name}`}
+                      items={[
+                        { label: 'Edit', onClick: () => setEditing(it) },
+                        { label: 'Delete', danger: true, onClick: () => window.confirm(`Delete “${it.name}”?`) && del.mutate(it.id) },
+                      ]}
+                    />
                   </div>
-                  {it.state === 'LOCKED' && it.lockReason && <p className="text-xs text-rose-600 dark:text-rose-400">{it.lockReason}</p>}
                   {it.description && <p className="text-xs muted">{it.description}</p>}
-                  <div className="mt-auto flex gap-2">
-                    <button
-                      className="btn-primary btn-sm" disabled={it.state !== 'AVAILABLE' || redeem.isPending}
-                      onClick={() => window.confirm(`Đổi “${it.name}” với ${it.priceXp} XP?`) && redeem.mutate(it.id)}
-                    >
-                      Đổi
-                    </button>
-                    <button className="btn-ghost btn-sm" onClick={() => setEditing(it)}>Sửa</button>
-                    <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm(`Xóa “${it.name}”?`) && del.mutate(it.id)}>Xóa</button>
-                  </div>
+                  {it.state === 'LOCKED' && <p className="text-xs text-[#b4232a]">{it.lockReason ?? 'Locked'}</p>}
+                  {it.state === 'INSUFFICIENT_XP' && <p className="text-xs muted">Need {num(it.missingXp ?? 0)} more XP</p>}
+                  <button
+                    className="btn-primary btn-sm mt-auto" disabled={it.state !== 'AVAILABLE' || redeem.isPending}
+                    onClick={() => window.confirm(`Redeem “${it.name}” for ${it.priceXp} XP?`) && redeem.mutate(it.id)}
+                  >
+                    Redeem
+                  </button>
                 </li>
               ))}
             </ul>
@@ -180,7 +183,7 @@ function Shop() {
         }
       </QueryView>
       {editing && (
-        <Modal title={editing === 'new' ? 'Thêm vật phẩm' : 'Sửa vật phẩm'} onClose={() => setEditing(null)}>
+        <Modal title={editing === 'new' ? 'Add item' : 'Edit item'} onClose={() => setEditing(null)}>
           <ItemForm item={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
         </Modal>
       )}
@@ -195,35 +198,32 @@ function Redemptions() {
   const q = useQuery({ queryKey: [...qk.shop, 'redemptions'], queryFn: api.listRedemptions });
   const undo = useMutation({
     mutationFn: (id: string) => api.undoRedemption(id),
-    onSuccess: () => { toast('Đã hoàn tác đổi quà'); return inv(XP_CHANGE); },
+    onSuccess: () => { toast('Redemption undone'); return inv(XP_CHANGE); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   return (
     <section className="card">
-      <h2 className="card-title">Lịch sử đổi quà</h2>
-      <QueryView q={q} unavailable="Chưa có lịch sử đổi quà.">
+      <h2 className="card-title">Redemption history</h2>
+      <QueryView q={q} unavailable="No redemption history yet.">
         {(rs) =>
-          rs.length === 0 ? <Empty>Chưa đổi vật phẩm nào.</Empty> : (
-            <table className="tbl">
-              <colgroup><col className="w-40" /><col /><col className="w-28" /><col className="w-48" /></colgroup>
-              <thead><tr><th>Thời gian</th><th>Vật phẩm</th><th>Giá</th><th></th></tr></thead>
-              <tbody>
-                {rs.map((r) => (
-                  <tr key={r.id}>
-                    <td className="text-xs">{fmtDateTime(r.createdAt, tz)}</td>
-                    <td className="truncate">{r.itemName}</td>
-                    <td className="tabular-nums">{fmtNum(r.priceXp)} XP</td>
-                    <td className="text-right">
-                      {r.reversed ? (
-                        <span className="text-xs muted">Đã hoàn tác {fmtDateTime(r.reversedAt, tz)}</span>
-                      ) : (
-                        <button className="btn-ghost btn-sm" disabled={undo.isPending} onClick={() => window.confirm('Hoàn tác lần đổi này?') && undo.mutate(r.id)}>Hoàn tác</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          rs.length === 0 ? <Empty>Nothing redeemed yet.</Empty> : (
+            <ul>
+              {rs.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-bold">{r.itemName}</div>
+                    <div className="text-xs text-mut">
+                      {fmtDateTime(r.createdAt, tz)}
+                      {r.reversed && ` · Undone ${fmtDateTime(r.reversedAt, tz)}`}
+                    </div>
+                  </div>
+                  <span className="text-[13px] font-bold tabular-nums">{num(r.priceXp)} XP</span>
+                  {!r.reversed && (
+                    <button className="btn-ghost btn-sm" disabled={undo.isPending} onClick={() => window.confirm('Undo this redemption?') && undo.mutate(r.id)}>Undo</button>
+                  )}
+                </li>
+              ))}
+            </ul>
           )
         }
       </QueryView>
@@ -231,66 +231,52 @@ function Redemptions() {
   );
 }
 
+const XP_FILTERS = [
+  { key: 'all', label: 'All', types: '' },
+  { key: 'earned', label: 'Earned', types: 'TASK_REWARD,POOL_REWARD,MILESTONE_REWARD,GOAL_REWARD,PENALTY_REVERSAL' },
+  { key: 'lost', label: 'Lost', types: 'PENALTY,REWARD_REVERSAL' },
+  { key: 'redeemed', label: 'Redeemed', types: 'REDEEM,REDEEM_REVERSAL' },
+] as const;
+
 function Transactions() {
   const tz = useTimezone();
-  const [type, setType] = useState('');
-  const [sourceType, setSourceType] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [filter, setFilter] = useState<(typeof XP_FILTERS)[number]['key']>('all');
   const [page, setPage] = useState(1);
-  const filters: XpTxFilters = {
-    type: type || undefined, sourceType: sourceType || undefined,
-    from: startOfDayIso(from, tz), to: endOfDayIso(to, tz), page,
-  };
+  const types = XP_FILTERS.find((f) => f.key === filter)!.types;
+  const filters: XpTxFilters = { type: types || undefined, page };
   const q = useQuery({
     queryKey: [...qk.xp, 'transactions', filters], queryFn: () => api.xpTransactions(filters), placeholderData: keepPreviousData,
   });
-  const reset = <T,>(f: (v: T) => void) => (v: T) => { f(v); setPage(1); };
 
   return (
     <section className="card" id="transactions">
-      <h2 className="card-title">Lịch sử giao dịch XP</h2>
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <Field label="Loại">
-          <select value={type} onChange={(e) => reset(setType)(e.target.value)}>
-            <option value="">Tất cả</option>
-            {XpTxType.map((t) => <option key={t} value={t}>{XP_TYPE_LABEL[t]}</option>)}
-          </select>
-        </Field>
-        <Field label="Nguồn">
-          <select value={sourceType} onChange={(e) => reset(setSourceType)(e.target.value)}>
-            <option value="">Tất cả</option>
-            {XpSourceType.map((t) => <option key={t} value={t}>{XP_SOURCE_LABEL[t]}</option>)}
-          </select>
-        </Field>
-        <Field label="Từ ngày"><input type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} /></Field>
-        <Field label="Đến ngày"><input type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} /></Field>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="card-title mb-0">XP history</h2>
+        <div className="seg" role="group" aria-label="Filter XP history">
+          {XP_FILTERS.map((f) => (
+            <button key={f.key} type="button" className="seg-item" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setPage(1); }}>{f.label}</button>
+          ))}
+        </div>
       </div>
-      <QueryView q={q} unavailable="Chưa có giao dịch.">
+      <QueryView q={q} unavailable="No XP history yet.">
         {(p) =>
-          p.items.length === 0 ? <Empty>Không có giao dịch.</Empty> : (
+          p.items.length === 0 ? <Empty>No XP history.</Empty> : (
             <>
-              <table className="tbl">
-                <colgroup><col className="w-40" /><col className="w-40" /><col className="w-28" /><col className="w-28" /><col className="w-28" /><col /></colgroup>
-                <thead><tr><th>Thời gian</th><th>Loại</th><th>Lifetime</th><th>Spendable</th><th>Nguồn</th><th>Ghi chú</th></tr></thead>
-                <tbody>
-                  {p.items.map((tx) => (
-                    <tr key={tx.id}>
-                      <td className="text-xs">{fmtDateTime(tx.createdAt, tz)}</td>
-                      <td>{XP_TYPE_LABEL[tx.type] ?? tx.type}</td>
-                      <td className={`tabular-nums ${tx.lifetimeDelta < 0 ? 'text-rose-600' : tx.lifetimeDelta > 0 ? 'text-emerald-600' : 'muted'}`}>{fmtXp(tx.lifetimeDelta)}</td>
-                      <td className={`tabular-nums ${tx.spendableDelta < 0 ? 'text-rose-600' : tx.spendableDelta > 0 ? 'text-emerald-600' : 'muted'}`}>{fmtXp(tx.spendableDelta)}</td>
-                      <td className="text-xs">
-                        {tx.sourceType === 'TASK' && tx.sourceId ? <Link className="link" to={`/tasks/${tx.sourceId}`}>Task</Link>
-                          : tx.sourceType === 'GOAL' && tx.sourceId ? <Link className="link" to={`/goals/${tx.sourceId}`}>Goal</Link>
-                          : XP_SOURCE_LABEL[tx.sourceType] ?? tx.sourceType}
-                      </td>
-                      <td className="truncate text-xs" title={tx.reason ?? ''}>{tx.reason ?? ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <Pagination page={p.page} pageSize={p.pageSize} total={p.total} onPage={setPage} />
+              <ul>
+                {p.items.map((tx) => {
+                  const s = xpSentence(tx);
+                  return (
+                    <li key={tx.id} className="flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-bold">{s.text}</div>
+                        <div className="text-xs text-mut">{fmtDateTime(tx.createdAt, tz)}</div>
+                      </div>
+                      <span className={`text-[13px] font-bold tabular-nums ${s.delta < 0 ? 'text-[#b4232a]' : 'text-[#1f8a56]'}`}>{fmtSigned(s.delta)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Pager page={p.page} pageSize={p.pageSize} total={p.total} onPage={setPage} />
             </>
           )
         }
@@ -299,10 +285,22 @@ function Transactions() {
   );
 }
 
+function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / Math.max(pageSize, 1)));
+  if (pages <= 1) return null;
+  return (
+    <div className="mt-3 flex items-center justify-end gap-2 text-sm">
+      <span className="muted">Page {page} of {pages}</span>
+      <button className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <button className="btn-ghost btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button>
+    </div>
+  );
+}
+
 export function RewardsPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Phần thưởng</h1>
+    <div className="flex flex-col gap-[18px]">
+      <h1 className="text-2xl font-extrabold">Rewards</h1>
       <Summary />
       <Shop />
       <Redemptions />

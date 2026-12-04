@@ -112,7 +112,10 @@ export class LedgerService {
   listXp(f: XpFilters = {}): { items: XpTransactionDto[]; page: number; pageSize: number; total: number } {
     const where: string[] = [];
     const args: unknown[] = [];
-    if (f.type) { where.push('type = ?'); args.push(f.type); }
+    if (f.type) {
+      const types = f.type.split(',').map((t) => t.trim()).filter(Boolean);
+      where.push(`type IN (${types.map(() => '?').join(',')})`); args.push(...types);
+    }
     if (f.sourceType) { where.push('source_type = ?'); args.push(f.sourceType); }
     if (f.sourceId) { where.push('source_id = ?'); args.push(f.sourceId); }
     if (f.from) { where.push('created_at >= ?'); args.push(f.from); }

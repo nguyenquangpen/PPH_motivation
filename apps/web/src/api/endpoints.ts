@@ -2,9 +2,9 @@ import type {
   ActivityItemDto, ActivityPageDto, CategoryDto, CheckinDto, CreateGoalInput, CreateMilestoneInput, CreateRewardItemInput,
   CreateTaskInput, DashboardDto, GoalDetailDto, GoalDto, GoalStatus, MilestoneDto, MilestoneStatus, MissedReviewAction,
   NotificationDto, NotificationListDto, Page, ReasonTagDto, ReconciliationDto, RedemptionDto, RewardItemDto, Settings, StreakDto,
-  TaskDto, TaskHistoryDto, TaskStatus, UpdateGoalInput, UpdateTaskInput, XpSummaryDto, XpTransactionDto,
+  TaskDto, TaskHistoryDto, TaskStatus, UpdateGoalInput, UpdateTaskInput, XpSummaryDto,
   SessionDto, SessionInput, CalendarStatusDto, CalendarListItemDto, SuggestionsDto, ScheduleWarningsDto, WorkingHours,
-  IntegrationAppDto, CreatedKeyDto, RuleDto, IntegrationEventDto, ExternalEventDto,
+  IntegrationAppDto, CreatedKeyDto, RuleDto, IntegrationEventDto, ExternalEventDto, DashboardXpItemDto,
 } from '@pph/shared';
 import { request, toArray, toPage } from './client';
 
@@ -95,7 +95,7 @@ export const api = {
   xpSummary: () => request<XpSummaryDto>('/xp/summary'),
   xpTransactions: async (f: XpTxFilters = {}) =>
     toPage(
-      await request<Page<XpTransactionDto> | XpTransactionDto[]>('/xp/transactions', { query: f }),
+      await request<Page<DashboardXpItemDto> | DashboardXpItemDto[]>('/xp/transactions', { query: f }),
       f.page ?? 1,
     ),
   reconciliation: () => request<ReconciliationDto>('/xp/reconciliation'),
