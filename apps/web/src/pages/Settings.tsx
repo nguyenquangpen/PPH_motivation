@@ -170,7 +170,7 @@ function ReasonsSection() {
       <h2 className="card-title">Missed reasons</h2>
       <QueryView q={q} unavailable="Reasons are not available yet.">
         {(rs) => rs.length === 0 ? <Empty>No reasons yet.</Empty> : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">{rs.map((r) => <ReasonRow key={`${r.id}:${r.name}`} r={r} />)}</ul>
+          <ul className="divide-y divide-slate-100">{rs.map((r) => <ReasonRow key={`${r.id}:${r.name}`} r={r} />)}</ul>
         )}
       </QueryView>
       <form className="mt-3 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) add.mutate(); }}>
@@ -209,7 +209,7 @@ function CategoryRow({ c }: { c: CategoryDto }) {
         title={c.goalCount > 0 ? `Used by ${c.goalCount} ${c.goalCount === 1 ? 'goal' : 'goals'}` : ''}
         onClick={() => window.confirm(`Delete category “${c.name}”?`) && del.mutate()}
       >
-        Xóa
+        Delete
       </button>
     </li>
   );
@@ -229,7 +229,7 @@ function CategoriesSection() {
       <h2 className="card-title">Goal categories</h2>
       <QueryView q={q} unavailable="Categories are not available yet.">
         {(cs) => cs.length === 0 ? <Empty>No categories yet.</Empty> : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">{cs.map((c) => <CategoryRow key={`${c.id}:${c.name}:${c.color}`} c={c} />)}</ul>
+          <ul className="divide-y divide-slate-100">{cs.map((c) => <CategoryRow key={`${c.id}:${c.name}:${c.color}`} c={c} />)}</ul>
         )}
       </QueryView>
       <form className="mt-3 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) add.mutate(); }}>
@@ -266,7 +266,7 @@ function CheckinSection() {
         {MOODS.map((m, i) => (
           <button
             key={i} type="button" role="radio" aria-checked={mood === i + 1} aria-label={`Mood ${i + 1}`}
-            className={`rounded-md border px-2 py-1 text-xl ${mood === i + 1 ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-transparent'}`}
+            className={`rounded-md border px-2 py-1 text-xl ${mood === i + 1 ? 'border-indigo-500 bg-indigo-50' : 'border-transparent'}`}
             onClick={() => setMood(mood === i + 1 ? null : i + 1)}
           >
             {m}

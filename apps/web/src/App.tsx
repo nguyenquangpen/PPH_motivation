@@ -38,7 +38,7 @@ export function AppRoutes() {
         <Route path="activity" element={<Navigate to="/" replace />} />
         <Route path="integrations" element={<Navigate to="/settings#integrations" replace />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<p className="muted">Không tìm thấy trang.</p>} />
+        <Route path="*" element={<p className="muted">Page not found.</p>} />
       </Route>
     </Routes>
   );

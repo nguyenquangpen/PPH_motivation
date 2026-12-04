@@ -1,8 +1,9 @@
 /**
- * E2E cho các scenario NFR chỉ kiểm chứng được trên giao diện (nfr-non-functional.json):
- * NFR-005 (x2), 4.3 truy vết số liệu, NFR-011 Dark Mode, NFR-006 màn hình 1366×768.
- * Dựng API thật (SQLite :memory:) + Vite dev server thật, điều khiển Microsoft Edge (headless).
- * Ảnh chụp từng màn hình lưu ở e2e/.shots/ (gitignored) để review bằng mắt.
+ * E2E for NFR scenarios that can only be verified in the UI (nfr-non-functional.json), English UI (Phase 7):
+ * NFR-005 (x2), 4.3 data traceability, NFR-011 (no dark mode), NFR-006 1366x768 screens.
+ * Real API (SQLite :memory:) + real Vite dev server, driving Microsoft Edge (headless).
+ * Scenario names must stay identical to the Vietnamese BDD JSON names.
+ * Screenshots in e2e/.shots/ (gitignored) for visual review.
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -30,13 +31,13 @@ let baseUrl: string;
 const pageErrors: string[] = [];
 
 async function newPage(): Promise<Page> {
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'vi-VN' });
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'en-GB' });
   const page = await context.newPage();
   page.on('pageerror', (e) => pageErrors.push(`${page.url()}: ${e.message}`));
   return page;
 }
 
-/** Task có deadline cuối ngày hôm nay (theo timezone Owner) để hiện trong Today. */
+/** Task with an end-of-today deadline (Owner timezone) so it shows in Today. */
 function seedTask(title: string, contribution = 100, estimatedDuration = 120) {
   const today = localDate(ctx.nowIso(), ctx.tz());
   return ctx.db.transaction(() =>
@@ -53,14 +54,14 @@ beforeAll(async () => {
   await api.listen({ host: '127.0.0.1', port: 0 });
   const apiPort = (api.server.address() as { port: number }).port;
 
-  // Dữ liệu nền: 1 goal, vài task, có XP để hiển thị
+  // Base data: 1 goal, a few tasks, some XP
   const cat = ctx.services.goals.listCategories()[0]!;
   const goal = ctx.db.transaction(() =>
-    ctx.services.goals.create({ title: 'Học 1000 từ vựng', categoryId: cat.id, targetContribution: 1000 }),
+    ctx.services.goals.create({ title: 'Learn 1000 words', categoryId: cat.id, targetContribution: 1000 }),
   )();
   ctx.db.transaction(() => ctx.services.goals.update(goal.id, { status: 'ACTIVE' }))();
   const done = ctx.db.transaction(() =>
-    ctx.services.tasks.create({ title: 'Ôn 50 từ', priority: 'MEDIUM', contribution: 60, estimatedDuration: 60, goalId: goal.id }),
+    ctx.services.tasks.create({ title: 'Review 50 words', priority: 'MEDIUM', contribution: 60, estimatedDuration: 60, goalId: goal.id }),
   )();
   ctx.db.transaction(() => ctx.services.tasks.complete(done.id))();
 
@@ -80,15 +81,15 @@ afterAll(async () => {
   await browser?.close();
   await vite?.close();
   await api?.close();
-  expect(pageErrors, 'Không được có lỗi JavaScript trên trang').toEqual([]);
+  expect(pageErrors, 'No JavaScript errors allowed on the page').toEqual([]);
 });
 
 scenario('[NFR-005] Hoàn thành Task ≤ 2 thao tác', async () => {
-  const task = seedTask('Viết báo cáo E2E');
+  const task = seedTask('Write E2E report');
   const page = await newPage();
   await page.goto(`${baseUrl}/`);
   let actions = 0;
-  await page.getByRole('button', { name: `Hoàn thành ${task.title}` }).click();
+  await page.getByRole('button', { name: `Complete ${task.title}` }).click();
   actions++;
   await expect.poll(() => ctx.services.tasks.get(task.id).status, { timeout: 10_000 }).toBe('COMPLETED');
   expect(actions).toBeLessThanOrEqual(2);
@@ -99,16 +100,17 @@ scenario('[NFR-005] Hoàn thành Task ≤ 2 thao tác', async () => {
 scenario('[NFR-005] Tạo Task trên một form', async () => {
   const page = await newPage();
   await page.goto(`${baseUrl}/tasks`);
-  await page.getByRole('button', { name: '+ Tạo Task' }).click();
-  const form = page.getByRole('form', { name: 'Tạo Task' });
-  await form.getByLabel('Tiêu đề').fill('Task tạo từ E2E');
-  await form.getByRole('radio', { name: 'Thấp' }).click();
-  await form.getByLabel('Thời lượng ước tính (phút)').fill('45');
+  await page.getByRole('button', { name: '+ New task' }).click();
+  const form = page.getByRole('form', { name: 'Create task' });
+  await form.getByLabel('Title').fill('Task created from E2E');
+  await form.getByRole('radio', { name: 'Low' }).click();
+  await form.getByRole('button', { name: /More options/ }).click();
+  await form.getByLabel('Estimate (minutes)').fill('45');
   await page.screenshot({ path: join(SHOTS, 'nfr005-create-form.png'), fullPage: true });
   const pathBefore = new URL(page.url()).pathname;
-  await form.getByRole('button', { name: 'Tạo Task' }).click();
+  await form.getByRole('button', { name: 'Create task' }).click();
   await expect
-    .poll(() => ctx.services.tasks.list().some((t) => t.title === 'Task tạo từ E2E'), { timeout: 10_000 })
+    .poll(() => ctx.services.tasks.list().some((t) => t.title === 'Task created from E2E'), { timeout: 10_000 })
     .toBe(true);
   expect(new URL(page.url()).pathname).toBe(pathBefore);
   await page.context().close();
@@ -118,21 +120,24 @@ scenario('[4.3] Truy vết số liệu', async () => {
   const page = await newPage();
   await page.goto(`${baseUrl}/`);
   const spendable = ctx.services.ledger.balances().spendable;
-  const link = page.locator('a[href="/rewards#transactions"]', { hasText: String(spendable) }).first();
+  // Dashboard "Recent XP" card → "View all" opens the Rewards XP history.
+  const link = page.locator('a[href="/rewards#transactions"]').first();
   await link.click();
   await expect.poll(() => page.url()).toContain('/rewards#transactions');
   await expect.poll(() => page.locator('#transactions').isVisible(), { timeout: 10_000 }).toBe(true);
-  // Tổng giao dịch nguồn bằng số đã hiển thị
+  // The XP balance shown on Rewards equals the sum of the source transactions
+  await expect.poll(() => page.getByText(spendable.toLocaleString('en-US'), { exact: true }).first().isVisible()).toBe(true);
   const all = ctx.services.ledger.listXp({ pageSize: 10_000 }).items;
   expect(all.reduce((a, t) => a + t.spendableDelta, 0)).toBe(spendable);
   await page.screenshot({ path: join(SHOTS, 'nfr43-transactions.png'), fullPage: true });
   await page.context().close();
 });
 
-scenario('[NFR-011] Dark Mode (Could) — removed in Phase 7: app is always light', async () => {
+scenario('[NFR-011] Dark Mode (Could)', async () => {
   const page = await newPage();
   await page.goto(`${baseUrl}/`);
-  expect(await page.getByRole('button', { name: /giao diện/ }).count()).toBe(0);
+  // Phase 7: dark mode removed, the app is always light
+  expect(await page.getByRole('button', { name: /theme|dark/i }).count()).toBe(0);
   expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
   await page.screenshot({ path: join(SHOTS, 'nfr011-light-dashboard.png'), fullPage: true });
   await page.context().close();
@@ -140,7 +145,7 @@ scenario('[NFR-011] Dark Mode (Could) — removed in Phase 7: app is always ligh
 
 scenario('[NFR-006] Màn hình 1366×768', async () => {
   const page = await newPage();
-  const routes = ['/', '/goals', '/tasks', '/rewards', '/activity', '/settings'];
+  const routes = ['/', '/goals', '/tasks', '/rewards', '/settings'];
   const overflow: string[] = [];
   for (const r of routes) {
     await page.goto(`${baseUrl}${r}`);

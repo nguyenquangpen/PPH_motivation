@@ -25,7 +25,7 @@ function OauthClientForm({ q, onSaved }: { q: UseQueryResult<{ clientId: string 
     onSuccess: () => { setSecret(''); toast('OAuth client saved'); onSaved(); return inv(['calendar']); },
   });
   return (
-    <div className="rounded-md border border-slate-200 p-3 dark:border-slate-700">
+    <div className="rounded-md border border-slate-200 p-3">
       <h3 className="mb-1 font-semibold">OAuth client</h3>
       <ol className="mb-2 list-decimal pl-5 text-xs muted">
         <li>Open the Google Cloud Console and create a new project.</li>
@@ -131,7 +131,7 @@ export function CalendarSection() {
           </div>
         </div>
       )}
-      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{st.error}</p>}
+      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-rose-600">{st.error}</p>}
       {(!oauthConfigured || editOauth) && !oauth.isPending ? (
         <OauthClientForm q={oauth} onSaved={() => setEditOauth(false)} />
       ) : oauthConfigured ? (
@@ -148,6 +148,23 @@ export function CalendarSection() {
 const WEEKDAY_LABEL: Record<Weekday, string> = {
   mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
 };
+
+const TIME_24H = /^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/;
+
+/** 24-hour "HH:mm" text field (a native time input shows 12h in some browsers); only valid values are passed up. */
+function TimeField({ value, label, onValid }: { value: string; label: string; onValid: (v: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const bad = !TIME_24H.test(draft);
+  return (
+    <input
+      type="text" inputMode="numeric" maxLength={5} placeholder="HH:mm" className="w-20 text-center tabular-nums"
+      value={draft} aria-label={label} aria-invalid={bad || undefined} title="24-hour time, e.g. 09:00"
+      onChange={(e) => { setDraft(e.target.value); if (TIME_24H.test(e.target.value)) onValid(e.target.value); }}
+      onBlur={() => bad && setDraft(value)}
+    />
+  );
+}
 
 export function WorkingHoursEditor({ initial }: { initial: WorkingHours }) {
   const toast = useToast();
@@ -169,14 +186,14 @@ export function WorkingHoursEditor({ initial }: { initial: WorkingHours }) {
             {(wh[d] ?? []).length === 0 && <span className="text-xs muted">Off</span>}
             {(wh[d] ?? []).map((w, i) => (
               <span key={i} className="flex items-center gap-1">
-                <input
-                  type="time" className="w-36" value={w.start} aria-label={`${WEEKDAY_LABEL[d]} start ${i + 1}`}
-                  onChange={(e) => setDay(d, (ws) => ws.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}
+                <TimeField
+                  value={w.start} label={`${WEEKDAY_LABEL[d]} start ${i + 1}`}
+                  onValid={(v) => setDay(d, (ws) => ws.map((x, j) => (j === i ? { ...x, start: v } : x)))}
                 />
                 –
-                <input
-                  type="time" className="w-36" value={w.end === '24:00' ? '23:59' : w.end} aria-label={`${WEEKDAY_LABEL[d]} end ${i + 1}`}
-                  onChange={(e) => setDay(d, (ws) => ws.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))}
+                <TimeField
+                  value={w.end} label={`${WEEKDAY_LABEL[d]} end ${i + 1}`}
+                  onValid={(v) => setDay(d, (ws) => ws.map((x, j) => (j === i ? { ...x, end: v } : x)))}
                 />
                 <button className="btn-ghost btn-sm" aria-label={`Remove ${WEEKDAY_LABEL[d]} slot ${i + 1}`} onClick={() => setDay(d, (ws) => ws.filter((_, j) => j !== i))}>✕</button>
               </span>

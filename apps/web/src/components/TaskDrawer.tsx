@@ -44,7 +44,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
     <div className="fixed inset-0 z-30 bg-black/30" onMouseDown={onClose}>
       <aside
         role="dialog" aria-label="Task details"
-        className={`absolute right-0 top-0 h-full max-w-full border-l border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 ${rz.dragging ? 'select-none' : ''}`}
+        className={`absolute right-0 top-0 h-full max-w-full border-l border-slate-200 bg-white shadow-xl ${rz.dragging ? 'select-none' : ''}`}
         style={{ width: rz.width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -82,7 +82,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
 
                 {t.description && <p className="whitespace-pre-wrap rounded-xl bg-surface p-3 text-sm">{t.description}</p>}
 
-                <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+                <dl className="divide-y divide-slate-100">
                   <Row label="Deadline">{t.deadline ? fmtDateTime(t.deadline, tz) : 'None'}</Row>
                   <Row label="Goal">{t.goalId ? <Link className="link" to={`/goals/${t.goalId}`}>{goal ? goalLabel(goal) : 'View Goal'}</Link> : '—'}</Row>
                   <Row label="Priority">{PRIORITY_LABEL[t.priority]}</Row>
