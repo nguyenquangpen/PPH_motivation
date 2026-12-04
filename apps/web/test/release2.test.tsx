@@ -27,7 +27,7 @@ describe('Release 2 UI', () => {
     renderWithProviders(<SuggestionsDialog taskId="t-1" onClose={() => {}} />);
     expect(await screen.findAllByTestId('suggestion-option')).toHaveLength(2);
     expect(screen.getByText(/thiếu 10 phút/)).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Chọn' })[1]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Choose' })[1]!);
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/suggestions/apply'))).toBe(true));
     const post = calls.find((c) => c.url.endsWith('/suggestions/apply'))!;
     expect(post.body).toEqual({ sessions: sugg.options[1]!.sessions });
@@ -41,8 +41,8 @@ describe('Release 2 UI', () => {
       (c) => (c.method === 'POST' ? { status: 409, body: { error: { code: 'CONFLICT', message: 'Conflict' } } } : undefined),
     );
     renderWithProviders(<SuggestionsDialog taskId="t-1" onClose={() => {}} />);
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Chọn' }))[0]!);
-    expect(await screen.findByText(/Lịch đã thay đổi, tải lại gợi ý/)).toBeInTheDocument();
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Choose' }))[0]!);
+    expect(await screen.findByText(/The calendar changed\. Reload the suggestions\./)).toBeInTheDocument();
   });
 
   it('link event dialog lists Owner events and links the chosen one', async () => {
@@ -60,7 +60,7 @@ describe('Release 2 UI', () => {
     const get = calls.find((c) => c.url.startsWith('/api/v1/calendar/events?'))!;
     const u = new URL(get.url, 'http://x');
     expect(Date.parse(u.searchParams.get('to')!) - Date.parse(u.searchParams.get('from')!)).toBe(30 * 86_400_000);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Chọn' })[0]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Choose' })[0]!);
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/sessions/link'))).toBe(true));
     expect(calls.find((c) => c.url.endsWith('/sessions/link'))!.body).toEqual({ eventId: 'ev-1' });
   });
@@ -92,6 +92,6 @@ describe('Release 2 UI', () => {
     mockFetch(settingsHandler, (c) => (c.method === 'PUT' ? { status: 400, body: { error: { code: 'VALIDATION', message: 'Khung giờ chồng nhau (Thứ 2)' } } } : undefined));
     renderWithProviders(<WorkingHoursEditor initial={DEFAULT_SETTINGS.workingHours} />);
     await userEvent.click(screen.getByRole('button', { name: 'Lưu giờ làm việc' }));
-    expect(await screen.findByText('Khung giờ chồng nhau (Thứ 2)')).toBeInTheDocument();
+    expect(await screen.findByText('Some of the information is not valid. Please check it and try again.')).toBeInTheDocument();
   });
 });

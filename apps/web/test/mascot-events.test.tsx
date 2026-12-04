@@ -126,7 +126,7 @@ describe('Sócc reacts to events', () => {
     mockFetch(settingsHandler, tasksHandler(() => 0), feedHandler(() => []),
       (c) => (c.method === 'POST' && c.url.endsWith('/complete') ? { body: task } : undefined));
     renderWithProviders(<><Mascot /><CompleteButton task={makeTask({ title: 'Dọn bàn' })} /></>);
-    fireEvent.click(await screen.findByRole('button', { name: /hoàn thành/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /complete/i }));
     await vi.waitFor(() => expect(matches(text(), 'task_done')).toBe(true));
   });
 

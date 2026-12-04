@@ -51,7 +51,7 @@ describe('Tasks list and board (Outcrowd style)', () => {
     mockFetch(...base);
     renderWithProviders(<TasksPage />, '/tasks?tab=today');
     await userEvent.click(await screen.findByText('Việc không hạn'));
-    expect(await screen.findByRole('dialog', { name: 'Chi tiết Task' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Task details' })).toBeInTheDocument();
   });
 
   it('dragging a normal task onto "Tomorrow" PATCHes its deadline', async () => {
@@ -77,10 +77,10 @@ describe('Tasks list and board (Outcrowd style)', () => {
     const row = (await screen.findByText('Việc quá hạn')).closest('li')!;
     fireEvent.dragStart(row);
     fireEvent.drop(await screen.findByText('Tomorrow'));
-    const dlg = await screen.findByRole('dialog', { name: /Review Task quá hạn/ });
-    expect(dlg).toHaveTextContent(/trừ ngay toàn bộ XP/);
+    const dlg = await screen.findByRole('dialog', { name: /Review overdue task/ });
+    expect(dlg).toHaveTextContent(/deducts all of this task's XP right away/);
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
-    expect(within(dlg).getByRole('button', { name: 'Deadline mới' })).toHaveTextContent(DateTime.now().plus({ days: 1 }).toFormat('dd/MM/yyyy'));
+    expect(within(dlg).getByRole('button', { name: 'New deadline' })).toHaveTextContent(DateTime.now().plus({ days: 1 }).setLocale('en').toFormat('dd MMM yyyy'));
   });
 
   it('board: columns by status; dragging a TODO card to "In Progress" calls start; backwards is refused', async () => {

@@ -5,8 +5,10 @@ import { Priority, type CreateTaskInput, type TaskDto, type UpdateTaskInput } fr
 import { api } from '../api/endpoints';
 import { isApiError } from '../api/client';
 import { qk, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
-import { expectedXp, expectedXpLabel, XP_HELP } from '../lib/xp';
+import { expectedXp, HIGH_RULE_HINT, xpChipLabel } from '../lib/xp';
 import { isoToLocalInput, localInputToIso, PRIORITY_LABEL } from '../lib/format';
+import { goalLabel } from '../lib/goalLabel';
+import { errorMessage } from '../api/client';
 import { ErrorText, Field, useToast } from './ui';
 import { MissedReviewDialog } from './taskActions';
 
@@ -34,8 +36,8 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   const [mode, setMode] = useState<DeadlineMode>(task?.deadline ? 'datetime' : 'none');
   const [deadlineDate, setDeadlineDate] = useState('');
   const [deadlineDt, setDeadlineDt] = useState(isoToLocalInput(task?.deadline, tz));
-  const [showMore, setShowMore] = useState(!!task || !!defaultGoalId);
-  // Task quá hạn: đổi deadline không PATCH trực tiếp mà mở Missed Review với hạn mới điền sẵn.
+  const [showMore, setShowMore] = useState(false);
+  // Overdue task: changing the deadline opens Missed Review with the new deadline pre-filled instead of PATCHing.
   const [review, setReview] = useState<{ deadline: string | null } | null>(null);
 
   const milestones = useQuery({
@@ -46,7 +48,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
 
   const est = toInt(estimated);
   const act = toInt(actual);
-  // XP dự kiến = ưu tiên × mức XP của Goal đang chọn (không chọn → "Việc chung", mức Thấp). Thời lượng không ảnh hưởng.
+  // Expected XP = priority × XP level of the chosen Goal (none chosen → General, Low level). Duration does not matter.
   const goalLevel = (goalId ? goals.data?.find((g) => g.id === goalId) : goals.data?.find((g) => g.isSystem))?.xpLevel ?? 'LOW';
   const preview = useMemo(() => expectedXp(priority, goalLevel), [priority, goalLevel]);
 
@@ -69,7 +71,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         deadline: deadlineValue(),
       };
       if (task) {
-        // Chỉ gửi các trường đã sửa (deadline giữ nguyên → không gửi, tránh luật "deadline tương lai").
+        // Send only the edited fields (unchanged deadline is not sent, to avoid the "future deadline" rule).
         const patch: UpdateTaskInput = {};
         if (base.title !== task.title) patch.title = base.title;
         if (base.priority !== task.priority) patch.priority = base.priority;
@@ -104,7 +106,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         setReview(pendingReview.current);
         return inv(TASK_CHANGE);
       }
-      toast(task ? 'Đã lưu Task' : 'Đã tạo Task');
+      toast(task ? 'Task saved' : 'Task created');
       if (!task) {
         setTitle(''); setDescription(''); setMilestoneIds([]); setMode('none');
       }
@@ -114,93 +116,99 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
   });
 
   const formError =
-    !title.trim() ? 'Nhập tiêu đề' :
-    priority === 'HIGH' && !hasDeadline ? 'Task Cao cần có deadline' :
-    est == null || est < 1 || est > 1440 ? 'Thời lượng ước tính phải là số nguyên 1–1.440 phút' :
-    actual && (act == null || act < 1 || act > 1440) ? 'Thời lượng thực tế phải là số nguyên 1–1.440 phút' : null;
+    !title.trim() ? 'Enter a title' :
+    priority === 'HIGH' && !hasDeadline ? 'High priority tasks need a deadline' :
+    est == null || est < 1 || est > 1440 ? 'Estimate must be a whole number from 1 to 1,440 minutes' :
+    actual && (act == null || act < 1 || act > 1440) ? 'Actual duration must be a whole number from 1 to 1,440 minutes' : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!formError) m.mutate();
   };
 
-
   return (
     <>
     {review && task && (
       <MissedReviewDialog task={task} initialDeadline={review.deadline} onClose={() => { setReview(null); onDone?.(task); }} />
     )}
-    <form onSubmit={submit} className="flex flex-col gap-3" aria-label={task ? 'Sửa Task' : 'Tạo Task'}>
+    <form onSubmit={submit} className="flex flex-col gap-4" aria-label={task ? 'Edit task' : 'Create task'}>
       {completed && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-          Task đã hoàn thành: sửa Goal, ưu tiên hoặc Milestone sẽ đảo XP/Contribution cũ và tính lại theo giá trị mới. Thời điểm hoàn thành và Streak không đổi.
+        <p className="rounded-xl bg-org-soft px-3 py-2 text-sm text-[#8a4f0f]">
+          This task is done: changing its Goal, priority or Milestones reverses the old XP and recalculates it with the new values. The completion time and streak stay the same.
         </p>
       )}
-      <div className="grid grid-cols-12 gap-3">
-        <Field label="Tiêu đề" className="col-span-12 lg:col-span-6">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus={!task} />
-        </Field>
-        <div className="col-span-6 lg:col-span-3 flex flex-col gap-1" role="radiogroup" aria-label="Độ ưu tiên">
-          <span className="text-sm font-medium">Độ ưu tiên</span>
-          <div className="flex gap-1">
+      <Field label="Title">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus={!task} />
+      </Field>
+
+      <div className="flex flex-col gap-1" role="radiogroup" aria-label="Priority">
+        <span className="text-sm font-medium">Priority</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="seg">
             {[...Priority].reverse().map((p) => (
               <button
-                key={p} type="button" role="radio" aria-checked={priority === p}
-                className={priority === p ? 'btn-primary flex-1' : 'btn-ghost flex-1'}
+                key={p} type="button" role="radio" aria-checked={priority === p} aria-pressed={priority === p}
+                className="seg-item disabled:opacity-40"
                 disabled={p === 'HIGH' && priority !== 'HIGH' && !hasDeadline}
-                title={p === 'HIGH' && !hasDeadline ? 'Task Cao cần có deadline — chọn ngày ở "Trường tùy chọn"' : undefined}
+                title={p === 'HIGH' && !hasDeadline ? 'High priority tasks need a deadline. Set one first.' : undefined}
                 onClick={() => setPriority(p)}
               >
                 {PRIORITY_LABEL[p]}
               </button>
             ))}
           </div>
-          {!hasDeadline && <span className="text-xs muted">Muốn chọn “Cao”: đặt deadline trước (tối đa 3 Task Cao mỗi ngày).</span>}
+          <span className="pill-pri" data-testid="expected-xp">{xpChipLabel(preview)}</span>
         </div>
-        <Field label="Thời lượng ước tính (phút)" className="col-span-6 lg:col-span-3">
-          <input type="number" min={1} max={1440} value={estimated} onChange={(e) => setEstimated(e.target.value)} />
-        </Field>
-        <div className="col-span-12 flex flex-wrap items-center gap-2">
-          <div className="rounded-md bg-indigo-50 px-3 py-1.5 text-sm dark:bg-indigo-950/50" data-testid="expected-xp">
-            XP dự kiến: <strong>{expectedXpLabel(preview)}</strong>
-          </div>
-          <span className="text-xs muted">{XP_HELP}</span>
-        </div>
+        <span className="text-xs muted">{HIGH_RULE_HINT}</span>
       </div>
 
-      <button type="button" className="self-start text-sm link" onClick={() => setShowMore((s) => !s)}>
-        {showMore ? '▾ Ẩn trường tùy chọn' : '▸ Trường tùy chọn (Goal, Milestone, deadline, mô tả)'}
+      <div className="grid grid-cols-12 gap-3">
+        <div className="col-span-12 flex flex-col gap-1 sm:col-span-7">
+          <span className="text-sm font-medium">Deadline</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={mode} aria-label="Deadline type"
+              onChange={(e) => { const v = e.target.value as DeadlineMode; setMode(v); if (v === 'none' && priority === 'HIGH') setPriority('MEDIUM'); }}
+            >
+              <option value="none">No deadline</option>
+              <option value="date">Date only (23:59)</option>
+              <option value="datetime">Date and time</option>
+            </select>
+            {mode === 'date' && <input type="date" value={deadlineDate} onChange={(e) => setDeadlineDate(e.target.value)} aria-label="Deadline date" />}
+            {mode === 'datetime' && <DateTimePicker label="Deadline date and time" value={deadlineDt} onChange={setDeadlineDt} />}
+          </div>
+          {mode !== 'none' && <span className="text-xs muted">Time zone: {tz}</span>}
+        </div>
+        <Field label="Goal" className="col-span-12 sm:col-span-5">
+          <select value={goalId === generalGoalId ? '' : goalId} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
+            <option value="">General (default)</option>
+            {(goals.data ?? []).filter((g) => !g.isSystem).map((g) => <option key={g.id} value={g.id}>{goalLabel(g)}</option>)}
+          </select>
+        </Field>
+      </div>
+
+      <button type="button" className="self-start text-sm link" aria-expanded={showMore} onClick={() => setShowMore((s) => !s)}>
+        {showMore ? '▾ Hide more options' : '▸ More options'}
       </button>
 
       {showMore && (
-        <div className="grid grid-cols-12 gap-3 rounded-md border border-dashed border-slate-300 p-3 dark:border-slate-700">
-          <Field label="Goal" className="col-span-6">
-            <select value={goalId === generalGoalId ? '' : goalId} onChange={(e) => { setGoalId(e.target.value); setMilestoneIds([]); }}>
-              <option value="">— Việc chung (mặc định) —</option>
-              {(goals.data ?? []).filter((g) => !g.isSystem).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-            </select>
+        <div className="grid grid-cols-12 gap-3 rounded-xl bg-surface p-3">
+          <Field label="Estimate (minutes)" className="col-span-6">
+            <input type="number" min={1} max={1440} value={estimated} onChange={(e) => setEstimated(e.target.value)} />
           </Field>
-          <div className="col-span-6 flex flex-col gap-1">
-            <span className="text-sm font-medium">Deadline</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={mode} aria-label="Loại deadline"
-                onChange={(e) => { const v = e.target.value as DeadlineMode; setMode(v); if (v === 'none' && priority === 'HIGH') setPriority('MEDIUM'); }}
-              >
-                <option value="none">Không có</option>
-                <option value="date">Chỉ ngày (23:59)</option>
-                <option value="datetime">Ngày giờ</option>
-              </select>
-              {mode === 'date' && <input type="date" value={deadlineDate} onChange={(e) => setDeadlineDate(e.target.value)} aria-label="Ngày deadline" />}
-              {mode === 'datetime' && <DateTimePicker label="Ngày giờ deadline" value={deadlineDt} onChange={setDeadlineDt} />}
-            </div>
-            <span className="text-xs muted">Múi giờ {tz}</span>
-          </div>
+          {task && (
+            <Field label="Actual duration (minutes)" className="col-span-6">
+              <input type="number" min={1} max={1440} value={actual} onChange={(e) => setActual(e.target.value)} />
+            </Field>
+          )}
+          <Field label="Description" className="col-span-12">
+            <textarea rows={2} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
           {goalId && (
             <div className="col-span-12">
-              <span className="text-sm font-medium">Milestone</span>
+              <span className="text-sm font-medium">Milestones</span>
               {(milestones.data ?? []).length === 0 ? (
-                <p className="text-xs muted">Goal này chưa có Milestone.</p>
+                <p className="text-xs muted">This Goal has no Milestones yet.</p>
               ) : (
                 <div className="mt-1 flex flex-wrap gap-3">
                   {(milestones.data ?? []).map((ms) => (
@@ -216,30 +224,22 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
               )}
             </div>
           )}
-          {task && (
-            <Field label="Thời lượng thực tế (phút)" className="col-span-4">
-              <input type="number" min={1} max={1440} value={actual} onChange={(e) => setActual(e.target.value)} />
-            </Field>
-          )}
-          <Field label="Mô tả" className="col-span-12">
-            <textarea rows={2} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} />
-          </Field>
         </div>
       )}
 
       {isApiError(m.error) && m.error.code === 'HIGH_PRIORITY_LIMIT' ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-          <span>{m.error.message}</span>
-          <button type="button" className="btn-ghost btn-sm" onClick={() => { setPriority('MEDIUM'); m.reset(); }}>Hạ xuống Trung bình</button>
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#fff1f1] px-3 py-2 text-sm text-[#b4232a]">
+          <span>{errorMessage(m.error)}</span>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => { setPriority('MEDIUM'); m.reset(); }}>Lower to Medium</button>
         </div>
       ) : (
         <ErrorText error={m.error} />
       )}
       <div className="flex items-center justify-end gap-2">
-        {formError && title && <span className="text-xs text-rose-600">{formError}</span>}
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Hủy</button>}
+        {formError && title && <span className="text-xs text-red">{formError}</span>}
+        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>}
         <button type="submit" className="btn-primary" disabled={!!formError || m.isPending}>
-          {task ? 'Lưu' : 'Tạo Task'}
+          {task ? 'Save' : 'Create task'}
         </button>
       </div>
     </form>
