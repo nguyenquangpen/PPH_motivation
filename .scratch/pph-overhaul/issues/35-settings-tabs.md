@@ -4,10 +4,10 @@
 
 **Blocked by:** 27 — Nền tảng giao diện mới
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tab theo hash (#general mặc định), giữ khi tải lại trang
-- [ ] General: múi giờ, bật/tắt phạt. Character: bật Sócc, chọn con, tên. Working hours. Google: Connect/Disconnect, trạng thái đồng bộ; ô Client ID/Secret chỉ hiện khi chưa cấu hình (có link "Change OAuth client" để mở lại)
-- [ ] Integrations: nội dung trang Integrations cũ; /integrations chuyển tới #integrations
-- [ ] Advanced: lý do bỏ lỡ, danh mục Goal, check-in
-- [ ] Seam B: settings, mascot-character, release2 cập nhật; test tab theo hash
+- [x] Tab theo hash (#general mặc định), giữ khi tải lại trang
+- [x] General: múi giờ, bật/tắt phạt. Character: bật Sócc, chọn con, tên. Working hours. Google: Connect/Disconnect, trạng thái đồng bộ; ô Client ID/Secret chỉ hiện khi chưa cấu hình (có link "Change OAuth client" để mở lại)
+- [x] Integrations: nội dung trang Integrations cũ; /integrations chuyển tới #integrations
+- [x] Advanced: lý do bỏ lỡ, danh mục Goal, check-in
+- [x] Seam B: settings, mascot-character, release2 cập nhật; test tab theo hash

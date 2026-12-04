@@ -9,6 +9,13 @@ export function fmtDateTime(iso: string | null | undefined, tz: string): string 
   return d.isValid ? d.setLocale('en').toFormat('dd MMM yyyy HH:mm') : iso;
 }
 
+/** English display form: '17 Aug 2026 14:30' (24h). */
+export function fmtDateTimeEn(iso: string | null | undefined, tz: string): string {
+  if (!iso) return '—';
+  const d = DateTime.fromISO(iso, { setZone: true }).setZone(tz).setLocale('en');
+  return d.isValid ? d.toFormat('d MMM yyyy HH:mm') : iso;
+}
+
 /** Calendar date 'YYYY-MM-DD' → 'dd/MM/yyyy' (no timezone shift). */
 export function fmtDate(date: string | null | undefined): string {
   if (!date) return '—';

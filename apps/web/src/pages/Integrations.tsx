@@ -5,18 +5,18 @@ import { api, type IntegrationEventFilters, type RuleInput } from '../api/endpoi
 import { qk, useGoals, useInvalidate, useTimezone, XP_CHANGE } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { Badge, Empty, ErrorText, Field, Modal, Pagination, QueryView, useToast } from '../components/ui';
-import { endOfDayIso, fmtDateTime, startOfDayIso } from '../lib/format';
+import { endOfDayIso, fmtDateTimeEn as fmtDateTime, startOfDayIso } from '../lib/format';
 
 const APP_STATUS: Record<IntegrationAppStatus, { label: string; color: string }> = {
-  ACTIVE: { label: 'Hoạt động', color: 'green' },
-  INACTIVE: { label: 'Không hoạt động', color: 'amber' },
-  NO_DATA: { label: 'Chưa có dữ liệu', color: 'gray' },
+  ACTIVE: { label: 'Active', color: 'green' },
+  INACTIVE: { label: 'Inactive', color: 'amber' },
+  NO_DATA: { label: 'No data', color: 'gray' },
 };
 const EVENT_STATUS: Record<IntegrationEventStatus, { label: string; color: string }> = {
-  RECEIVED: { label: 'Đã nhận', color: 'blue' },
-  PROCESSED: { label: 'Đã xử lý', color: 'green' },
-  IGNORED: { label: 'Bỏ qua', color: 'gray' },
-  FAILED: { label: 'Lỗi', color: 'red' },
+  RECEIVED: { label: 'Received', color: 'blue' },
+  PROCESSED: { label: 'Processed', color: 'green' },
+  IGNORED: { label: 'Ignored', color: 'gray' },
+  FAILED: { label: 'Failed', color: 'red' },
 };
 const EVENT_TYPES = ['vocabulary.learned', 'lesson.completed', 'learning.session.completed'];
 /** Fixed (hidden) session length used when an event carries no duration. */
@@ -26,19 +26,19 @@ type RuleUnit = { mode: 'PER_UNIT'; field: 'count' | 'duration_minutes'; unit: s
 /** The event type decides how a rule counts: per word, per minute, or a fixed value per event. */
 export function unitFor(eventType: string): RuleUnit {
   switch (eventType.trim()) {
-    case 'vocabulary.learned': return { mode: 'PER_UNIT', field: 'count', unit: 'từ' };
-    case 'learning.session.completed': return { mode: 'PER_UNIT', field: 'duration_minutes', unit: 'phút' };
-    case 'lesson.completed': return { mode: 'FIXED', unit: 'bài' };
-    default: return { mode: 'FIXED', unit: 'sự kiện' };
+    case 'vocabulary.learned': return { mode: 'PER_UNIT', field: 'count', unit: 'word' };
+    case 'learning.session.completed': return { mode: 'PER_UNIT', field: 'duration_minutes', unit: 'minute' };
+    case 'lesson.completed': return { mode: 'FIXED', unit: 'lesson' };
+    default: return { mode: 'FIXED', unit: 'event' };
   }
 }
 
-/** "Khi app X gửi Y, mỗi <đơn vị> = N đóng góp cho mục tiêu Z" */
+/** "When app X sends Y, each <unit> = N contribution to goal Z" */
 export function RuleSentence({ r }: { r: Pick<RuleDto, 'appName' | 'eventType' | 'goalTitle' | 'mode' | 'factor' | 'fixed'> }) {
   const u = unitFor(r.eventType);
   const x = r.mode === 'PER_UNIT' ? r.factor ?? 1 : r.fixed ?? 0;
   return (
-    <>Khi app <strong>{r.appName}</strong> gửi <strong className="font-mono text-xs">{r.eventType}</strong>, mỗi <strong>{u.unit}</strong> = <strong>{x}</strong> đóng góp cho mục tiêu <strong>{r.goalTitle}</strong></>
+    <>When app <strong>{r.appName}</strong> sends <strong className="font-mono text-xs">{r.eventType}</strong>, each <strong>{u.unit}</strong> = <strong>{x}</strong> contribution to goal <strong>{r.goalTitle}</strong></>
   );
 }
 
@@ -51,15 +51,15 @@ export function KeyCreatedDialog({ keyValue, onClose }: { keyValue: string; onCl
     try { await navigator.clipboard.writeText(keyValue); setCopied(true); } catch { setCopied(false); }
   };
   return (
-    <Modal title="Key mới" onClose={onClose}>
+    <Modal title="New key" onClose={onClose}>
       <p className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-        Key chỉ hiển thị một lần. Hãy sao chép và lưu lại ngay.
+        The key is shown only once. Copy and save it now.
       </p>
       <div className="flex items-center gap-2">
         <code className="min-w-0 flex-1 break-all rounded bg-slate-100 px-2 py-1.5 text-sm dark:bg-slate-800" data-testid="created-key">{keyValue}</code>
-        <button className="btn-primary btn-sm" onClick={copy}>{copied ? 'Đã sao chép' : 'Sao chép'}</button>
+        <button className="btn-primary btn-sm" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
       </div>
-      <div className="mt-3 flex justify-end"><button className="btn-ghost btn-sm" onClick={onClose}>Đóng</button></div>
+      <div className="mt-3 flex justify-end"><button className="btn-ghost btn-sm" onClick={onClose}>Close</button></div>
     </Modal>
   );
 }
@@ -73,12 +73,12 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
   const [created, setCreated] = useState<string | null>(null);
   const onError = (e: unknown) => toast(errorMessage(e), 'error');
   const refresh = () => inv(['integrations']);
-  const del = useMutation({ mutationFn: () => api.deleteApp(app.id), onSuccess: () => { toast('Đã xóa app'); return refresh(); }, onError });
+  const del = useMutation({ mutationFn: () => api.deleteApp(app.id), onSuccess: () => { toast('App deleted'); return refresh(); }, onError });
   const createKey = useMutation({
     mutationFn: () => api.createKey(app.id, keyName.trim()),
     onSuccess: (k) => { setKeyName(''); setCreated(k.key); return refresh(); }, onError,
   });
-  const revoke = useMutation({ mutationFn: api.revokeKey, onSuccess: () => { toast('Đã thu hồi key'); return refresh(); }, onError });
+  const revoke = useMutation({ mutationFn: api.revokeKey, onSuccess: () => { toast('Key revoked'); return refresh(); }, onError });
   const st = APP_STATUS[app.status] ?? { label: app.status, color: 'gray' };
   return (
     <li className="rounded-md border border-slate-200 p-3 dark:border-slate-700">
@@ -86,19 +86,19 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
         <strong>{app.name}</strong>
         <code className="text-xs muted">{app.appId}</code>
         <Badge color={st.color}>{st.label}</Badge>
-        <button className="btn-ghost btn-sm ml-auto text-rose-600" onClick={() => window.confirm(`Xóa app “${app.name}”?`) && del.mutate()}>Xóa</button>
+        <button className="btn-ghost btn-sm ml-auto text-rose-600" onClick={() => window.confirm(`Delete app “${app.name}”?`) && del.mutate()}>Delete</button>
       </div>
       <div className="mt-1 flex flex-wrap gap-4 text-xs muted">
-        <span>Hoạt động cuối: {fmtDateTime(app.lastActivityAt, tz)}</span>
+        <span>Last activity: {fmtDateTime(app.lastActivityAt, tz)}</span>
         <span>Heartbeat: {fmtDateTime(app.lastHeartbeatAt, tz)}</span>
-        <span>Sự kiện: {app.eventCount}</span>
-        <span className={app.failedCount > 0 ? 'text-rose-600 dark:text-rose-400' : ''}>Lỗi: {app.failedCount}</span>
+        <span>Events: {app.eventCount}</span>
+        <span className={app.failedCount > 0 ? 'text-rose-600 dark:text-rose-400' : ''}>Failed: {app.failedCount}</span>
       </div>
       <table className="tbl mt-2">
         <colgroup><col /><col className="w-24" /><col className="w-36" /><col className="w-36" /><col className="w-24" /></colgroup>
-        <thead><tr><th>Key</th><th>Đuôi</th><th>Tạo lúc</th><th>Thu hồi</th><th></th></tr></thead>
+        <thead><tr><th>Key</th><th>Ends in</th><th>Created</th><th>Revoked</th><th></th></tr></thead>
         <tbody>
-          {(app.keys ?? []).length === 0 && <tr><td colSpan={5} className="muted">Chưa có key.</td></tr>}
+          {(app.keys ?? []).length === 0 && <tr><td colSpan={5} className="muted">No keys yet.</td></tr>}
           {(app.keys ?? []).map((k) => (
             <tr key={k.id} className={k.revokedAt ? 'opacity-60' : ''}>
               <td>{k.name}</td>
@@ -106,15 +106,15 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
               <td className="text-xs">{fmtDateTime(k.createdAt, tz)}</td>
               <td className="text-xs">{k.revokedAt ? fmtDateTime(k.revokedAt, tz) : '—'}</td>
               <td className="text-right">
-                {!k.revokedAt && <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm(`Thu hồi key “${k.name}”?`) && revoke.mutate(k.id)}>Thu hồi</button>}
+                {!k.revokedAt && <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm(`Revoke key “${k.name}”?`) && revoke.mutate(k.id)}>Revoke</button>}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       <form className="mt-2 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (keyName.trim()) createKey.mutate(); }}>
-        <input className="w-60" placeholder="Tên key" maxLength={50} value={keyName} onChange={(e) => setKeyName(e.target.value)} aria-label={`Tên key ${app.name}`} />
-        <button className="btn-ghost btn-sm" disabled={!keyName.trim() || createKey.isPending}>Tạo key</button>
+        <input className="w-60" placeholder="Key name" maxLength={50} value={keyName} onChange={(e) => setKeyName(e.target.value)} aria-label={`Key name ${app.name}`} />
+        <button className="btn-ghost btn-sm" disabled={!keyName.trim() || createKey.isPending}>Create key</button>
       </form>
       {created && <KeyCreatedDialog keyValue={created} onClose={() => setCreated(null)} />}
     </li>
@@ -129,22 +129,22 @@ function AppsSection() {
   const [appId, setAppId] = useState('');
   const add = useMutation({
     mutationFn: () => api.createApp({ name: name.trim(), appId: appId.trim() }),
-    onSuccess: () => { setName(''); setAppId(''); toast('Đã đăng ký app'); return inv(['integrations']); },
+    onSuccess: () => { setName(''); setAppId(''); toast('App registered'); return inv(['integrations']); },
   });
   return (
     <section className="card">
-      <h2 className="card-title">App đã đăng ký</h2>
-      <QueryView q={q} unavailable="Chức năng tích hợp chưa sẵn sàng.">
-        {(apps) => apps.length === 0 ? <Empty>Chưa có app nào.</Empty> : (
+      <h2 className="card-title">Registered apps</h2>
+      <QueryView q={q} unavailable="Integrations are not available yet.">
+        {(apps) => apps.length === 0 ? <Empty>No apps yet.</Empty> : (
           <ul className="flex flex-col gap-3">{apps.map((a) => <AppCard key={a.id} app={a} />)}</ul>
         )}
       </QueryView>
       <form className="mt-3 flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-        <Field label="Tên app"><input className="w-56" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="app_id" hint="a-z, 0-9, dấu gạch ngang, 3–50 ký tự">
+        <Field label="App name"><input className="w-56" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="app_id" hint="a-z, 0-9, hyphens, 3–50 characters">
           <input className="w-56" value={appId} pattern="[a-z0-9\-]{3,50}" onChange={(e) => setAppId(e.target.value)} />
         </Field>
-        <button className="btn-primary mt-6" disabled={!name.trim() || !appId.trim() || add.isPending}>Đăng ký app</button>
+        <button className="btn-primary mt-6" disabled={!name.trim() || !appId.trim() || add.isPending}>Register app</button>
       </form>
       <ErrorText error={add.error} />
     </section>
@@ -177,35 +177,35 @@ export function RuleForm({ rule, onDone }: { rule?: RuleDto; onDone: () => void 
       };
       return rule ? api.updateRule(rule.id, b) : api.createRule(b);
     },
-    onSuccess: async () => { toast(rule ? 'Đã lưu quy tắc' : 'Đã thêm quy tắc'); await inv(['integrations']); onDone(); },
+    onSuccess: async () => { toast(rule ? 'Rule saved' : 'Rule added'); await inv(['integrations']); onDone(); },
   });
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-2 leading-9">
-        <span>Khi app</span>
+        <span>When app</span>
         <select className="w-48" value={d.appRef} onChange={(e) => set({ appRef: e.target.value })} required aria-label="App">
-          <option value="">— Chọn app —</option>
+          <option value="">— Choose app —</option>
           {(apps.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <span>gửi</span>
-        <input className="w-60" list="event-types" value={d.eventType} onChange={(e) => set({ eventType: e.target.value })} required aria-label="Loại sự kiện" placeholder="vocabulary.learned" />
-        <span>, mỗi <strong>{u.unit}</strong> =</span>
+        <span>sends</span>
+        <input className="w-60" list="event-types" value={d.eventType} onChange={(e) => set({ eventType: e.target.value })} required aria-label="Event type" placeholder="vocabulary.learned" />
+        <span>, each <strong>{u.unit}</strong> =</span>
         <input
           className="w-24" type="number" min={u.mode === 'PER_UNIT' ? 0.01 : 0} step={u.mode === 'PER_UNIT' ? 'any' : 1}
-          value={d.amount} onChange={(e) => set({ amount: e.target.value })} required aria-label="Số đóng góp"
+          value={d.amount} onChange={(e) => set({ amount: e.target.value })} required aria-label="Contribution amount"
         />
-        <span>đóng góp cho mục tiêu</span>
+        <span>contribution to goal</span>
         <select className="w-56" value={d.goalId} onChange={(e) => set({ goalId: e.target.value })} required aria-label="Goal">
-          <option value="">— Chọn mục tiêu —</option>
+          <option value="">— Choose goal —</option>
           {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
         </select>
       </p>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={d.enabled} onChange={(e) => set({ enabled: e.target.checked })} />Bật</label>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={d.enabled} onChange={(e) => set({ enabled: e.target.checked })} />Enabled</label>
       <datalist id="event-types">{EVENT_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
       <ErrorText error={save.error} />
       <div className="flex justify-end gap-2">
-        <button type="button" className="btn-ghost btn-sm" onClick={onDone}>Hủy</button>
-        <button className="btn-primary btn-sm" disabled={save.isPending}>Lưu</button>
+        <button type="button" className="btn-ghost btn-sm" onClick={onDone}>Cancel</button>
+        <button className="btn-primary btn-sm" disabled={save.isPending}>Save</button>
       </div>
     </form>
   );
@@ -218,28 +218,28 @@ function RulesSection() {
   const [edit, setEdit] = useState<RuleDto | 'new' | null>(null);
   const del = useMutation({
     mutationFn: api.deleteRule,
-    onSuccess: () => { toast('Đã xóa quy tắc'); return inv(['integrations']); },
+    onSuccess: () => { toast('Rule deleted'); return inv(['integrations']); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   return (
     <section className="card">
       <div className="mb-2 flex items-center">
-        <h2 className="card-title mb-0">Quy tắc quy đổi</h2>
-        <button className="btn-primary btn-sm ml-auto" onClick={() => setEdit('new')}>+ Thêm quy tắc</button>
+        <h2 className="card-title mb-0">Conversion rules</h2>
+        <button className="btn-primary btn-sm ml-auto" onClick={() => setEdit('new')}>+ Add rule</button>
       </div>
-      <QueryView q={q} unavailable="Chức năng quy tắc chưa sẵn sàng.">
-        {(rules) => rules.length === 0 ? <Empty>Chưa có quy tắc.</Empty> : (
+      <QueryView q={q} unavailable="Rules are not available yet.">
+        {(rules) => rules.length === 0 ? <Empty>No rules yet.</Empty> : (
           <table className="tbl">
             <colgroup><col /><col className="w-20" /><col className="w-32" /></colgroup>
-            <thead><tr><th>Quy tắc</th><th>Bật</th><th></th></tr></thead>
+            <thead><tr><th>Rule</th><th>Enabled</th><th></th></tr></thead>
             <tbody>
               {rules.map((r) => (
                 <tr key={r.id}>
                   <td className="text-sm" data-testid="rule-sentence"><RuleSentence r={r} /></td>
-                  <td>{r.enabled ? <Badge color="green">Bật</Badge> : <Badge>Tắt</Badge>}</td>
+                  <td>{r.enabled ? <Badge color="green">On</Badge> : <Badge>Off</Badge>}</td>
                   <td className="text-right">
-                    <button className="btn-ghost btn-sm mr-1" onClick={() => setEdit(r)}>Sửa</button>
-                    <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm('Xóa quy tắc này?') && del.mutate(r.id)}>Xóa</button>
+                    <button className="btn-ghost btn-sm mr-1" onClick={() => setEdit(r)}>Edit</button>
+                    <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm('Delete this rule?') && del.mutate(r.id)}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -248,7 +248,7 @@ function RulesSection() {
         )}
       </QueryView>
       {edit && (
-        <Modal title={edit === 'new' ? 'Thêm quy tắc' : 'Sửa quy tắc'} onClose={() => setEdit(null)} width="max-w-3xl">
+        <Modal title={edit === 'new' ? 'Add rule' : 'Edit rule'} onClose={() => setEdit(null)} width="max-w-3xl">
           <RuleForm rule={edit === 'new' ? undefined : edit} onDone={() => setEdit(null)} />
         </Modal>
       )}
@@ -263,37 +263,37 @@ function EventDrawer({ e, onClose }: { e: IntegrationEventDto; onClose: () => vo
   const toast = useToast();
   const retry = useMutation({
     mutationFn: () => api.retryEvent(e.eventId),
-    onSuccess: async () => { toast('Đã thử lại sự kiện'); await inv(['integrations', ...XP_CHANGE, 'goals', 'goal', 'streak']); onClose(); },
+    onSuccess: async () => { toast('Event retried'); await inv(['integrations', ...XP_CHANGE, 'goals', 'goal', 'streak']); onClose(); },
   });
   const st = EVENT_STATUS[e.status] ?? { label: e.status, color: 'gray' };
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onMouseDown={onClose}>
-      <aside role="dialog" aria-label="Chi tiết sự kiện" className="h-full w-[28rem] max-w-full overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900" onMouseDown={(x) => x.stopPropagation()}>
+      <aside role="dialog" aria-label="Event details" className="h-full w-[28rem] max-w-full overflow-y-auto bg-white p-4 shadow-xl dark:bg-slate-900" onMouseDown={(x) => x.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
-          <h2 className="text-lg font-semibold">Chi tiết sự kiện</h2>
+          <h2 className="text-lg font-semibold">Event details</h2>
           <Badge color={st.color}>{st.label}</Badge>
-          <button className="btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Đóng">✕</button>
+          <button className="btn-ghost btn-sm ml-auto" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <dl className="grid grid-cols-2 gap-2 text-sm">
           <dt className="muted">event_id</dt><dd className="break-all font-mono text-xs">{e.eventId}</dd>
           <dt className="muted">App</dt><dd>{e.appName}</dd>
-          <dt className="muted">Loại</dt><dd className="font-mono text-xs">{e.eventType}</dd>
-          <dt className="muted">Xảy ra lúc</dt><dd>{fmtDateTime(e.occurredAt, tz)}</dd>
-          <dt className="muted">Nhận lúc</dt><dd>{fmtDateTime(e.receivedAt, tz)}</dd>
+          <dt className="muted">Type</dt><dd className="font-mono text-xs">{e.eventType}</dd>
+          <dt className="muted">Occurred</dt><dd>{fmtDateTime(e.occurredAt, tz)}</dd>
+          <dt className="muted">Received</dt><dd>{fmtDateTime(e.receivedAt, tz)}</dd>
           {e.status === 'PROCESSED' ? (
             <>
-              <dt className="muted">Đóng góp</dt><dd>{e.contribution ?? '—'}</dd>
+              <dt className="muted">Contribution</dt><dd>{e.contribution ?? '—'}</dd>
               <dt className="muted">XP</dt><dd>{e.xp ?? '—'}</dd>
               <dt className="muted">Goal</dt><dd className="break-all">{e.goalId ?? '—'}</dd>
             </>
           ) : (
-            <><dt className="muted">Lý do</dt><dd>{e.reason ?? '—'}</dd></>
+            <><dt className="muted">Reason</dt><dd>{e.reason ?? '—'}</dd></>
           )}
         </dl>
         <h3 className="mb-1 mt-3 text-sm font-semibold">Payload</h3>
         <pre className="max-h-96 overflow-auto rounded bg-slate-100 p-2 text-xs dark:bg-slate-800">{JSON.stringify(e.payload, null, 2)}</pre>
         {e.status === 'FAILED' && (
-          <div className="mt-3 flex justify-end"><button className="btn-primary btn-sm" disabled={retry.isPending} onClick={() => retry.mutate()}>Thử lại</button></div>
+          <div className="mt-3 flex justify-end"><button className="btn-primary btn-sm" disabled={retry.isPending} onClick={() => retry.mutate()}>Retry</button></div>
         )}
         <div className="mt-2"><ErrorText error={retry.error} /></div>
       </aside>
@@ -314,31 +314,31 @@ function EventsSection() {
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, page: 1, ...p }));
   return (
     <section className="card">
-      <h2 className="card-title">Lịch sử sự kiện</h2>
+      <h2 className="card-title">Event history</h2>
       <div className="mb-2 flex flex-wrap items-end gap-2">
         <Field label="App">
           <select value={f.appRef} onChange={(e) => set({ appRef: e.target.value })}>
-            <option value="">Tất cả</option>
+            <option value="">All</option>
             {(apps.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </Field>
-        <Field label="Trạng thái">
+        <Field label="Status">
           <select value={f.status} onChange={(e) => set({ status: e.target.value })}>
-            <option value="">Tất cả</option>
+            <option value="">All</option>
             {Object.entries(EVENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </Field>
-        <Field label="Loại"><input list="event-types-f" className="w-52" value={f.type} onChange={(e) => set({ type: e.target.value })} /></Field>
+        <Field label="Type"><input list="event-types-f" className="w-52" value={f.type} onChange={(e) => set({ type: e.target.value })} /></Field>
         <datalist id="event-types-f">{EVENT_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
-        <Field label="Từ ngày"><input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
-        <Field label="Đến ngày"><input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
+        <Field label="From"><input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></Field>
+        <Field label="To"><input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></Field>
       </div>
-      <QueryView q={q} unavailable="Lịch sử sự kiện chưa sẵn sàng.">
-        {(p) => p.items.length === 0 ? <Empty>Chưa có sự kiện.</Empty> : (
+      <QueryView q={q} unavailable="Event history is not available yet.">
+        {(p) => p.items.length === 0 ? <Empty>No events yet.</Empty> : (
           <>
             <table className="tbl">
               <colgroup><col className="w-36" /><col className="w-32" /><col /><col className="w-28" /><col /></colgroup>
-              <thead><tr><th>Xảy ra lúc</th><th>App</th><th>Loại</th><th>Trạng thái</th><th>Kết quả</th></tr></thead>
+              <thead><tr><th>Occurred</th><th>App</th><th>Type</th><th>Status</th><th>Result</th></tr></thead>
               <tbody>
                 {p.items.map((e) => {
                   const st = EVENT_STATUS[e.status] ?? { label: e.status, color: 'gray' };
@@ -348,7 +348,7 @@ function EventsSection() {
                       <td className="truncate">{e.appName}</td>
                       <td className="truncate font-mono text-xs">{e.eventType}</td>
                       <td><Badge color={st.color}>{st.label}</Badge></td>
-                      <td className="truncate text-xs">{e.status === 'PROCESSED' ? `+${e.contribution ?? 0} đóng góp · ${e.xp ?? 0} XP` : e.reason ?? ''}</td>
+                      <td className="truncate text-xs">{e.status === 'PROCESSED' ? `+${e.contribution ?? 0} contribution · ${e.xp ?? 0} XP` : e.reason ?? ''}</td>
                     </tr>
                   );
                 })}
@@ -363,13 +363,13 @@ function EventsSection() {
   );
 }
 
-export function IntegrationsPage() {
+/** Integrations tab content (Settings › Integrations). */
+export function IntegrationsContent() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Tích hợp</h1>
       <p className="text-sm muted">
-        Kết nối app ngoài (ví dụ app học tiếng Nhật) để tự động ghi nhận tiến độ Goal. Đăng ký app, tạo key, rồi gửi tài liệu tích hợp cho app ngoài
-        (<code>docs/integration/2026-11-07-japanese-app-integration.md</code> trong thư mục dự án) — tài liệu mô tả cách gửi sự kiện tới Hub bằng key.
+        Connect outside apps (for example a Japanese learning app) to record Goal progress automatically. Register the app, create a key, then give the
+        integration document (<code>docs/integration/2026-11-07-japanese-app-integration.md</code> in the project folder) to the outside app — it describes how to send events to the Hub with the key.
       </p>
       <AppsSection />
       <RulesSection />
