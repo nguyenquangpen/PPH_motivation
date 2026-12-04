@@ -1,3 +1,4 @@
+import { CheckIcon, PlayIcon, UndoIcon } from '../components/icons';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -89,7 +90,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
         <h2 className="card-title">Actions</h2>
         <div className="flex flex-wrap items-end gap-2">
           {t.status === 'TODO' && (
-            <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}>▶ Start</button>
+            <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}><PlayIcon size={14} /> Start</button>
           )}
           {active && (
             <>
@@ -101,7 +102,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
                 className="btn-success" disabled={!actualValid || complete.isPending}
                 onClick={() => complete.mutate({ id: t.id, actualDuration: actual ? actualNum : undefined })}
               >
-                ✓ Complete
+                <CheckIcon size={14} strokeWidth={2.4} /> Complete
               </button>
               <button className="btn-ghost" onClick={() => setBackdate(true)}>Done yesterday</button>
               <button className="btn-ghost" onClick={() => setCancel(true)}>Cancel task</button>
@@ -112,10 +113,10 @@ function TaskBody({ t }: { t: TaskDetail }) {
             <button className="btn-ghost" onClick={() => setReview(true)}>Change reason</button>
           )}
           {t.status === 'COMPLETED' && (
-            <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Undo</button>
+            <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}><UndoIcon size={14} /> Undo</button>
           )}
           <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>
-          <button className="btn-ghost ml-auto text-red" disabled={del.isPending} onClick={() => window.confirm('Delete this task?') && del.mutate()}>Delete</button>
+          <button className="btn-ghost ml-auto text-red-text" disabled={del.isPending} onClick={() => window.confirm('Delete this task?') && del.mutate()}>Delete</button>
         </div>
         <div className="mt-2"><ErrorText error={actionError} /></div>
       </section>

@@ -15,12 +15,12 @@ function short(v: unknown): string {
 
 const ICONS: [string, string, string][] = [
   ['TASK_', '✓', 'bg-pri-soft text-pri'],
-  ['GOAL_', '◎', 'bg-grn-soft text-[#1f8a56]'],
-  ['MILESTONE_', '⚑', 'bg-grn-soft text-[#1f8a56]'],
-  ['XP_', '★', 'bg-org-soft text-[#b86a14]'],
-  ['LEVEL_UP', '★', 'bg-org-soft text-[#b86a14]'],
-  ['SHOP_', '◈', 'bg-[#fff1f1] text-[#b4232a]'],
-  ['REDEMPTION_', '◈', 'bg-[#fff1f1] text-[#b4232a]'],
+  ['GOAL_', '◎', 'bg-grn-soft text-grn-text'],
+  ['MILESTONE_', '⚑', 'bg-grn-soft text-grn-text'],
+  ['XP_', '★', 'bg-org-soft text-org-text'],
+  ['LEVEL_UP', '★', 'bg-org-soft text-org-text'],
+  ['SHOP_', '◈', 'bg-[#fff1f1] text-red-text'],
+  ['REDEMPTION_', '◈', 'bg-[#fff1f1] text-red-text'],
   ['STREAK_', '↯', 'bg-orange-100 text-orange-700'],
   ['CHECKIN_', '☑', 'bg-orange-100 text-orange-700'],
   ['INTEGRATION_', '⇄', 'bg-sky-100 text-sky-700'],

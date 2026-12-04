@@ -19,7 +19,7 @@ export function GoogleColorInfo({ g }: { g: Pick<GoalDto, 'googleColorId' | 'goo
         Google Calendar colour: <strong>{c.name}</strong>
       </span>
       {g.googleColorShared && (
-        <p role="alert" className="mt-2 rounded-ctl bg-org-soft px-3 py-2 text-xs font-semibold text-[#b86a14]" data-testid="google-color-warning">
+        <p role="alert" className="mt-2 rounded-ctl bg-org-soft px-3 py-2 text-xs font-semibold text-org-text" data-testid="google-color-warning">
           Same colour as {g.googleColorSharedWith.join(', ')}: events of this colour in the PPH calendar will become "General" tasks. Change the colour of one of the Goals.
         </p>
       )}

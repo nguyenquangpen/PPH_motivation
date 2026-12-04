@@ -133,7 +133,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
     )}
     <form onSubmit={submit} className="flex flex-col gap-4" aria-label={task ? 'Edit task' : 'Create task'}>
       {completed && (
-        <p className="rounded-xl bg-org-soft px-3 py-2 text-sm text-[#8a4f0f]">
+        <p className="rounded-xl bg-org-soft px-3 py-2 text-sm text-org-text">
           This task is done: changing its Goal, priority or Milestones reverses the old XP and recalculates it with the new values. The completion time and streak stay the same.
         </p>
       )}
@@ -228,7 +228,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
       )}
 
       {isApiError(m.error) && m.error.code === 'HIGH_PRIORITY_LIMIT' ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#fff1f1] px-3 py-2 text-sm text-[#b4232a]">
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#fff1f1] px-3 py-2 text-sm text-red-text">
           <span>{errorMessage(m.error)}</span>
           <button type="button" className="btn-ghost btn-sm" onClick={() => { setPriority('MEDIUM'); m.reset(); }}>Lower to Medium</button>
         </div>
@@ -236,7 +236,7 @@ export function TaskForm({ task, defaultGoalId, onDone, onCancel }: {
         <ErrorText error={m.error} />
       )}
       <div className="flex items-center justify-end gap-2">
-        {formError && title && <span className="text-xs text-red">{formError}</span>}
+        {formError && title && <span className="text-xs text-red-text">{formError}</span>}
         {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>}
         <button type="submit" className="btn-primary" disabled={!!formError || m.isPending}>
           {task ? 'Save' : 'Create task'}

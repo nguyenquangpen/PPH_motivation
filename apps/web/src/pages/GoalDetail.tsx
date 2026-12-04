@@ -1,3 +1,4 @@
+import { AlertIcon, CalendarIcon, TrophyIcon } from '../components/icons';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import { errorMessage, isApiError } from '../api/client';
 import { GoalForm } from '../components/GoalForm';
 import { GoogleColorInfo } from '../components/GoogleColorInfo';
 import { TaskForm } from '../components/TaskForm';
-import { ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
+import { CardGridSkeleton, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
 import { KebabMenu } from '../components/KebabMenu';
 import { fmtDueEn, goalColor } from '../lib/formatEn';
 import {
@@ -90,7 +91,7 @@ function Milestones({ g }: { g: GoalDetailDto }) {
             return (
               <li key={ms.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold">{done ? '🏆 ' : ''}{ms.title}</span>
+                  <span className="font-bold">{done && <TrophyIcon size={16} className="mr-1.5 text-org-text" />}{done && <span className="sr-only">Achieved: </span>}{ms.title}</span>
                   <span className={done ? 'pill-grn' : 'pill'}>{done ? 'Completed' : 'Pending'}</span>
                   <span className="text-xs text-mut">
                     {COND_LABEL[ms.conditionType]}
@@ -191,7 +192,7 @@ function GoalTasks({ g, statuses }: { g: GoalDetailDto; statuses: string[] }) {
                     <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: done ? '#c4c8dc' : color }} />
                     <span className={`min-w-0 flex-1 truncate text-[14px] font-bold ${done ? 'text-mut line-through' : ''}`}>{t.title}</span>
                     {!done && info?.deadline && (
-                      <span className={`shrink-0 text-xs font-medium ${info.missed ? 'font-bold text-red' : 'text-[#3b3f5c]'}`}>📅 {fmtDueEn(info.deadline, tz)}</span>
+                      <span className={`shrink-0 text-xs font-medium ${info.missed ? 'font-bold text-red-text' : 'text-[#3b3f5c]'}`}>{info.missed ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{info.missed && <span className="sr-only">Overdue: </span>}{fmtDueEn(info.deadline, tz)}</span>
                     )}
                     <span className={`shrink-0 ${STATUS_PILL[s] ?? 'pill'}`}>{TASK_STATUS_EN[s as TaskStatus] ?? s}</span>
                   </Link>
@@ -299,5 +300,5 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
 export function GoalDetailPage() {
   const { id = '' } = useParams();
   const q = useQuery({ queryKey: [...qk.goal, id], queryFn: () => api.getGoal(id) });
-  return <QueryView q={q} unavailable="Goal not found.">{(g) => <GoalBody g={g} />}</QueryView>;
+  return <QueryView q={q} unavailable="Goal not found." skeleton={<CardGridSkeleton count={2} height="h-48" className="grid grid-cols-1 gap-5 lg:grid-cols-2" />}>{(g) => <GoalBody g={g} />}</QueryView>;
 }

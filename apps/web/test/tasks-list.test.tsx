@@ -175,12 +175,16 @@ describe('Tasks list and board (Outcrowd style)', () => {
     renderWithProviders(<TasksPage />, '/tasks');
     const high = (await screen.findByText('Việc cao')).closest('li')!;
     expect(high).toHaveAttribute('data-variant', 'high');
-    expect(within(high).getByRole('img', { name: 'High priority' })).toHaveTextContent('🔥');
+    expect(within(high).getByRole('img', { name: 'High priority' })).toBeInTheDocument();
+    expect(within(high).getByRole('img', { name: 'High priority' }).querySelector('svg')).not.toBeNull(); // SVG flame icon, not an emoji
     expect(high).toHaveTextContent('Mô tả ngắn');
     const normal = screen.getByText('Việc thường').closest('li')!;
     expect(normal).toHaveAttribute('data-variant', 'normal');
     expect(within(normal).queryByRole('img', { name: 'High priority' })).not.toBeInTheDocument();
-    expect(within(normal).getByText(/📅/)).toHaveClass('text-red');
+    // overdue: red + warning icon + text cue ("Overdue:"), not colour alone
+    const due = within(normal).getByText(/Overdue:/).parentElement!;
+    expect(due).toHaveClass('text-red-text');
+    expect(due.querySelector('svg')).not.toBeNull();
 
     await userEvent.click(within(normal).getByRole('button', { name: /Menu for/ }));
     expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
@@ -212,7 +216,7 @@ describe('Tasks list and board (Outcrowd style)', () => {
       (c) => (c.url.startsWith('/api/v1/goals') ? { body: [] } : undefined),
     );
     renderWithProviders(<TasksPage />, '/tasks');
-    expect(await screen.findByText(/🕐 .*\d\d:\d\d – \d\d:\d\d/)).toBeInTheDocument();
+    expect(await screen.findByText(/\d\d:\d\d – \d\d:\d\d/)).toBeInTheDocument();
   });
 
   it('list: rescheduling warns when a session ends up after the new deadline', async () => {

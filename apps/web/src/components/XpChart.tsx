@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { api } from '../api/endpoints';
 import { qk } from '../api/queries';
-import { ErrorText } from './ui';
+import { ErrorCard } from './ui';
 
 type Range = 'week' | 'month';
 
@@ -36,20 +36,20 @@ export function XpChartCard({ today }: { today: string }) {
           <button type="button" className="seg-item" aria-pressed={month} onClick={() => setRange('month')}>Month</button>
         </div>
       </div>
-      {q.isError ? <ErrorText error={q.error} /> : (
+      {q.isError ? <ErrorCard error={q.error} onRetry={() => void q.refetch()} title="Could not load the XP chart" /> : (
         <div className="flex gap-[26px]">
           <div className="min-w-0 flex-1">
             <div
               className={`flex h-[190px] items-end justify-between border-b border-[#eef0f6] px-1.5 ${month ? 'gap-[3px]' : ''}`}
-              role="img" aria-label={`Daily XP, ${from} to ${to}`} data-testid="xp-bars"
+              role="group" aria-label={`Daily XP, ${from} to ${to}`} data-testid="xp-bars"
             >
               {days.map((x) => (
                 <div key={x.date} className="flex h-full min-w-0 flex-1 items-end justify-center gap-1"
                   title={`${x.date}: earned ${x.earned}, lost ${x.lost}`} data-date={x.date}>
                   <i className={`block rounded-t-[9px] rounded-b-[3px] bg-gradient-to-b from-[#7b61f5] to-[#4c33c4] ${month ? 'w-[7px]' : 'w-[14px]'}`}
-                    style={{ height: `${h(x.earned)}%` }} data-kind="earned" />
+                    style={{ height: `${h(x.earned)}%` }} data-kind="earned" role="img" title={`Earned ${x.earned} XP on ${x.date}`} aria-label={`Earned ${x.earned} XP on ${x.date}`} />
                   <i className={`block rounded-t-[9px] rounded-b-[3px] bg-[#e5484d] ${month ? 'w-[7px]' : 'w-[14px]'}`}
-                    style={{ height: `${h(x.lost)}%` }} data-kind="lost" />
+                    style={{ height: `${h(x.lost)}%` }} data-kind="lost" role="img" title={`Lost ${x.lost} XP on ${x.date}`} aria-label={`Lost ${x.lost} XP on ${x.date}`} />
                 </div>
               ))}
             </div>
@@ -65,9 +65,18 @@ export function XpChartCard({ today }: { today: string }) {
               <span className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-[#e5484d]" />Lost</span>
             </div>
           </div>
+          <table className="sr-only">
+            <caption>{`Daily XP, ${from} to ${to}`}</caption>
+            <thead><tr><th scope="col">Date</th><th scope="col">Earned XP</th><th scope="col">Lost XP</th></tr></thead>
+            <tbody>
+              {days.map((x) => (
+                <tr key={x.date}><th scope="row">{x.date}</th><td>{signed(x.earned)}</td><td>{x.lost > 0 ? `−${x.lost.toLocaleString('en-US')}` : '0'}</td></tr>
+              ))}
+            </tbody>
+          </table>
           <dl className="flex w-[110px] shrink-0 flex-col justify-center gap-4" aria-label="Totals">
             <div><dt className="text-xs text-mut">Earned</dt><dd className="text-[20px] font-extrabold">{earned.toLocaleString('en-US')}</dd></div>
-            <div><dt className="text-xs text-mut">Lost</dt><dd className="text-[20px] font-extrabold text-[#b4232a]">{lost > 0 ? `−${lost.toLocaleString('en-US')}` : '0'}</dd></div>
+            <div><dt className="text-xs text-mut">Lost</dt><dd className="text-[20px] font-extrabold text-red-text">{lost > 0 ? `−${lost.toLocaleString('en-US')}` : '0'}</dd></div>
             <div><dt className="text-xs text-mut">Net</dt><dd className="text-[20px] font-extrabold">{signed(earned - lost)}</dd></div>
           </dl>
         </div>

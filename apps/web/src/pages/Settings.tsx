@@ -139,7 +139,7 @@ function ReasonRow({ r }: { r: ReasonTagDto }) {
   });
   return (
     <li className="flex items-center gap-2 py-1.5">
-      <input className="min-w-0 flex-1" value={name} maxLength={50} disabled={r.isSystem} onChange={(e) => setName(e.target.value)} />
+      <input className="min-w-0 flex-1" value={name} maxLength={50} disabled={r.isSystem} onChange={(e) => setName(e.target.value)} aria-label={`Reason name: ${r.name}`} />
       <label className="flex shrink-0 items-center gap-1 text-xs">
         <input type="checkbox" checked={r.exempt} disabled={r.isSystem || upd.isPending} onChange={(e) => upd.mutate({ exempt: e.target.checked })} />
         Penalty-exempt
@@ -148,7 +148,7 @@ function ReasonRow({ r }: { r: ReasonTagDto }) {
       {!r.isSystem && (
         <>
           <button className="btn-ghost btn-sm" disabled={name.trim() === r.name || !name.trim()} onClick={() => upd.mutate({ name: name.trim() })}>Save</button>
-          <button className="btn-ghost btn-sm text-[#b4232a]" onClick={() => window.confirm(`Delete reason “${r.name}”?`) && del.mutate()}>Delete</button>
+          <button className="btn-ghost btn-sm text-red-text" onClick={() => window.confirm(`Delete reason “${r.name}”?`) && del.mutate()}>Delete</button>
         </>
       )}
     </li>
@@ -205,7 +205,7 @@ function CategoryRow({ c }: { c: CategoryDto }) {
       <span className="w-16 shrink-0 text-xs muted">{c.goalCount} {c.goalCount === 1 ? 'goal' : 'goals'}</span>
       <button className="btn-ghost btn-sm" disabled={!dirty || !name.trim() || upd.isPending} onClick={() => upd.mutate()}>Save</button>
       <button
-        className="btn-ghost btn-sm text-[#b4232a]" disabled={c.goalCount > 0}
+        className="btn-ghost btn-sm text-red-text" disabled={c.goalCount > 0}
         title={c.goalCount > 0 ? `Used by ${c.goalCount} ${c.goalCount === 1 ? 'goal' : 'goals'}` : ''}
         onClick={() => window.confirm(`Delete category “${c.name}”?`) && del.mutate()}
       >

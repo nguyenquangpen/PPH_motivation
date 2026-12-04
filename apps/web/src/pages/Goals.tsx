@@ -6,7 +6,7 @@ import { GOAL_CHANGE, qk, useCategories, useInvalidate } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { GoalForm } from '../components/GoalForm';
 import { GoalCard } from '../components/GoalCard';
-import { Modal, QueryView, useToast } from '../components/ui';
+import { CardGridSkeleton, Modal, QueryView, useToast } from '../components/ui';
 
 export function GoalsPage() {
   const [status, setStatus] = useState<GoalStatus | ''>('');
@@ -48,7 +48,7 @@ export function GoalsPage() {
         <input className="ml-auto w-56" aria-label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search Goals…" />
       </div>
 
-      <QueryView q={q} unavailable="No Goals yet.">
+      <QueryView q={q} unavailable="No Goals yet." skeleton={<CardGridSkeleton count={3} height="h-40" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" />}>
         {() =>
           filtered.length === 0 ? (
             <p className="empty-slot">{(q.data ?? []).length === 0 ? 'No Goals yet. Create your first Goal to give your tasks a direction.' : 'No Goals match these filters.'}</p>
