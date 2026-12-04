@@ -338,7 +338,7 @@ export function SettingsPage() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="settings-panel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
+      <div key={tab} role="tabpanel" id="settings-panel" aria-labelledby={`tab-${tab}`} className="anim-fade flex flex-col gap-4">
         {tab === 'general' && <GeneralSection />}
         {tab === 'character' && <CharacterSection />}
         {tab === 'hours' && <WorkingHoursSection />}

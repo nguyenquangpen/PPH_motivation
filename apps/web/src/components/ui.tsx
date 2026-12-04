@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, type CSSProperties, useCallback, useContext, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { errorMessage, isNotFound } from '../api/client';
 import { CloseIcon } from './icons';
@@ -16,7 +17,7 @@ export function ProgressBar({ percent, overflow = 0, size = 'md', warn = false }
         className={`relative w-full overflow-hidden rounded-full bg-surface ${h}`}
         role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}
       >
-        <div className={`${h} ${color} rounded-full transition-[width] duration-200`} style={{ width: `${p}%` }} />
+        <div className={`${h} ${color} bar-fill rounded-full`} style={{ width: `${p}%` }} />
       </div>
       <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1)}%</span>
       {overflow > 0 && (
@@ -41,7 +42,7 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-surface" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          className={`${color} transition-all`} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
+          className={`${color} ring-fill`} style={{ '--ring-c': c } as CSSProperties} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums">{Math.round(p)}%</span>
@@ -193,11 +194,12 @@ export function Modal({ title, onClose, children, width = 'max-w-lg' }: {
   const titleId = useId();
   useEscapeClose(onClose);
   const onKeyDown = useDialogFocus(ref);
-  return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#15172e]/40 p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
+  // Portal to <body>: a dialog opened from inside a card (menu) must not be clipped/offset by the card's hover transform
+  return createPortal(
+    <div className="anim-fade fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#15172e]/40 p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div
         ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={onKeyDown}
-        className={`card w-full ${width} mt-10 outline-none`} onMouseDown={(e) => e.stopPropagation()}
+        className={`card anim-pop w-full ${width} mt-10 outline-none`} onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={titleId} className="text-lg font-extrabold tracking-tight">{title}</h2>
@@ -205,7 +207,8 @@ export function Modal({ title, onClose, children, width = 'max-w-lg' }: {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -251,7 +254,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`rounded-ctl px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-red-text text-white' : 'bg-night text-white'}`}
+            className={`toast-item rounded-ctl px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-red-text text-white' : 'bg-night text-white'}`}
           >
             {t.text}
           </div>

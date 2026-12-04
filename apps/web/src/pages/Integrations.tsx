@@ -267,8 +267,8 @@ function EventDrawer({ e, onClose }: { e: IntegrationEventDto; onClose: () => vo
   });
   const st = EVENT_STATUS[e.status] ?? { label: e.status, color: 'gray' };
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#15172e]/30" onMouseDown={onClose}>
-      <aside role="dialog" aria-label="Event details" className="h-full w-[28rem] max-w-full overflow-y-auto bg-white p-4 shadow-xl" onMouseDown={(x) => x.stopPropagation()}>
+    <div className="anim-fade fixed inset-0 z-50 flex justify-end bg-[#15172e]/30" onMouseDown={onClose}>
+      <aside role="dialog" aria-label="Event details" className="anim-drawer h-full w-[28rem] max-w-full overflow-y-auto bg-white p-4 shadow-xl" onMouseDown={(x) => x.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="text-lg font-semibold">Event details</h2>
           <Badge color={st.color}>{st.label}</Badge>

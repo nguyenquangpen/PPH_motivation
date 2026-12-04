@@ -8,6 +8,7 @@ import { CardGridSkeleton, Empty, ErrorText, Field, Modal, QueryView, useToast }
 import { KebabMenu } from '../components/KebabMenu';
 import { fmtDateTime } from '../lib/format';
 import { fmtSigned, xpSentence } from '../lib/xpSentence';
+import { CountUp, XpFlash } from '../lib/motion';
 
 const UNLOCK_LABEL: Record<UnlockType, string> = {
   LEVEL: 'Reach Level N', MILESTONE_COMPLETED: 'Complete a Milestone', GOAL_COMPLETED: 'Complete a Goal',
@@ -22,17 +23,17 @@ function Summary() {
       {(s) => {
         const pct = s.xpPerLevel > 0 ? ((Math.max(s.lifetimeXp, 0) % s.xpPerLevel) / s.xpPerLevel) * 100 : 0;
         return (
-          <div className="grid grid-cols-2 gap-[18px]">
+          <div className="stagger grid grid-cols-2 gap-[18px]">
             <div className="stat-card" aria-label="Level">
               <div className="stat-label">Level {s.level}</div>
-              <div className="stat-value">{Math.round(pct)}%<small className="text-[15px] font-semibold text-mut"> to Level {s.level + 1}</small></div>
+              <div className="stat-value"><CountUp value={Math.round(pct)} />%<small className="text-[15px] font-semibold text-mut"> to Level {s.level + 1}</small></div>
               <div className="my-1 h-[7px] overflow-hidden rounded-full bg-[#eceef6]" role="progressbar" aria-label={`Progress to Level ${s.level + 1}`} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-                <i className="block h-full rounded-full bg-gradient-to-r from-[#7b61f5] to-pri-dark" style={{ width: `${Math.round(pct)}%` }} />
+                <i className="bar-fill block h-full rounded-full bg-gradient-to-r from-[#7b61f5] to-pri-dark" style={{ width: `${Math.round(pct)}%` }} />
               </div>
             </div>
             <div className="stat-card" aria-label="XP balance">
               <div className="stat-label">XP balance</div>
-              <div className={`stat-value ${s.spendableXp < 0 ? 'text-red-text' : ''}`}>{num(s.spendableXp)}</div>
+              <div className={`stat-value ${s.spendableXp < 0 ? 'text-red-text' : ''}`}><CountUp value={s.spendableXp} /><XpFlash value={s.spendableXp} /></div>
               <div className="stat-note">Spend it in the shop below</div>
             </div>
           </div>
@@ -151,9 +152,9 @@ function Shop() {
       <QueryView q={q} unavailable="The shop is not available yet." skeleton={<CardGridSkeleton count={3} height="h-28" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" />}>
         {(items) =>
           items.length === 0 ? <p className="empty-slot">Your shop is empty. Add something you would like to treat yourself to, then earn it with XP.</p> : (
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((it) => (
-                <li key={it.id} className="flex flex-col gap-2 rounded-ctl bg-surface p-4">
+                <li key={it.id} className="card-lift flex flex-col gap-2 rounded-ctl bg-surface p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-bold">{it.icon ? `${it.icon} ` : ''}{it.name}</div>

@@ -129,7 +129,7 @@ function Bar({ percent, warn = false, tall = false }: { percent: number; warn?: 
       className={`w-full overflow-hidden rounded-full bg-surface ${tall ? 'h-2.5' : 'h-[7px]'}`}
       role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}
     >
-      <div className={`h-full rounded-full transition-all ${p >= 100 ? 'bg-grn' : warn ? 'bg-org' : 'bg-pri'}`} style={{ width: `${p}%` }} />
+      <div className={`h-full rounded-full bar-fill ${p >= 100 ? 'bg-grn' : warn ? 'bg-org' : 'bg-pri'}`} style={{ width: `${p}%` }} />
     </div>
   );
 }

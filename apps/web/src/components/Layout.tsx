@@ -22,7 +22,7 @@ function RailLink({ to, label, icon, end }: { to: string; label: string; icon: s
     <NavLink
       to={to} end={end} aria-label={label} title={label}
       className={({ isActive }) =>
-        `grid h-12 w-12 place-items-center rounded-[14px] transition-colors duration-150 ${isActive ? 'bg-pri-soft text-pri' : 'text-[#3b3f5c] hover:bg-[#f3f2fb]'}`
+        `grid h-12 w-12 place-items-center rounded-[14px] transition duration-150 hover:scale-110 active:scale-95 ${isActive ? 'bg-pri-soft text-pri' : 'text-[#3b3f5c] hover:bg-[#f3f2fb]'}`
       }
     >
       {ICONS[icon]}
@@ -67,7 +67,7 @@ export function Layout() {
         </header>
         <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-8 pt-3 outline-none sm:px-9">
           <div className="mb-4 empty:hidden"><WarningLines /></div>
-          <Outlet />
+          <div key={pathname} className="page-enter"><Outlet /></div>
         </main>
       </div>
       {settingsLoaded && settings.mascotEnabled && <Mascot />}

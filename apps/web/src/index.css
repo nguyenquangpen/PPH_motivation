@@ -22,14 +22,14 @@
 }
 
 @layer components {
-  .btn { @apply inline-flex min-h-[38px] items-center justify-center gap-1 rounded-ctl px-4 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-[38px] items-center justify-center gap-1 rounded-ctl px-4 py-2 text-sm font-bold transition-[color,background-color,transform,box-shadow,filter] duration-150 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100; }
   .btn-primary { @apply btn bg-pri text-white shadow-pri hover:bg-pri-dark; }
   .btn-success { @apply btn bg-grn-text text-white hover:brightness-95; }
   .btn-danger { @apply btn bg-red-text text-white hover:brightness-95; }
   .btn-ghost { @apply btn border border-[#e3e5ef] bg-white font-semibold text-ink hover:bg-surface; }
   .btn-sm { @apply min-h-[32px] px-3 py-1 text-xs; }
   /* Icon-only button: 36x36 hit area */
-  .btn-icon { @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface; }
+  .btn-icon { @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-[color,background-color,transform] duration-150 hover:bg-surface active:scale-[.93]; }
   .card { @apply rounded-card bg-white p-5 shadow-card; }
   /* Clickable card: slight lift on hover */
   .card-hover { @apply cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0; }
@@ -48,13 +48,15 @@
   .pill-org { @apply pill bg-org-soft text-org-text; }
   .pill-red { @apply pill bg-[#fff1f1] text-red-text; }
   /* Thẻ số liệu */
-  .stat-card { @apply card; }
+  .stat-card { @apply card card-lift; }
+  /* Non-clickable card that still lifts a little on hover */
+  .card-lift { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0; }
   .stat-label { @apply flex justify-between text-[13px] font-semibold text-mut; }
   .stat-value { @apply mb-1.5 mt-2.5 text-[28px] font-extrabold tracking-tight; }
   .stat-note { @apply text-xs text-mut; }
   /* Nút chọn dạng đoạn (segmented control) */
   .seg { @apply inline-flex rounded-[10px] bg-surface p-[3px]; }
-  .seg-item { @apply rounded-lg px-3 py-2 text-[12.5px] font-semibold text-mut; }
+  .seg-item { @apply rounded-lg px-3 py-2 text-[12.5px] font-semibold text-mut transition-[background-color,color,box-shadow] duration-200; }
   .seg-item[aria-pressed='true'], .seg-item[aria-selected='true'], .seg-item.on { @apply bg-white text-ink shadow-sm; }
 }
 
@@ -73,9 +75,48 @@
 .mascot-shake { animation: mascot-shake 0.4s ease-in-out infinite; }
 @keyframes mascot-hop { 50% { transform: translateY(-10px); } }
 @keyframes mascot-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+/* ---------- Motion (pure CSS; everything is switched off by the reduced-motion block at the end) ---------- */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.94) translateY(6px); } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(36px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(28px); } }
+@keyframes bar-grow { from { width: 0; } }
+@keyframes bar-rise { from { transform: scaleY(0); } }
+@keyframes ring-grow { from { stroke-dashoffset: var(--ring-c); } }
+@keyframes arrive-pulse { from { box-shadow: 0 0 0 0 rgba(91, 63, 209, .5); background-color: #ece8fb; } to { box-shadow: 0 0 0 16px rgba(91, 63, 209, 0); } }
+@keyframes xp-float { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
+@keyframes bubble-bob { 50% { transform: translateY(-2px); } }
+
+/* Route change: content fades in and slides up 8px */
+.page-enter { animation: rise-in .28s ease-out backwards; }
+/* Staggered entrance of a list/grid of cards: only plays when a card is mounted (first render of the list), never on refetch.
+   Delay is 50ms per position, capped at 400ms in total. */
+.stagger > * { animation: rise-in .35s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: 400ms; }
+.stagger > :nth-child(1) { animation-delay: 0ms; }
+.stagger > :nth-child(2) { animation-delay: 50ms; }
+.stagger > :nth-child(3) { animation-delay: 100ms; }
+.stagger > :nth-child(4) { animation-delay: 150ms; }
+.stagger > :nth-child(5) { animation-delay: 200ms; }
+.stagger > :nth-child(6) { animation-delay: 250ms; }
+.stagger > :nth-child(7) { animation-delay: 300ms; }
+.stagger > :nth-child(8) { animation-delay: 350ms; }
+/* A card that just arrived in a column after a status change: pulse once */
+.stagger > .arrive-pulse, .arrive-pulse { animation: rise-in .3s ease-out backwards, arrive-pulse 1s ease-out .15s; }
+.anim-fade { animation: fade-in .2s ease-out backwards; }
+.anim-pop { animation: pop-in .22s cubic-bezier(.22, 1, .36, 1) backwards; }
+.anim-drawer { animation: slide-in-right .3s cubic-bezier(.22, 1, .36, 1) backwards; }
+.toast-item { animation: toast-in .25s ease-out backwards, toast-out .25s ease-in 3.75s forwards; }
+.bar-fill { animation: bar-grow .7s cubic-bezier(.22, 1, .36, 1) backwards; transition: width .5s ease; }
+.ring-fill { animation: ring-grow .8s cubic-bezier(.22, 1, .36, 1) backwards; transition: stroke-dashoffset .5s ease; }
+.bar-rise { transform-origin: bottom; animation: bar-rise .6s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(min(var(--i, 0), 10) * 40ms); }
+.xp-flash { animation: xp-float 1.3s ease-out forwards; }
+.bubble-pop { animation: pop-in .25s cubic-bezier(.22, 1, .36, 1) backwards, bubble-bob 3s ease-in-out .25s infinite; }
+
 /* Reduced motion: no animations, no hover lift, instant transitions (hover/focus feedback stays as colour only) */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .mascot-sprite, .mascot-hop, .mascot-shake { animation: none !important; }
-  .card-hover:hover { transform: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .mascot-sprite, .mascot-hop, .mascot-shake, .toast-item, .bubble-pop, .xp-flash { animation: none !important; }
+  .card-hover:hover, .card-lift:hover { transform: none; }
 }

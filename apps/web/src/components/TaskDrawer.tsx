@@ -41,10 +41,10 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
   const onKeyDown = useDialogFocus(panelRef);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#15172e]/30" onMouseDown={onClose}>
+    <div className="anim-fade fixed inset-0 z-50 bg-[#15172e]/30" onMouseDown={onClose}>
       <aside
         ref={panelRef} role="dialog" aria-modal="true" aria-label="Task details" tabIndex={-1} onKeyDown={onKeyDown}
-        className={`absolute right-0 top-0 h-full max-w-full rounded-l-card bg-white shadow-shell outline-none ${rz.dragging ? 'select-none' : ''}`}
+        className={`anim-drawer absolute right-0 top-0 h-full max-w-full rounded-l-card bg-white shadow-shell outline-none ${rz.dragging ? 'select-none' : ''}`}
         style={{ width: rz.width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
