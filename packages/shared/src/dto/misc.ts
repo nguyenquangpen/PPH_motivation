@@ -34,10 +34,24 @@ export type ActivityItemDto = {
 };
 
 // ---------- Dashboard (F-17) ----------
+/** Phase 7: an XP transaction plus the title of its source (Task / Goal / Milestone / reward), for sentences like "Done: X +15". */
+export type DashboardXpItemDto = XpTransactionDto & { sourceTitle: string | null };
+/** Phase 7: next work session (or, as filler, next open deadline) shown in "Up next". */
+export type UpNextItemDto = {
+  kind: 'SESSION' | 'DEADLINE'; taskId: string; title: string; goalId: string | null; goalColor: string | null;
+  start: string; end: string | null;
+};
 export type DashboardDto = {
-  today: { date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[]; overdue: TaskDto[] };
+  today: {
+    date: string; dueToday: number; completedToday: number; missed: number; tasks: TaskDto[]; overdue: TaskDto[];
+    /** Phase 7: Tasks completed today (any deadline), newest first. */
+    completed: TaskDto[];
+    /** Phase 7: done today + open due today + open overdue. */
+    total: number;
+  };
+  upNext: UpNextItemDto[];
   goals: GoalDto[];
-  reward: XpSummaryDto & { recent: XpTransactionDto[] };
+  reward: XpSummaryDto & { recent: DashboardXpItemDto[] };
   streak: { current: number; longest: number; freezesLeft: number };
   alerts: { unreadNotifications: number; missedReview: number };
   achievements: { milestoneId: string; goalId: string; title: string; completedAt: string }[];
