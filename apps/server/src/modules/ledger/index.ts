@@ -30,6 +30,10 @@ export const ledgerModule: HubModule = {
         .parse(req.query);
       return ctx.services.ledger.listXp(q);
     });
+    app.get('/api/v1/xp/daily', async (req) => {
+      const q = z.object({ from: z.string(), to: z.string() }).parse(req.query);
+      return ctx.services.ledger.dailyXp(q.from, q.to);
+    });
     app.get('/api/v1/xp/reconciliation', async () => ctx.services.ledger.reconciliation());
   },
 };

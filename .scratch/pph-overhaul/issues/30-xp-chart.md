@@ -4,10 +4,10 @@
 
 **Blocked by:** 29 — Dashboard mới
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Endpoint đọc XP theo ngày giữa 2 ngày địa phương: earned (cùng luật "XP earned today"), lost (tổng phạt), ngày trống = 0, theo múi giờ Owner
-- [ ] Week = thứ Hai–Chủ nhật tuần này; Month = các ngày của tháng này
-- [ ] Cột lost đủ tương phản để nhìn rõ (không dùng màu quá nhạt)
-- [ ] Không thêm thư viện chart nếu vẽ được bằng HTML/SVG đơn giản
-- [ ] Seam A: ranh giới ngày theo múi giờ, hoàn tác, phạt. Seam B: đổi Week/Month
+- [x] Endpoint đọc XP theo ngày giữa 2 ngày địa phương: earned (cùng luật "XP earned today"), lost (tổng phạt), ngày trống = 0, theo múi giờ Owner
+- [x] Week = thứ Hai–Chủ nhật tuần này; Month = các ngày của tháng này
+- [x] Cột lost đủ tương phản để nhìn rõ (không dùng màu quá nhạt)
+- [x] Không thêm thư viện chart nếu vẽ được bằng HTML/SVG đơn giản
+- [x] Seam A: ranh giới ngày theo múi giờ, hoàn tác, phạt. Seam B: đổi Week/Month
