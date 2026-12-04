@@ -68,16 +68,16 @@ describe('Release 2 UI', () => {
   it('key created dialog shows the full key with the one-time warning', async () => {
     renderWithProviders(<KeyCreatedDialog keyValue="pph_live_abcdef123456" onClose={() => {}} />);
     expect(screen.getByTestId('created-key')).toHaveTextContent('pph_live_abcdef123456');
-    expect(screen.getByText(/Key chỉ hiển thị một lần/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sao chép' })).toBeInTheDocument();
+    expect(screen.getByText(/The key is shown only once/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
   });
 
   it('working hours editor sends the edited payload', async () => {
     const calls = mockFetch(settingsHandler, (c) => (c.method === 'PUT' ? { body: c.body } : undefined));
     renderWithProviders(<WorkingHoursEditor initial={DEFAULT_SETTINGS.workingHours} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa khung Chủ nhật 1' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm khung Thứ 2' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu giờ làm việc' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Sunday slot 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add Monday slot' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save working hours' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     const put = calls.find((c) => c.method === 'PUT')!;
     expect(put.url).toBe('/api/v1/scheduling/working-hours');
@@ -91,7 +91,7 @@ describe('Release 2 UI', () => {
   it('working hours editor shows the server validation message', async () => {
     mockFetch(settingsHandler, (c) => (c.method === 'PUT' ? { status: 400, body: { error: { code: 'VALIDATION', message: 'Khung giờ chồng nhau (Thứ 2)' } } } : undefined));
     renderWithProviders(<WorkingHoursEditor initial={DEFAULT_SETTINGS.workingHours} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu giờ làm việc' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save working hours' }));
     expect(await screen.findByText('Khung giờ chồng nhau (Thứ 2)')).toBeInTheDocument();
   });
 });

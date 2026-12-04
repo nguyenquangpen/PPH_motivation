@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { DEFAULT_SETTINGS, MASCOT_ANIMALS } from '@pph/shared';
 import { Layout } from '../src/components/Layout';
-import { GeneralSection } from '../src/pages/Settings';
+import { CharacterSection } from '../src/pages/Settings';
 import { GREET_KEY } from '../src/mascot/Mascot';
 import { ANIMALS, moodAnims } from '../src/mascot/animals';
 import { mascotBus } from '../src/mascot/events';
@@ -109,34 +109,34 @@ describe('lưới chọn nhân vật trong Cài đặt', () => {
   it('hiện 5 con; con thiếu sprite bị mờ và không chọn được', async () => {
     stubImages((u) => u.includes('/fox/') || u.includes('/hare/'));
     settingsServer();
-    renderWithProviders(<GeneralSection />);
-    const grid = await screen.findByRole('radiogroup', { name: 'Chọn nhân vật' });
+    renderWithProviders(<CharacterSection />);
+    const grid = await screen.findByRole('radiogroup', { name: 'Choose character' });
     expect(grid.querySelectorAll('[role="radio"]')).toHaveLength(5);
     await screen.findByTestId('animal-sprite-hare');
     expect(screen.getByTestId('animal-sprite-hare').style.backgroundImage).toContain('/hare/Hare_Idle.png');
-    await waitFor(() => expect(screen.getByRole('radio', { name: /Nai/ })).toHaveAttribute('aria-disabled', 'true'));
-    expect(screen.getByRole('radio', { name: /Thỏ rừng/ })).not.toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('radio', { name: /Cáo/ })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Deer/ })).toHaveAttribute('aria-disabled', 'true'));
+    expect(screen.getByRole('radio', { name: /Hare/ })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('radio', { name: /Fox/ })).toBeChecked();
   });
 
   it('chọn con khác thì lưu và nhân vật trên màn hình đổi ngay, không tải lại', async () => {
     stubImages(() => true);
     const calls = settingsServer();
-    layout(<GeneralSection />);
+    layout(<CharacterSection />);
     expect((await screen.findByTestId('mascot-sprite')).style.backgroundImage).toContain('/fox/Fox_Idle.png');
-    const hare = await screen.findByRole('radio', { name: /Thỏ rừng/ });
+    const hare = await screen.findByRole('radio', { name: /Hare/ });
     await waitFor(() => expect(hare).not.toHaveAttribute('aria-disabled', 'true'));
     fireEvent.click(hare);
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mascotAnimal: 'hare' }));
     await waitFor(() => expect(screen.getByTestId('mascot-sprite').style.backgroundImage).toContain('/hare/Hare_Idle.png'));
-    expect(screen.getByRole('radio', { name: /Thỏ rừng/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Hare/ })).toBeChecked();
   });
 
   it('con thiếu sprite không gửi PUT khi bấm', async () => {
     stubImages((u) => u.includes('/fox/'));
     const calls = settingsServer();
-    renderWithProviders(<GeneralSection />);
-    const deer = await screen.findByRole('radio', { name: /Nai/ });
+    renderWithProviders(<CharacterSection />);
+    const deer = await screen.findByRole('radio', { name: /Deer/ });
     await waitFor(() => expect(deer).toHaveAttribute('aria-disabled', 'true'));
     fireEvent.click(deer);
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
@@ -145,14 +145,14 @@ describe('lưới chọn nhân vật trong Cài đặt', () => {
   it('đổi tên: lưu và hiện ngay trên màn hình; tên rỗng không lưu', async () => {
     stubImages(() => true);
     const calls = settingsServer();
-    layout(<GeneralSection />);
-    const input = await screen.findByLabelText('Tên nhân vật');
+    layout(<CharacterSection />);
+    const input = await screen.findByLabelText('Character name');
     expect(input).toHaveValue('Sócc');
     fireEvent.change(input, { target: { value: '   ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu tên' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
     fireEvent.change(input, { target: { value: 'Mochi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu tên' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save name' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ mascotName: 'Mochi' }));
     await waitFor(() => expect(screen.getByTestId('mascot')).toHaveAttribute('aria-label', 'Mochi'));
   });
