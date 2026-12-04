@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Vị trí lưu dạng left/bottom với key mới; vị trí cũ (right/bottom) bị bỏ qua một lần
-- [ ] Mặc định nằm gọn trong chân thanh biểu tượng
-- [ ] Bong bóng mở về phía giữa màn hình; tự ẩn sau ~6 giây, rê chuột vào thì giữ
-- [ ] Bong bóng và Sócc theo style mới (thẻ trắng bo tròn, bóng mờ)
-- [ ] Test: vị trí mặc định, kéo + nhớ vị trí, tự ẩn bằng fake timers
+- [x] Vị trí lưu dạng left/bottom với key mới; vị trí cũ (right/bottom) bị bỏ qua một lần
+- [x] Mặc định nằm gọn trong chân thanh biểu tượng
+- [x] Bong bóng mở về phía giữa màn hình; tự ẩn sau ~6 giây, rê chuột vào thì giữ
+- [x] Bong bóng và Sócc theo style mới (thẻ trắng bo tròn, bóng mờ)
+- [x] Test: vị trí mặc định, kéo + nhớ vị trí, tự ẩn bằng fake timers
