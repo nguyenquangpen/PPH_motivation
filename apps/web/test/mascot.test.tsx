@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { DEFAULT_SETTINGS } from '@pph/shared';
 import { Layout } from '../src/components/Layout';
-import { Mascot, GREET_KEY, POS_KEY } from '../src/mascot/Mascot';
+import { Mascot, GREET_KEY, POS_KEY, DEFAULT_POS } from '../src/mascot/Mascot';
 import { LINES, fillLine, pickLine } from '../src/mascot/lines';
 import { clearSpriteCache } from '../src/mascot/useSprite';
 import { makeTask, mockFetch, renderWithProviders, settingsHandler } from './helpers';
@@ -140,23 +140,44 @@ describe('Sócc', () => {
     localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
     page();
     const m = await screen.findByTestId('mascot');
-    expect(m.style.right).toBe('16px');
+    expect(m.style.left).toBe(`${DEFAULT_POS.left}px`); // default: inside the 84px icon rail
+    expect(DEFAULT_POS.left + 64).toBeLessThanOrEqual(84);
+    expect(m.style.bottom).toBe(`${DEFAULT_POS.bottom}px`);
     fireEvent.mouseDown(m, { button: 0, clientX: 500, clientY: 400 });
-    fireEvent.mouseMove(window, { clientX: 450, clientY: 380 });
-    fireEvent.mouseUp(window, { clientX: 450, clientY: 380 });
-    expect(m.style.right).toBe('66px');
-    expect(m.style.bottom).toBe('36px');
-    expect(JSON.parse(localStorage.getItem(POS_KEY)!)).toEqual({ right: 66, bottom: 36 });
+    fireEvent.mouseMove(window, { clientX: 550, clientY: 380 });
+    fireEvent.mouseUp(window, { clientX: 550, clientY: 380 });
+    expect(m.style.left).toBe('60px');
+    expect(m.style.bottom).toBe(`${DEFAULT_POS.bottom + 20}px`);
+    expect(JSON.parse(localStorage.getItem(POS_KEY)!)).toEqual({ left: 60, bottom: DEFAULT_POS.bottom + 20 });
     expect(bubble()).toBeNull(); // kéo không tính là bấm
   });
 
   it('restores the saved position on mount', async () => {
     localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
-    localStorage.setItem(POS_KEY, JSON.stringify({ right: 120, bottom: 200 }));
+    localStorage.setItem(POS_KEY, JSON.stringify({ left: 120, bottom: 200 }));
     page();
     const m = await screen.findByTestId('mascot');
-    expect(m.style.right).toBe('120px');
+    expect(m.style.left).toBe('120px');
     expect(m.style.bottom).toBe('200px');
+  });
+
+  it('ignores the old right/bottom position key', async () => {
+    localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
+    localStorage.setItem('pph.mascot.pos', JSON.stringify({ right: 120, bottom: 200 }));
+    page();
+    const m = await screen.findByTestId('mascot');
+    expect(m.style.left).toBe(`${DEFAULT_POS.left}px`);
+    expect(m.style.bottom).toBe(`${DEFAULT_POS.bottom}px`);
+  });
+
+  it('opens the bubble towards the screen centre', async () => {
+    localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
+    localStorage.setItem(POS_KEY, JSON.stringify({ left: 1000, bottom: 100 }));
+    page();
+    const m = await screen.findByTestId('mascot');
+    fireEvent.mouseDown(m, { button: 0 });
+    fireEvent.mouseUp(window);
+    expect(screen.getByTestId('mascot-bubble').dataset.side).toBe('left'); // jsdom width 1024
   });
 
   it('is hidden when mascotEnabled is off, shown by default', async () => {
@@ -167,6 +188,37 @@ describe('Sócc', () => {
     view.unmount();
     page();
     expect(await screen.findByTestId('mascot')).toBeInTheDocument();
+  });
+});
+
+describe('Sócc bubble auto-hide (fake timers)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockFetch(settingsHandler, noTasks);
+    localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
+  });
+  const click = () => { fireEvent.mouseDown(screen.getByTestId('mascot'), { button: 0 }); fireEvent.mouseUp(window); };
+
+  it('hides after about 6 seconds', async () => {
+    renderWithProviders(<Mascot />);
+    click();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5900); });
+    expect(bubble()).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(bubble()).toBeNull();
+  });
+
+  it('stays while hovered and restarts the countdown on leave', async () => {
+    renderWithProviders(<Mascot />);
+    click();
+    fireEvent.mouseEnter(bubble()!);
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(bubble()).not.toBeNull();
+    fireEvent.mouseLeave(bubble()!);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5900); });
+    expect(bubble()).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(bubble()).toBeNull();
   });
 });
 
@@ -192,7 +244,7 @@ describe('Sócc idle chatter (fake timers)', () => {
     mount();
     await act(async () => { await vi.advanceTimersByTimeAsync(29 * MIN); });
     expect(bubble()).toBeNull();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1.1 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1.01 * MIN); });
     expect(bubble()).not.toBeNull();
   });
 
@@ -216,7 +268,7 @@ describe('Sócc idle chatter (fake timers)', () => {
     const m = screen.getByTestId('mascot');
     fireEvent.mouseDown(m, { button: 0 });
     fireEvent.mouseUp(window);
-    await act(async () => { await vi.advanceTimersByTimeAsync(9 * MIN); }); // bubble của click đã ẩn sau 8s
+    await act(async () => { await vi.advanceTimersByTimeAsync(9 * MIN); }); // bubble của click đã ẩn sau 6s
     expect(bubble()).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(1.05 * MIN); }); // t = 19.05 phút; hẹn lại 10 phút từ lúc bấm (phút 9)
     expect(bubble()).not.toBeNull();

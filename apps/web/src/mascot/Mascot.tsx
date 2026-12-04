@@ -8,32 +8,33 @@ import { moodAnims } from './animals';
 import { SpriteView } from './SpriteView';
 import { useSprite, useSpriteChain } from './useSprite';
 
-export const POS_KEY = 'pph.mascot.pos';
+export const POS_KEY = 'pph.mascot.pos.v2'; // left/bottom; the old 'pph.mascot.pos' (right/bottom) is ignored
 export const GREET_KEY = 'pph.mascot.lastGreeting';
-const SIZE = 96; // 32px × 3
+const SIZE = 64; // 32px × 2
 const IDLE_MIN_MS = 10 * 60_000;
 const IDLE_MAX_MS = 30 * 60_000;
-const BUBBLE_MS = 8_000;
+const BUBBLE_MS = 6_000;
 const QUEUE_MAX = 3;
 const MOOD_CLASS: Partial<Record<Mood, string>> = { happy: 'mascot-hop', alert: 'mascot-hop', sad: 'mascot-shake' };
 
-type Pos = { right: number; bottom: number };
-const DEFAULT_POS: Pos = { right: 16, bottom: 16 };
+type Pos = { left: number; bottom: number };
+// Default: bottom of the 84px icon rail, just above the Settings icon
+export const DEFAULT_POS: Pos = { left: 10, bottom: 80 };
 
 const clampPos = (p: Pos): Pos => ({
-  right: Math.max(0, Math.min(p.right, Math.max(0, window.innerWidth - SIZE))),
+  left: Math.max(0, Math.min(p.left, Math.max(0, window.innerWidth - SIZE))),
   bottom: Math.max(0, Math.min(p.bottom, Math.max(0, window.innerHeight - SIZE))),
 });
 function loadPos(): Pos {
   try {
     const p = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null') as Pos | null;
-    if (p && Number.isFinite(p.right) && Number.isFinite(p.bottom)) return clampPos(p);
+    if (p && Number.isFinite(p.left) && Number.isFinite(p.bottom)) return clampPos(p);
   } catch { /* dùng mặc định */ }
   return DEFAULT_POS;
 }
 const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD theo giờ máy
 
-/** Sócc — chú cáo huấn luyện viên: đứng góc dưới phải, kéo được, bấm thì nói, tự nói linh tinh 10–30 phút/lần khi cửa sổ đang hiển thị. */
+/** Sócc — chú cáo huấn luyện viên: đứng chân thanh biểu tượng bên trái, kéo được, bấm thì nói, tự nói linh tinh 10–30 phút/lần khi cửa sổ đang hiển thị. */
 export function Mascot() {
   const { count: overdue, loaded: overdueLoaded } = useOverdue();
   const { settings } = useSettings();
@@ -51,6 +52,14 @@ export function Mascot() {
   const hideTimer = useRef<ReturnType<typeof setTimeout>>();
   const queue = useRef<MascotEvent[]>([]);
   const showing = useRef(false);
+  const hovered = useRef(false);
+  const hideFn = useRef<() => void>(() => {});
+  // Hovering the bubble keeps it open; leaving restarts the countdown
+  const onBubbleEnter = () => { hovered.current = true; clearTimeout(hideTimer.current); };
+  const onBubbleLeave = () => {
+    hovered.current = false;
+    if (showing.current) { clearTimeout(hideTimer.current); hideTimer.current = setTimeout(hideFn.current, BUBBLE_MS); }
+  };
 
   const say = useCallback((state: LineState, extra: LineVars = {}, m: Mood = 'talk') => {
     const v = { ...varsRef.current, ...extra };
@@ -61,13 +70,14 @@ export function Mascot() {
     setMood(m);
     showing.current = true;
     clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => {
+    hideFn.current = () => {
       showing.current = false;
       setBubble(null);
       setMood('talk');
       const next = queue.current.shift();
       if (next) say(next.state, next.vars, next.mood);
-    }, BUBBLE_MS);
+    };
+    hideTimer.current = hovered.current ? undefined : setTimeout(hideFn.current, BUBBLE_MS);
     setSpoken((n) => n + 1);
   }, []);
   useEffect(() => () => clearTimeout(hideTimer.current), []);
@@ -118,7 +128,7 @@ export function Mascot() {
       if (!d) return;
       const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
-      if (d.moved) setPos(clampPos({ right: d.start.right - dx, bottom: d.start.bottom - dy }));
+      if (d.moved) setPos(clampPos({ left: d.start.left + dx, bottom: d.start.bottom - dy }));
     };
     const up = (ev: MouseEvent) => {
       window.removeEventListener('mousemove', move);
@@ -127,7 +137,7 @@ export function Mascot() {
       drag.current = null;
       if (!d) return;
       if (d.moved) {
-        const p = clampPos({ right: d.start.right - (ev.clientX - d.x), bottom: d.start.bottom - (ev.clientY - d.y) });
+        const p = clampPos({ left: d.start.left + (ev.clientX - d.x), bottom: d.start.bottom - (ev.clientY - d.y) });
         setPos(p);
         localStorage.setItem(POS_KEY, JSON.stringify(p));
       } else {
@@ -142,18 +152,22 @@ export function Mascot() {
   const moodSheet = useSpriteChain(animal, moodAnims(animal, mood));
   const sheet = moodSheet ?? idleSheet;
   const icon = MOOD_ICON[mood];
+  // Bubble opens towards the screen centre
+  const bubbleRight = pos.left + SIZE / 2 < window.innerWidth / 2;
 
   return (
     <div
       data-testid="mascot" aria-label={name} data-mood={mood}
       className="fixed z-40 cursor-grab select-none active:cursor-grabbing"
-      style={{ right: pos.right, bottom: pos.bottom, width: SIZE, height: SIZE }}
+      style={{ left: pos.left, bottom: pos.bottom, width: SIZE, height: SIZE }}
       onMouseDown={onMouseDown}
     >
       {bubble && (
         <div
           role="status" data-testid="mascot-bubble"
-          className="absolute bottom-full right-0 mb-2 w-60 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-800"
+          data-side={bubbleRight ? 'right' : 'left'}
+          onMouseEnter={onBubbleEnter} onMouseLeave={onBubbleLeave}
+          className={`absolute bottom-8 w-[230px] cursor-default rounded-[14px] bg-white px-3.5 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_28px_rgba(40,40,90,.18)] ${bubbleRight ? 'left-[calc(100%+14px)]' : 'right-[calc(100%+14px)]'}`}
         >
           {bubble}
         </div>
