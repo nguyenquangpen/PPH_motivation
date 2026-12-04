@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { XpSummaryDto } from '@pph/shared';
+import type { DashboardXpItemDto, XpSummaryDto } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
 import { LedgerService } from './service.js';
 
@@ -28,7 +28,19 @@ export const ledgerModule: HubModule = {
           from: z.string().optional(), to: z.string().optional(), page: z.coerce.number().int().min(1).optional(),
         })
         .parse(req.query);
-      return ctx.services.ledger.listXp(q);
+      const r = ctx.services.ledger.listXp(q);
+      const db = ctx.db;
+      const title = (sql: string, id: string | null): string | null =>
+        id ? ((db.prepare(sql).get(id) as { t: string } | undefined)?.t ?? null) : null;
+      const items: DashboardXpItemDto[] = r.items.map((x) => {
+        let sourceTitle: string | null = null;
+        if (x.sourceType === 'TASK') sourceTitle = title('SELECT title t FROM tasks WHERE id = ?', x.sourceId);
+        else if (x.sourceType === 'GOAL') sourceTitle = title('SELECT title t FROM goals WHERE id = ?', x.sourceId);
+        else if (x.sourceType === 'MILESTONE') sourceTitle = title('SELECT title t FROM milestones WHERE id = ?', x.sourceId);
+        else if (x.sourceType === 'REDEMPTION') sourceTitle = title('SELECT item_name t FROM redemptions WHERE id = ?', x.sourceId);
+        return { ...x, sourceTitle };
+      });
+      return { ...r, items };
     });
     app.get('/api/v1/xp/daily', async (req) => {
       const q = z.object({ from: z.string(), to: z.string() }).parse(req.query);

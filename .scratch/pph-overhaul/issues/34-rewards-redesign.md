@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Thẻ Level (thanh tới cấp sau) và XP balance
-- [ ] Shop dạng thẻ: tên, giá, nút Redeem (vô hiệu khi không đủ XP); thêm/sửa vật phẩm vẫn làm được
-- [ ] Lịch sử XP: câu dễ hiểu + số ±, lọc theo loại (All / Earned / Lost / Redeemed); bỏ bảng 6 cột và lọc ngày
-- [ ] Seam B: activity-rewards test cập nhật (phần rewards)
+- [x] Thẻ Level (thanh tới cấp sau) và XP balance
+- [x] Shop dạng thẻ: tên, giá, nút Redeem (vô hiệu khi không đủ XP); thêm/sửa vật phẩm vẫn làm được
+- [x] Lịch sử XP: câu dễ hiểu + số ±, lọc theo loại (All / Earned / Lost / Redeemed); bỏ bảng 6 cột và lọc ngày
+- [x] Seam B: activity-rewards test cập nhật (phần rewards)
