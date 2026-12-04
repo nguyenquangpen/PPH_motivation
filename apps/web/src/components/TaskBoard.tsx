@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { DateTime } from 'luxon';
-import type { Priority, TaskDto, TaskStatus } from '@pph/shared';
+import type { GoalDto, Priority, TaskDto, TaskStatus } from '@pph/shared';
 import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
 import { CancelDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
-import { QueryView, useToast } from './ui';
+import { TaskMenu } from './TaskMenu';
+import { CardGridSkeleton, QueryView, useToast } from './ui';
+import { AlertIcon, CalendarIcon, ClockIcon, FlameIcon, PlusIcon } from './icons';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
-import { fmtDue, fmtSession } from '../lib/format';
+import { fmtDueEn, fmtSessionEn, goalColor, goalLabel, PRIORITY_EN } from '../lib/formatEn';
 
 /** Next upcoming work session of a task (shares the react-query cache with the task's sessions list). */
 function NextSession({ taskId, tz }: { taskId: string; tz: string }) {
@@ -19,35 +22,53 @@ function NextSession({ taskId, tz }: { taskId: string; tz: string }) {
   const first = upcoming[0];
   if (!first) return null;
   return (
-    <p className="mt-1.5 text-xs text-indigo-700 dark:text-indigo-300" title="Phiên làm việc đã xếp">
-      📅 {fmtSession(first.start, first.end, tz)}{upcoming.length > 1 ? ` (+${upcoming.length - 1} phiên)` : ''}
-    </p>
+    <span title="Next scheduled work session">
+      <ClockIcon size={14} className="mr-1" />{fmtSessionEn(first.start, first.end, tz)}{upcoming.length > 1 ? ` (+${upcoming.length - 1})` : ''}
+    </span>
   );
 }
 
-const COLUMNS: { status: TaskStatus; label: string; bar: string; limit?: number }[] = [
-  { status: 'TODO', label: 'Cần làm', bar: 'border-t-amber-400' },
-  { status: 'IN_PROGRESS', label: 'Đang làm', bar: 'border-t-emerald-500' },
-  { status: 'COMPLETED', label: 'Hoàn thành', bar: 'border-t-indigo-500', limit: 30 },
-  { status: 'CANCELLED', label: 'Đã hủy', bar: 'border-t-slate-400', limit: 15 },
+const COLUMNS: { status: TaskStatus; label: string; viewAll?: string }[] = [
+  { status: 'TODO', label: 'To Do' },
+  { status: 'IN_PROGRESS', label: 'In Progress' },
+  { status: 'COMPLETED', label: 'Done', viewAll: 'done' },
+  { status: 'CANCELLED', label: 'Cancelled', viewAll: 'all' },
 ];
-const PRIORITY_CHIP: Record<Priority, string> = {
-  HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  MEDIUM: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-  LOW: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+const PRIORITY_PILL: Record<Priority, string> = {
+  HIGH: 'bg-[#3a3f55] text-white',
+  MEDIUM: 'bg-[#e3edff] text-[#2f5fc4]',
+  LOW: 'bg-[#eef0f6] text-[#5a5f7a]',
 };
-const PRIORITY_TEXT: Record<Priority, string> = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+
+/** Pastel pill in the Goal's colour. */
+export function GoalPill({ goal, dark = false }: { goal: GoalDto | undefined; dark?: boolean }) {
+  if (!goal) return null;
+  const c = goalColor(goal);
+  return (
+    <span
+      className={`pill max-w-[10rem] truncate ${dark ? 'border border-[#8a8fa8] !bg-transparent !text-white' : ''}`}
+      style={dark ? undefined : { backgroundColor: `${c}33`, color: `color-mix(in srgb, ${c} 40%, #15172e)` }}
+      title={goalLabel(goal)}
+    >
+      {goalLabel(goal)}
+    </span>
+  );
+}
+
+export function PriorityPill({ priority, dark = false }: { priority: Priority; dark?: boolean }) {
+  return <span className={`pill ${dark ? 'border border-[#8a8fa8] !bg-transparent !text-white' : PRIORITY_PILL[priority]}`}>{PRIORITY_EN[priority]}</span>;
+}
 
 /** Kanban board: columns = status, drag a card to another column to change its status. */
-export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate: () => void }) {
+export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate: (status: TaskStatus) => void }) {
   const tz = useTimezone();
   const toast = useToast();
   const goals = useGoals();
+  const [sp, setSp] = useSearchParams();
   const { start, complete } = useTaskActions();
-  const goalName = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g.title])), [goals.data]);
+  const goalById = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g])), [goals.data]);
   const [goalId, setGoalId] = useState('');
   const [search, setSearch] = useState('');
-  const [day, setDay] = useState(() => DateTime.now().setZone(tz).toISODate() ?? ''); // '' = mọi ngày
   const [dragId, setDragId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<TaskStatus | null>(null);
   const [overCard, setOverCard] = useState<string | null>(null);
@@ -58,9 +79,14 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   const now = DateTime.now().setZone(tz);
   const today = now.toISODate() ?? '';
   const dayOf = (iso: string | null) => (iso ? DateTime.fromISO(iso).setZone(tz).toISODate() : null);
-  const shiftDay = (n: number) => setDay(DateTime.fromISO(day || today).plus({ days: n }).toISODate() ?? today);
 
   const clear = () => { setDragId(null); setOverCol(null); setOverCard(null); };
+  const showList = (tab: string) => {
+    const next = new URLSearchParams(sp);
+    next.set('view', 'list');
+    next.set('tab', tab);
+    setSp(next, { replace: true });
+  };
 
   /** Status change by dropping on a column. Only transitions the server allows. */
   const changeStatus = (t: TaskDto, to: TaskStatus) => {
@@ -69,34 +95,30 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
     else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') setUndoTask(t);
     else if (to === 'COMPLETED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) complete.mutate({ id: t.id });
     else if (to === 'CANCELLED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) setCancelTask(t);
-    else if (to === 'TODO') toast('Không thể đưa về “Cần làm” — luồng là Cần làm → Đang làm → Hoàn thành', 'error');
-    else if (t.status === 'CANCELLED') toast('Task đã hủy không thể chuyển sang trạng thái khác', 'error');
-    else toast('Không thể chuyển Task sang cột này', 'error');
+    else if (to === 'TODO') toast('Cannot move back to “To Do” — the flow is To Do → In Progress → Done', 'error');
+    else if (t.status === 'CANCELLED') toast('A cancelled task cannot change status', 'error');
+    else toast('This task cannot be moved to that column', 'error');
   };
 
   return (
-    <QueryView q={q} unavailable="Chưa có Task.">
+    <QueryView q={q} unavailable="No tasks yet." skeleton={<CardGridSkeleton count={4} height="h-56" className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4" />}>
       {(all) => {
         const s = search.trim().toLowerCase();
         const byId = new Map(all.map((t) => [t.id, t]));
-        // Day filter: "Cần làm" by deadline day, "Hoàn thành" by completion day. Đang làm / Đã hủy always show.
-        const inDay = (t: TaskDto) => {
-          if (!day) return true;
-          if (t.status === 'TODO') {
-            // Xem hôm nay: luôn thấy Task quá hạn và Task không hạn (không giấu việc đang mở).
-            if (day === today && (!t.deadline || t.missed || DateTime.fromISO(t.deadline) < now)) return true;
-            return dayOf(t.deadline) === day;
-          }
-          if (t.status === 'COMPLETED') return dayOf(t.completedAt) === day;
+        // To Do: today's, overdue and no-deadline tasks. Done / Cancelled: today's only. In Progress: all.
+        const inView = (t: TaskDto) => {
+          if (t.status === 'TODO') return !t.deadline || t.missed || DateTime.fromISO(t.deadline) < now || dayOf(t.deadline) === today;
+          if (t.status === 'COMPLETED') return dayOf(t.completedAt) === today;
+          if (t.status === 'CANCELLED') return dayOf(t.updatedAt) === today;
           return true;
         };
-        const hiddenTodo = all.filter((t) => t.status === 'TODO' && !inDay(t)).length;
+        const hiddenTodo = all.filter((t) => t.status === 'TODO' && !inView(t)).length;
         const cols = COLUMNS.map((c) => {
-          const rows = all.filter((t) => t.status === c.status && inDay(t) && (!s || t.title.toLowerCase().includes(s)));
+          const rows = all.filter((t) => t.status === c.status && inView(t) && (!s || t.title.toLowerCase().includes(s)));
           const sorted = c.status === 'COMPLETED' || c.status === 'CANCELLED'
             ? rows.sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
             : rows.sort(byManualOrder(order));
-          return { ...c, total: rows.length, rows: c.limit ? sorted.slice(0, c.limit) : sorted };
+          return { ...c, total: all.filter((t) => t.status === c.status).length, rows: sorted };
         });
 
         const dropOnCard = (target: TaskDto) => {
@@ -112,26 +134,19 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
 
         return (
           <div>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <input className="w-56" aria-label="Tìm kiếm" placeholder="Tìm Task…" value={search} onChange={(e) => setSearch(e.target.value)} />
-              <select aria-label="Mục tiêu" value={goalId} onChange={(e) => setGoalId(e.target.value)}>
-                <option value="">Mọi mục tiêu</option>
-                {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <input className="w-56" aria-label="Search" placeholder="Search tasks…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <select aria-label="Goal" value={goalId} onChange={(e) => setGoalId(e.target.value)}>
+                <option value="">All goals</option>
+                {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{goalLabel(g)}</option>)}
               </select>
-              <div className="flex items-center gap-1" role="group" aria-label="Lọc theo ngày">
-                <button className="btn-ghost btn-sm" onClick={() => shiftDay(-1)} aria-label="Ngày trước" disabled={!day}>‹</button>
-                <input type="date" aria-label="Ngày" value={day} onChange={(e) => setDay(e.target.value)} />
-                <button className="btn-ghost btn-sm" onClick={() => shiftDay(1)} aria-label="Ngày sau" disabled={!day}>›</button>
-                <button className={`btn-sm ${day === today ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setDay(today)}>Hôm nay</button>
-                <button className={`btn-sm ${!day ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setDay('')}>Tất cả ngày</button>
-              </div>
-              <span className="ml-auto hidden text-xs muted lg:inline">Kéo thẻ sang cột khác để đổi trạng thái</span>
+              <span className="ml-auto hidden text-xs muted lg:inline">Drag a card to another column to change its status</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {cols.map((c) => (
                 <section
-                  key={c.status} aria-label={c.label}
+                  key={c.status} aria-label={c.label} aria-describedby={`col-count-${c.status}`}
                   onDragOver={(e) => { if (dragId) { e.preventDefault(); setOverCol(c.status); } }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverCol((o) => (o === c.status ? null : o)); }}
                   onDrop={(e) => {
@@ -140,54 +155,83 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                     clear();
                     if (t) changeStatus(t, c.status);
                   }}
-                  className={`flex min-w-0 flex-col rounded-lg border border-t-4 bg-slate-100/70 dark:bg-slate-900/60 ${c.bar} ${overCol === c.status ? 'border-x-indigo-400 border-b-indigo-400 bg-indigo-50 dark:bg-indigo-950/40' : 'border-x-slate-200 border-b-slate-200 dark:border-x-slate-800 dark:border-b-slate-800'}`}
+                  className={`flex min-w-0 flex-col rounded-card ${overCol === c.status ? 'bg-pri-soft/60 ring-2 ring-pri/30' : ''}`}
                 >
-                  <header className="flex items-center gap-2 px-3 py-2">
-                    <h2 className="font-semibold">{c.label}</h2>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium tabular-nums dark:bg-slate-800">{c.total}</span>
-                    {c.status === 'TODO' && (
-                      <button className="btn-ghost btn-sm ml-auto" onClick={onCreate} aria-label="Tạo Task" title="Tạo Task">＋</button>
-                    )}
+                  <header className="mb-4 mt-1 flex items-center gap-2">
+                    <h2 className="text-[17px] font-semibold">{c.label}</h2>
+                    <span id={`col-count-${c.status}`} className="text-sm font-medium tabular-nums muted">{c.total}<span className="sr-only"> {c.total === 1 ? 'task' : 'tasks'} in this column</span></span>
+                    <button
+                      className="ml-auto grid h-8 w-8 place-items-center rounded-full border-[1.5px] border-dashed border-[#6a6f8c] text-[#3b3f5c] transition-colors duration-150 hover:bg-white focus-visible:ring-offset-0"
+                      onClick={() => onCreate(c.status)} aria-label={`New task in ${c.label}`} title={`New task in ${c.label}`}
+                    >
+                      <PlusIcon size={16} />
+                    </button>
                   </header>
-                  <ul className="flex max-h-[calc(100vh-15rem)] min-h-24 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                  <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto p-1 pb-2">
                     {c.rows.map((t) => {
                       const overdue = t.status !== 'COMPLETED' && t.status !== 'CANCELLED' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
-                      const done = t.status === 'COMPLETED' || t.status === 'CANCELLED';
+                      const done = t.status === 'COMPLETED';
+                      const cancelled = t.status === 'CANCELLED';
+                      const dark = t.priority === 'HIGH' && !done && !cancelled;
+                      const goal = t.goalId ? goalById.get(t.goalId) : undefined;
+                      const sub = dark ? 'text-[#c4c8dc]' : 'text-[#3b3f5c]';
                       return (
                         <li
                           key={t.id}
+                          data-variant={dark ? 'high' : 'normal'}
                           draggable={t.status !== 'CANCELLED'}
                           onDragStart={(e) => { e.dataTransfer?.setData('text/plain', t.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; setDragId(t.id); }}
                           onDragEnd={clear}
                           onDragOver={(e) => { if (dragId && dragId !== t.id) { e.preventDefault(); e.stopPropagation(); setOverCol(c.status); setOverCard(t.id); } }}
                           onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dropOnCard(t); }}
                           onClick={() => onOpen(t.id)}
-                          className={`cursor-pointer rounded-md border border-slate-200 bg-white p-3 shadow-sm hover:border-indigo-300 hover:shadow dark:border-slate-700 dark:bg-slate-800 ${dragId === t.id ? 'opacity-40' : ''} ${overCard === t.id && dragId !== t.id ? 'shadow-[inset_0_2px_0_0_rgb(79,70,229)]' : ''}`}
+                          tabIndex={0}
+                          onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(t.id); } }}
+                          className={`card-hover rounded-[18px] p-[18px] shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${dark ? 'bg-night text-white' : 'bg-white'} ${cancelled ? 'opacity-70' : ''} ${dragId === t.id ? 'opacity-40' : ''} ${overCard === t.id && dragId !== t.id ? 'ring-2 ring-pri' : ''}`}
                         >
-                          <p className={`break-words text-sm font-medium ${done ? 'muted line-through' : ''}`}>{t.title}</p>
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                            {!done && <span className={`rounded px-1.5 py-0.5 font-medium ${PRIORITY_CHIP[t.priority]}`}>{PRIORITY_TEXT[t.priority]}</span>}
-                            {t.goalId && goalName.get(t.goalId) && (
-                              <span className="max-w-[10rem] truncate rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-700" title={goalName.get(t.goalId)}>◎ {goalName.get(t.goalId)}</span>
-                            )}
-                            {!t.deadline && t.status === 'TODO' && <span className="ml-auto muted">Không có hạn</span>}
-                            {t.deadline && !done && (
-                              <span className={`ml-auto tabular-nums ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'muted'}`}>⏱ {fmtDue(t.deadline, tz)}</span>
-                            )}
-                            {t.status === 'COMPLETED' && t.completedAt && <span className="ml-auto muted">Xong {fmtDue(t.completedAt, tz)}</span>}
+                          <div className="flex items-center gap-3">
+                            <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: goalColor(goal) }} />
+                            <p className={`min-w-0 flex-1 break-words text-[15px] font-bold leading-snug ${done || cancelled ? 'text-mut line-through' : ''}`}>{t.title}</p>
+                            {dark && <span aria-label="High priority" role="img" title="High priority" className="text-[#ffb36b]"><FlameIcon size={20} /></span>}
+                            <TaskMenu task={t} dark={dark} />
                           </div>
-                          {(t.status === 'TODO' || t.status === 'IN_PROGRESS') && <NextSession taskId={t.id} tz={tz} />}
+                          <div className="mb-2.5 mt-3 flex flex-wrap items-center gap-2">
+                            <GoalPill goal={goal} dark={dark} />
+                            <PriorityPill priority={t.priority} dark={dark} />
+                          </div>
+                          {t.description && (
+                            <p
+                              className={`mb-3.5 text-[13px] leading-relaxed ${dark ? 'text-[#c4c8dc]' : 'text-mut'}`}
+                              style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                            >
+                              {t.description}
+                            </p>
+                          )}
+                          <div className={`flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] font-medium ${sub}`}>
+                            {(t.status === 'TODO' || t.status === 'IN_PROGRESS') && <NextSession taskId={t.id} tz={tz} />}
+                            {t.deadline && !done && !cancelled && (
+                              <span className={overdue ? (dark ? 'font-bold text-[#ff9d9d]' : 'font-bold text-red-text') : ''}>{overdue ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{overdue && <span className="sr-only">Overdue: </span>}{fmtDueEn(t.deadline, tz)}</span>
+                            )}
+                            {!t.deadline && t.status === 'TODO' && <span>No deadline</span>}
+                            {done && t.completedAt && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.completedAt, tz)}</span>}
+                            {cancelled && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.updatedAt, tz)}</span>}
+                          </div>
                         </li>
                       );
                     })}
-                    {c.rows.length === 0 && <li className="py-6 text-center text-xs muted">{dragId ? 'Thả vào đây' : 'Trống'}</li>}
+                    {c.rows.length === 0 && (
+                      <li className={`empty-slot ${dragId ? 'border-pri bg-pri-soft/40 text-pri' : ''}`}>{dragId ? 'Drop here' : 'Nothing here yet'}</li>
+                    )}
                     {c.status === 'TODO' && hiddenTodo > 0 && (
-                      <li className="py-1 text-center text-xs muted">
-                        Còn {hiddenTodo} việc ở ngày khác —{' '}
-                        <button className="link" onClick={() => setDay('')}>xem tất cả</button>
+                      <li className="py-1 text-center text-[13px]">
+                        <button className="link" onClick={() => showList('upcoming')}>{hiddenTodo} later {hiddenTodo === 1 ? 'task' : 'tasks'} — view</button>
                       </li>
                     )}
-                    {c.total > c.rows.length && <li className="py-1 text-center text-xs muted">… và {c.total - c.rows.length} task cũ hơn (xem “Danh sách”)</li>}
+                    {c.viewAll && c.total > 0 && (
+                      <li className="py-1 text-center text-[13px]">
+                        <button className="link" onClick={() => showList(c.viewAll!)}>View all</button>
+                      </li>
+                    )}
                   </ul>
                 </section>
               ))}

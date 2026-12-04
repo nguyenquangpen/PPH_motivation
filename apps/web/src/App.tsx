@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { isApiError } from './api/client';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/ui';
@@ -9,9 +9,7 @@ import { GoalDetailPage } from './pages/GoalDetail';
 import { TasksPage } from './pages/Tasks';
 import { TaskDetailPage } from './pages/TaskDetail';
 import { RewardsPage } from './pages/Rewards';
-import { ActivityPage } from './pages/Activity';
 import { SettingsPage } from './pages/Settings';
-import { IntegrationsPage } from './pages/Integrations';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({
@@ -27,6 +25,16 @@ export function createQueryClient(): QueryClient {
   });
 }
 
+function NotFound() {
+  return (
+    <section className="card mx-auto mt-10 max-w-md py-10 text-center">
+      <p className="text-3xl" aria-hidden>🧭</p>
+      <h1 className="mt-2 text-xl font-extrabold tracking-tight">Page not found</h1>
+      <p className="mb-4 mt-1 text-sm muted">The link may be old or mistyped.</p>
+      <Link to="/" className="btn-primary">Back to Dashboard</Link>
+    </section>
+  );
+}
 export function AppRoutes() {
   return (
     <Routes>
@@ -37,10 +45,10 @@ export function AppRoutes() {
         <Route path="tasks" element={<TasksPage />} />
         <Route path="tasks/:id" element={<TaskDetailPage />} />
         <Route path="rewards" element={<RewardsPage />} />
-        <Route path="activity" element={<ActivityPage />} />
-        <Route path="integrations" element={<IntegrationsPage />} />
+        <Route path="activity" element={<Navigate to="/" replace />} />
+        <Route path="integrations" element={<Navigate to="/settings#integrations" replace />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<p className="muted">Không tìm thấy trang.</p>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

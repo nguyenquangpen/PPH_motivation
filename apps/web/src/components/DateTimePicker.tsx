@@ -1,8 +1,9 @@
+import { CalendarIcon, ChevronDownIcon } from './icons';
 import { useEffect, useRef, useState } from 'react';
 import { DateTime } from 'luxon';
 
 const FMT = "yyyy-MM-dd'T'HH:mm";
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function Spinner({ value, label, onUp, onDown, onType }: {
@@ -10,14 +11,14 @@ function Spinner({ value, label, onUp, onDown, onType }: {
 }) {
   return (
     <div className="flex flex-col items-center">
-      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Tăng ${label}`} onClick={onUp}>▲</button>
+      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Increase ${label}`} onClick={onUp}><ChevronDownIcon size={14} className="rotate-180" /></button>
       <input
         aria-label={label} inputMode="numeric" value={pad(value)}
         className="!w-14 !border-0 !bg-transparent text-center text-3xl font-semibold tabular-nums !shadow-none"
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, '').slice(-2), 10); if (!Number.isNaN(n)) onType(n); }}
       />
-      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Giảm ${label}`} onClick={onDown}>▼</button>
+      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Decrease ${label}`} onClick={onDown}><ChevronDownIcon size={14} /></button>
     </div>
   );
 }
@@ -26,7 +27,7 @@ function Spinner({ value, label, onUp, onDown, onType }: {
  * Date + time picker (calendar grid on the right, 24h time spinner on the left).
  * `value` / `onChange` use the same `yyyy-MM-ddTHH:mm` string as <input type="datetime-local">.
  */
-export function DateTimePicker({ value, onChange, label, placeholder = 'Chọn ngày giờ' }: {
+export function DateTimePicker({ value, onChange, label, placeholder = 'Pick date and time' }: {
   value: string; onChange: (v: string) => void; label: string; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -61,45 +62,45 @@ export function DateTimePicker({ value, onChange, label, placeholder = 'Chọn n
     <div className="relative inline-block" ref={box}>
       <button
         type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
-        className="flex min-w-48 items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-left text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="flex h-[38px] min-w-48 items-center justify-between gap-3 rounded-ctl border border-[#e3e5ef] bg-white px-3 text-left text-sm"
         onClick={() => (open ? setOpen(false) : openPicker())}
       >
-        <span className={parsed?.isValid ? '' : 'muted'}>{parsed?.isValid ? parsed.toFormat('dd/MM/yyyy  HH:mm') : placeholder}</span>
-        <span aria-hidden>📅</span>
+        <span className={parsed?.isValid ? '' : 'muted'}>{parsed?.isValid ? parsed.setLocale('en').toFormat('dd MMM yyyy  HH:mm') : placeholder}</span>
+        <CalendarIcon size={16} className="text-mut" />
       </button>
       {open && (
-        <div role="dialog" aria-label={`Chọn ${label}`}
-          className="absolute left-0 top-full z-50 mt-1 flex w-[26rem] max-w-[90vw] gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex flex-col items-center justify-between border-r border-slate-200 pr-4 dark:border-slate-700">
-            <div className="text-xs muted">{draft.toFormat('dd/MM/yyyy')}</div>
+        <div role="dialog" aria-label={`Pick ${label}`}
+          className="absolute left-0 top-full z-50 mt-1 flex w-[26rem] max-w-[90vw] gap-4 rounded-card bg-white p-4 shadow-shell">
+          <div className="flex flex-col items-center justify-between border-r border-[#f0f1f7] pr-4">
+            <div className="text-xs muted">{draft.setLocale('en').toFormat('d MMM yyyy')}</div>
             <div className="flex items-center">
-              <Spinner label="Giờ" value={draft.hour} onUp={() => setHour(draft.hour + 1)} onDown={() => setHour(draft.hour - 1)} onType={(n) => setHour(Math.min(n, 23))} />
+              <Spinner label="Hour" value={draft.hour} onUp={() => setHour(draft.hour + 1)} onDown={() => setHour(draft.hour - 1)} onType={(n) => setHour(Math.min(n, 23))} />
               <span className="pb-1 text-3xl font-semibold">:</span>
-              <Spinner label="Phút" value={draft.minute} onUp={() => setMinute(draft.minute + 5)} onDown={() => setMinute(draft.minute - 5)} onType={(n) => setMinute(Math.min(n, 59))} />
+              <Spinner label="Minute" value={draft.minute} onUp={() => setMinute(draft.minute + 5)} onDown={() => setMinute(draft.minute - 5)} onType={(n) => setMinute(Math.min(n, 59))} />
             </div>
-            <button type="button" className="btn-primary w-full" onClick={commit}>Chọn</button>
+            <button type="button" className="btn-primary w-full" onClick={commit}>Select</button>
           </div>
           <div className="flex-1">
             <div className="mb-2 flex items-center justify-between">
-              <button type="button" className="btn-ghost btn-sm" aria-label="Tháng trước" onClick={() => setMonth(month.minus({ months: 1 }))}>‹</button>
-              <span className="text-sm font-semibold">Tháng {month.month} / {month.year}</span>
-              <button type="button" className="btn-ghost btn-sm" aria-label="Tháng sau" onClick={() => setMonth(month.plus({ months: 1 }))}>›</button>
+              <button type="button" className="btn-ghost btn-sm" aria-label="Previous month" onClick={() => setMonth(month.minus({ months: 1 }))}>‹</button>
+              <span className="text-sm font-semibold">{month.setLocale('en').toFormat('LLLL yyyy')}</span>
+              <button type="button" className="btn-ghost btn-sm" aria-label="Next month" onClick={() => setMonth(month.plus({ months: 1 }))}>›</button>
             </div>
             <div className="grid grid-cols-7 gap-y-1 text-center text-xs">
-              {WEEKDAYS.map((w) => <div key={w} className="font-semibold text-indigo-600">{w}</div>)}
+              {WEEKDAYS.map((w) => <div key={w} className="font-semibold text-pri">{w}</div>)}
               {days.map((d) => {
                 const sel = d.hasSame(draft, 'day');
                 const other = d.month !== month.month;
                 return (
                   <button
-                    key={d.toISODate()} type="button" aria-label={d.toFormat('dd/MM/yyyy')} aria-pressed={sel}
+                    key={d.toISODate()} type="button" aria-label={d.setLocale('en').toFormat('d MMM yyyy')} aria-pressed={sel}
                     onClick={() => { setDraft(draft.set({ year: d.year, month: d.month, day: d.day })); if (other) setMonth(d.startOf('month')); }}
-                    className={`mx-auto h-8 w-8 rounded-full text-sm tabular-nums ${sel ? 'bg-indigo-600 font-semibold text-white' : d.hasSame(today, 'day') ? 'ring-1 ring-indigo-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800'} ${other && !sel ? 'text-slate-400' : ''}`}
+                    className={`mx-auto h-8 w-8 rounded-full text-sm tabular-nums ${sel ? 'bg-pri font-semibold text-white' : d.hasSame(today, 'day') ? 'ring-1 ring-pri' : 'hover:bg-surface'} ${other && !sel ? 'text-mut' : ''}`}
                   >{d.day}</button>
                 );
               })}
             </div>
-            <button type="button" className="link mt-2 text-xs" onClick={() => { const n = DateTime.now(); setDraft(draft.set({ year: n.year, month: n.month, day: n.day })); setMonth(n.startOf('month')); }}>Hôm nay</button>
+            <button type="button" className="link mt-2 text-xs" onClick={() => { const n = DateTime.now(); setDraft(draft.set({ year: n.year, month: n.month, day: n.day })); setMonth(n.startOf('month')); }}>Today</button>
           </div>
         </div>
       )}

@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@pph/shared": "*",
     "@tanstack/react-query": "^5.62.0",
     "luxon": "^3.5.0",

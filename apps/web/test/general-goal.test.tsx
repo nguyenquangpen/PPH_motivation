@@ -9,12 +9,13 @@ const base = makeDashboard().goals[0]!;
 const general = { ...base, id: 'g-sys', title: 'Việc chung', isSystem: true, targetContribution: 0, targetDate: null, startDate: null,
   progress: { ...base.progress, completedContribution: 40, targetContribution: 0, progressPercent: 0, displayPercent: 0, overflowContribution: 0, remainingContribution: 0, expectedPercent: null, daysRemaining: null } };
 
-describe('Goal hệ thống "Việc chung"', () => {
+describe('System Goal "Việc chung" (shown as General)', () => {
   it('card has no progress bar/ring and no target', () => {
-    renderWithProviders(<GoalCard g={general} actions={undefined} />);
-    expect(screen.getByTestId('system-goal-card')).toHaveTextContent('Việc chung');
+    renderWithProviders(<GoalCard g={general} />);
+    expect(screen.getByTestId('system-goal-card')).toHaveTextContent('General');
+    expect(screen.getByTestId('system-goal-card')).not.toHaveTextContent('Việc chung');
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByText(/vượt mục tiêu/)).toBeNull();
+    expect(screen.queryByText(/over target/)).toBeNull();
   });
 
   it('normal goal card still shows the progress ring', () => {
@@ -22,14 +23,13 @@ describe('Goal hệ thống "Việc chung"', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('task form offers "Việc chung" as the default Goal and does not list it twice', async () => {
+  it('task form offers "General" as the default Goal and does not list it twice', async () => {
     mockFetch(settingsHandler, (c) => (c.url.startsWith('/api/v1/goals') ? { body: [base, general] } : undefined));
     renderWithProviders(<TaskForm defaultGoalId={undefined} task={undefined} />);
-    await screen.findByRole('radiogroup', { name: 'Độ ưu tiên' });
-    await userEvent.click(await screen.findByRole('button', { name: /Trường tùy chọn/ }));
+    await screen.findByRole('radiogroup', { name: 'Priority' });
     const select = (await screen.findByLabelText('Goal')) as HTMLSelectElement;
     const labels = Array.from(select.options).map((o) => o.textContent);
-    expect(labels[0]).toBe('— Việc chung (mặc định) —');
+    expect(labels[0]).toBe('General (default)');
     expect(labels.filter((l) => l === 'Việc chung')).toHaveLength(0);
     expect(labels).toContain(base.title);
   });

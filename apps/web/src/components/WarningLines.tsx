@@ -3,26 +3,26 @@ import { api } from '../api/endpoints';
 import { qk, useOverdueCount } from '../api/queries';
 
 /**
- * Ticket 19: dòng cảnh báo ở đầu mọi trang — chỉ hiển thị chữ (không link, không lọc).
- * - Việc quá hạn: "Bạn có N việc quá hạn"
- * - Lỗi đồng bộ Google: "Đồng bộ Google lỗi: …"
- * Không có gì cần cảnh báo → không render gì.
+ * Warning lines at the top of every page (text only, no links or filters).
+ * - Overdue tasks: "You have N overdue tasks"
+ * - Google sync error: "Google sync failed: …"
+ * Nothing to warn about → renders nothing.
  */
 export function WarningLines() {
   const n = useOverdueCount();
   const cal = useQuery({ queryKey: [...qk.calendar, 'status'], queryFn: api.calendarStatus, retry: false, refetchInterval: 60_000 });
-  const syncError = cal.data?.status === 'ERROR' ? (cal.data.error ?? 'không rõ nguyên nhân') : null;
+  const syncError = cal.data?.status === 'ERROR' ? (cal.data.error ?? 'unknown cause') : null;
   if (n === 0 && !syncError) return null;
   return (
     <div role="status" className="flex flex-col gap-1">
       {n > 0 && (
-        <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
-          Bạn có {n} việc quá hạn
+        <p className="rounded-ctl bg-[#fff1f1] px-4 py-2.5 text-[13px] font-semibold text-red-text">
+          You have {n} overdue {n === 1 ? 'task' : 'tasks'}
         </p>
       )}
       {syncError && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          Đồng bộ Google lỗi: {syncError}
+        <p className="rounded-ctl bg-org-soft px-4 py-2.5 text-[13px] font-semibold text-org-text">
+          Google sync failed: {syncError}
         </p>
       )}
     </div>

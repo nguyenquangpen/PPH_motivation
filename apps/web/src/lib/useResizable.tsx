@@ -28,7 +28,7 @@ export function useResizable({ storageKey, initial, min, max, dir }: {
     'aria-orientation': 'vertical' as const,
     'aria-valuenow': width, 'aria-valuemin': min, 'aria-valuemax': max,
     tabIndex: 0,
-    title: 'Kéo để đổi độ rộng (nhấp đúp để đặt lại)',
+    title: 'Drag to resize (double-click to reset)',
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -58,7 +58,7 @@ export function ResizeHandle({ side, dragging, from = 'sm', ...props }: { side: 
   return (
     <div
       {...props}
-      className={`absolute top-0 z-10 hidden h-full w-1.5 cursor-col-resize touch-none select-none outline-none transition-colors hover:bg-indigo-400/60 focus-visible:bg-indigo-400/60 ${from === 'md' ? 'md:block' : 'sm:block'} ${side === 'right' ? '-right-0.5' : '-left-0.5'} ${dragging ? 'bg-indigo-500/70' : ''}`}
+      className={`absolute top-0 z-10 hidden h-full w-1.5 cursor-col-resize touch-none select-none outline-none transition-colors hover:bg-pri/40 focus-visible:bg-pri/40 ${from === 'md' ? 'md:block' : 'sm:block'} ${side === 'right' ? '-right-0.5' : '-left-0.5'} ${dragging ? 'bg-indigo-500/70' : ''}`}
     />
   );
 }

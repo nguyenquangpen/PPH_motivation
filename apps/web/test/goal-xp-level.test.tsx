@@ -9,22 +9,22 @@ const cats = (c: { method: string; url: string }) =>
   c.method === 'GET' && c.url === '/api/v1/categories' ? { body: [{ id: 'c-1', name: 'Education', color: null, goalCount: 1 }] } : undefined;
 
 describe('Goal XP level in the Goal form', () => {
-  it('defaults to Bình thường for a new Goal and offers three levels', async () => {
+  it('defaults to Normal for a new Goal and offers three levels', async () => {
     mockFetch(cats);
     renderWithProviders(<GoalForm />);
-    const select = (await screen.findByLabelText(/^Mức XP/)) as HTMLSelectElement;
+    const select = (await screen.findByLabelText(/^XP level/)) as HTMLSelectElement;
     expect(select.value).toBe('NORMAL');
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Cao', 'Bình thường', 'Thấp']);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['High', 'Normal', 'Low']);
   });
 
   it('shows the current level and saves a change', async () => {
     const calls = mockFetch(cats, (c) => (c.method === 'PATCH' ? { body: { ...goal, xpLevel: 'HIGH' } } : undefined));
     renderWithProviders(<GoalForm goal={goal} />);
-    const select = (await screen.findByLabelText(/^Mức XP/)) as HTMLSelectElement;
+    const select = (await screen.findByLabelText(/^XP level/)) as HTMLSelectElement;
     expect(select.value).toBe('NORMAL');
     await screen.findByRole('option', { name: 'Education' });
     await userEvent.selectOptions(select, 'HIGH');
-    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect((calls.find((c) => c.method === 'PATCH')!.body as any).xpLevel).toBe('HIGH');
   });

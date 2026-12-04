@@ -1,8 +1,8 @@
-import { ErrorCode, type ReconciliationDto, type XpSourceType, type XpTransactionDto, type XpTxType } from '@pph/shared';
+import { ErrorCode, type ReconciliationDto, type XpDailyDto, type XpSourceType, type XpTransactionDto, type XpTxType } from '@pph/shared';
 import type { AppContext } from '../../core/context.js';
-import { conflict, notFound } from '../../core/errors.js';
+import { conflict, notFound, validation } from '../../core/errors.js';
 import { newId } from '../../core/ids.js';
-import { dayRangeUtc, localDate } from '../../core/time.js';
+import { addDays, dayRangeUtc, diffDays, localDate } from '../../core/time.js';
 
 type XpRow = {
   id: string; type: XpTxType; lifetime_delta: number; spendable_delta: number; source_type: XpSourceType;
@@ -112,7 +112,10 @@ export class LedgerService {
   listXp(f: XpFilters = {}): { items: XpTransactionDto[]; page: number; pageSize: number; total: number } {
     const where: string[] = [];
     const args: unknown[] = [];
-    if (f.type) { where.push('type = ?'); args.push(f.type); }
+    if (f.type) {
+      const types = f.type.split(',').map((t) => t.trim()).filter(Boolean);
+      where.push(`type IN (${types.map(() => '?').join(',')})`); args.push(...types);
+    }
     if (f.sourceType) { where.push('source_type = ?'); args.push(f.sourceType); }
     if (f.sourceId) { where.push('source_id = ?'); args.push(f.sourceId); }
     if (f.from) { where.push('created_at >= ?'); args.push(f.from); }
@@ -135,6 +138,36 @@ export class LedgerService {
       .prepare('SELECT COALESCE(SUM(lifetime_delta),0) s FROM xp_transactions WHERE (lifetime_delta > 0 OR type = \'REWARD_REVERSAL\') AND created_at >= ? AND created_at < ?')
       .get(start, end) as { s: number };
     return Math.max(0, r.s); // hoàn tác hôm nay việc làm hôm qua không làm số này âm
+  }
+
+  /**
+   * XP theo ngày lịch (timezone Owner) cho [from, to] gồm cả hai đầu, 'YYYY-MM-DD'. Ngày trống = 0.
+   * earned: cùng luật xpToday (lifetime_delta > 0 cộng REWARD_REVERSAL, sàn 0). lost: |Σ spendable_delta| của PENALTY + PENALTY_REVERSAL, sàn 0.
+   */
+  dailyXp(from: string, to: string): XpDailyDto {
+    const tz = this.ctx.tz();
+    const valid = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+    if (!valid(from) || !valid(to)) throw validation('from và to phải có dạng YYYY-MM-DD');
+    if (from > to) throw validation('from phải trước hoặc bằng to');
+    if (diffDays(from, to) > 366) throw validation('Khoảng tối đa 367 ngày');
+    const days = new Map<string, { earned: number; lost: number }>();
+    for (let d = from; d <= to; d = addDays(d, 1)) days.set(d, { earned: 0, lost: 0 });
+    const rows = this.ctx.db
+      .prepare(`SELECT type, lifetime_delta, spendable_delta, created_at FROM xp_transactions
+                 WHERE created_at >= ? AND created_at < ? ORDER BY rowid`)
+      .all(dayRangeUtc(from, tz).start, dayRangeUtc(to, tz).end) as { type: XpTxType; lifetime_delta: number; spendable_delta: number; created_at: string }[];
+    const earned = new Map<string, number>();
+    const penalty = new Map<string, number>();
+    for (const r of rows) {
+      const date = localDate(r.created_at, tz);
+      if (r.lifetime_delta > 0 || r.type === 'REWARD_REVERSAL') earned.set(date, (earned.get(date) ?? 0) + r.lifetime_delta);
+      if (r.type === 'PENALTY' || r.type === 'PENALTY_REVERSAL') penalty.set(date, (penalty.get(date) ?? 0) + r.spendable_delta);
+    }
+    for (const [date, v] of days) {
+      v.earned = Math.max(0, earned.get(date) ?? 0);
+      v.lost = Math.max(0, -(penalty.get(date) ?? 0));
+    }
+    return { from, to, days: [...days].map(([date, v]) => ({ date, ...v })) };
   }
 
   private insertXp(type: XpTxType, lifetime: number, spendable: number, sourceType: XpSourceType, sourceId: string | null,

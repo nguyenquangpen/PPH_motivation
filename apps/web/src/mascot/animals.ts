@@ -14,11 +14,11 @@ const STANDARD: AnimalInfo['states'] = { happy: ['Run', 'Walk'], sad: ['Hurt'], 
 
 /** Bảng ánh xạ riêng từng con; mọi chuỗi đều có Idle ở cuối làm chỗ dựa (xem moodAnims). */
 export const ANIMALS: Record<MascotAnimal, AnimalInfo> = {
-  fox: { label: 'Cáo', states: { ...STANDARD, walk: ['walk', 'Run'] } }, // file Cáo đi bộ viết thường: Fox_walk
-  hare: { label: 'Thỏ rừng', states: STANDARD },
-  deer: { label: 'Nai', states: STANDARD },
-  boar: { label: 'Lợn rừng', states: STANDARD },
-  black_grouse: { label: 'Gà gô đen', states: { happy: ['Flight', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk', 'Flight'] } }, // không có Run
+  fox: { label: 'Fox', states: { ...STANDARD, walk: ['walk', 'Run'] } }, // file Cáo đi bộ viết thường: Fox_walk
+  hare: { label: 'Hare', states: STANDARD },
+  deer: { label: 'Deer', states: STANDARD },
+  boar: { label: 'Boar', states: STANDARD },
+  black_grouse: { label: 'Black grouse', states: { happy: ['Flight', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk', 'Flight'] } }, // không có Run
 };
 
 const SPRITE_STATE: Record<Mood, SpriteState> = { happy: 'happy', alert: 'happy', sad: 'sad', talk: 'talk' };

@@ -16,20 +16,20 @@ describe('Activity type filter', () => {
   it('builds a comma-separated type filter and labels entries', async () => {
     const calls = mockFetch(settingsHandler, (c) => (c.url.startsWith('/api/v1/activity') ? {
       body: {
-        items: [{ id: 'a1', type: 'TASK_COMPLETED', message: 'Hoàn thành Task X', goalId: null, taskId: null, milestoneId: null, itemId: null, before: null, after: null, createdAt: '2026-11-06T02:00:00.000Z' }],
+        items: [{ id: 'a1', type: 'TASK_COMPLETED', message: 'Completed Task X', goalId: null, taskId: null, milestoneId: null, itemId: null, before: null, after: null, createdAt: '2026-11-06T02:00:00.000Z' }],
         page: 1, pageSize: 50, total: 1, totalPages: 1,
       },
     } : undefined));
     renderWithProviders(<Routes><Route path="/activity" element={<ActivityPage />} /></Routes>, '/activity');
-    const row = (await screen.findByText('Hoàn thành Task X')).closest('li')!;
-    expect(within(row).getByText('Hoàn thành Task')).toBeInTheDocument();
+    const row = (await screen.findByText('Completed Task X')).closest('li')!;
+    expect(within(row).getByText('Task completed')).toBeInTheDocument();
 
-    const picker = screen.getByLabelText('Thêm loại hoạt động');
+    const picker = screen.getByLabelText('Add activity type');
     await userEvent.selectOptions(picker, 'TASK_COMPLETED');
     await userEvent.selectOptions(picker, 'XP_PENALTY');
     await waitFor(() => expect(calls.some((c) => c.url.includes('type=TASK_COMPLETED%2CXP_PENALTY'))).toBe(true));
     // Remove a chip
-    await userEvent.click(screen.getByTitle('Bỏ lọc TASK_COMPLETED'));
+    await userEvent.click(screen.getByTitle('Remove filter TASK_COMPLETED'));
     await waitFor(() => expect(calls.at(-1)!.url).toMatch(/type=XP_PENALTY(&|$)/));
   });
 });
@@ -48,8 +48,8 @@ describe('Reward item form: milestone unlock', () => {
       (c) => (c.url === '/api/v1/milestones' ? { body: [ms('m-1', 'g-1', 'Bài 1-10'), ms('m-2', 'g-2', '5 km')] } : undefined),
     );
     renderWithProviders(<RewardsPage />);
-    await userEvent.click(await screen.findByRole('button', { name: '+ Thêm vật phẩm' }));
-    await userEvent.selectOptions(screen.getByLabelText('Điều kiện mở khóa'), 'MILESTONE_COMPLETED');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Add item' }));
+    await userEvent.selectOptions(screen.getByLabelText('Unlock condition'), 'MILESTONE_COMPLETED');
 
     const select = screen.getByLabelText('Milestone') as HTMLSelectElement;
     await waitFor(() => expect(select.querySelectorAll('optgroup')).toHaveLength(2));
@@ -59,5 +59,39 @@ describe('Reward item form: milestone unlock', () => {
     await userEvent.selectOptions(select, 'm-2');
     expect(select).toHaveValue('m-2');
     expect(calls.some((c) => c.url === '/api/v1/milestones')).toBe(true);
+  });
+});
+
+describe('Rewards page', () => {
+  const tx = (id: string, type: string, lifetimeDelta: number, spendableDelta: number, sourceType: string, sourceTitle: string) => ({
+    id, type, lifetimeDelta, spendableDelta, sourceType, sourceId: 's', reversedTransactionId: null, reason: null,
+    createdAt: '2026-11-06T02:00:00.000Z', sourceTitle,
+  });
+  it('shows Level and XP balance only, redeem state, and XP history sentences with a type filter', async () => {
+    const calls = mockFetch(
+      settingsHandler,
+      (c) => (c.url === '/api/v1/xp/summary' ? { body: { lifetimeXp: 250, spendableXp: 120, level: 3, xpPerLevel: 100, xpToday: 0, pool: 0, poolTarget: 0 } } : undefined),
+      (c) => (c.url === '/api/v1/shop/items' ? { body: [
+        { id: 'i1', name: 'Coffee', description: null, priceXp: 50, icon: null, unlockType: null, unlockValue: null, state: 'AVAILABLE', missingXp: 0, lockReason: null },
+        { id: 'i2', name: 'Game', description: null, priceXp: 500, icon: null, unlockType: null, unlockValue: null, state: 'INSUFFICIENT_XP', missingXp: 380, lockReason: null },
+      ] } : undefined),
+      (c) => (c.url === '/api/v1/shop/redemptions' ? { body: [] } : undefined),
+      (c) => (c.url.startsWith('/api/v1/xp/transactions') ? {
+        body: { items: [tx('t1', 'PENALTY', -10, -10, 'TASK', 'Read 20 pages'), tx('t2', 'TASK_REWARD', 15, 15, 'TASK', 'Write report')], page: 1, pageSize: 50, total: 2, totalPages: 1 },
+      } : undefined),
+    );
+    renderWithProviders(<RewardsPage />);
+    expect(await screen.findByText('Missed: Read 20 pages')).toBeInTheDocument();
+    expect(screen.getByText('−10')).toBeInTheDocument();
+    expect(screen.getByText('+15')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Lifetime|Spendable/);
+    expect(screen.getByLabelText('XP balance')).toHaveTextContent('120');
+    expect(screen.getByLabelText('Level')).toHaveTextContent('Level 3');
+    const buttons = await screen.findAllByRole('button', { name: 'Redeem' });
+    expect(buttons[0]).toBeEnabled();
+    expect(buttons[1]).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lost' }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('type=PENALTY%2CREWARD_REVERSAL'))).toBe(true));
   });
 });

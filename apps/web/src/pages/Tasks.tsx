@@ -1,16 +1,20 @@
+import { AlertIcon, CalendarIcon, CheckIcon } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import type { Priority, TaskDto } from '@pph/shared';
+import type { GoalDto, TaskDto, TaskStatus } from '@pph/shared';
+import { goalColor } from '../lib/formatEn';
 import { api } from '../api/endpoints';
 import { errorMessage } from '../api/client';
 import { qk, SESSION_CHANGE, TASK_CHANGE, useGoals, useInvalidate, useTimezone } from '../api/queries';
 import { TaskForm } from '../components/TaskForm';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { MissedReviewDialog, useTaskActions } from '../components/taskActions';
-import { Badge, Modal, QueryView, useToast } from '../components/ui';
-import { fmtDue } from '../lib/format';
+import { Modal, QueryView, useToast } from '../components/ui';
+import { fmtDueEn, goalLabel } from '../lib/formatEn';
+import { TaskMenu } from '../components/TaskMenu';
+import { GoalPill, PriorityPill } from '../components/TaskBoard';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { TaskBoard } from '../components/TaskBoard';
 
@@ -18,21 +22,17 @@ type Tab = 'today' | 'upcoming' | 'done' | 'all';
 type Group = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'none' | 'done';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Hôm nay' }, { id: 'upcoming', label: 'Sắp tới' },
-  { id: 'done', label: 'Hoàn thành' }, { id: 'all', label: 'Tất cả' },
+  { id: 'today', label: 'Today' }, { id: 'upcoming', label: 'Upcoming' },
+  { id: 'done', label: 'Done' }, { id: 'all', label: 'All' },
 ];
 const GROUP_ORDER: Group[] = ['overdue', 'today', 'tomorrow', 'week', 'later', 'none', 'done'];
 const GROUP_LABEL: Record<Group, string> = {
-  overdue: 'Quá hạn', today: 'Hôm nay', tomorrow: 'Ngày mai', week: 'Trong 7 ngày tới', later: 'Sau đó',
-  none: 'Không có hạn', done: 'Đã xong',
+  overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', week: 'Next 7 days', later: 'Later',
+  none: 'No deadline', done: 'Done',
 };
 const TAB_GROUPS: Record<Tab, Group[]> = {
   today: ['overdue', 'today', 'none'], upcoming: ['tomorrow', 'week', 'later'], done: ['done'], all: GROUP_ORDER,
 };
-const PRIORITY_DOT: Record<Priority, string> = {
-  HIGH: 'bg-amber-500', MEDIUM: 'bg-indigo-400', LOW: 'bg-slate-300 dark:bg-slate-600',
-};
-const PRIORITY_TEXT: Record<Priority, string> = { HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
 
 const isOpen = (t: TaskDto) => t.status === 'TODO' || t.status === 'IN_PROGRESS';
 
@@ -53,7 +53,7 @@ type DnD = {
   start: (id: string) => void; end: () => void; over: (id: string | null) => void; drop: (targetId: string) => void;
 };
 
-function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: string; tz: string; dnd: DnD; onOpen: () => void }) {
+function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz: string; dnd: DnD; onOpen: () => void }) {
   const { complete } = useTaskActions();
   const open = isOpen(t);
   const done = t.status === 'COMPLETED';
@@ -67,37 +67,41 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: string; tz: 
       onDragOver={(e) => { if (dnd.dragId && dnd.dragId !== t.id) { e.preventDefault(); dnd.over(t.id); } }}
       onDrop={(e) => { e.preventDefault(); dnd.drop(t.id); }}
       onClick={onOpen}
-      className={`group flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 ${dnd.dragId === t.id ? 'opacity-40' : ''} ${isOver ? 'shadow-[inset_0_2px_0_0_rgb(79,70,229)]' : ''}`}
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}
+      className={`card-hover group relative flex items-center gap-3 rounded-[18px] bg-white px-[18px] py-3.5 shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${cancelled ? 'opacity-70' : ''} ${dnd.dragId === t.id ? 'opacity-40' : ''} ${isOver ? 'ring-2 ring-pri' : ''}`}
     >
-      <span className={`mt-1 w-3 shrink-0 select-none text-center text-slate-300 dark:text-slate-600 ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'invisible'}`} aria-hidden title="Kéo để sắp xếp hoặc đổi ngày">⋮</span>
+      <span className={`absolute left-1 top-1/2 -translate-y-1/2 select-none text-[#c4c8dc] ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'hidden'}`} aria-hidden title="Drag to reorder or change the deadline">⋮</span>
       <span
-        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${done ? 'bg-emerald-500 text-white' : cancelled ? 'bg-slate-200 text-slate-500 dark:bg-slate-700' : 'bg-slate-100 dark:bg-slate-800'}`}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${done ? 'bg-grn-text' : cancelled ? 'bg-[#8f94ad]' : ''}`}
+        style={open ? { backgroundColor: goalColor(goal) } : undefined}
         aria-hidden
       >
-        {done ? '✓' : cancelled ? '–' : <span className={`h-2.5 w-2.5 rounded-full ${PRIORITY_DOT[t.priority]}`} />}
+        {done ? <CheckIcon size={12} strokeWidth={3} /> : cancelled ? '–' : ''}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-medium ${done || cancelled ? 'muted line-through' : ''}`} title={t.title}>{t.title}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs muted">
-          {t.status === 'IN_PROGRESS' && <Badge color="blue">Đang làm</Badge>}
-          {goal && <span className="max-w-[14rem] truncate" title={goal}>◎ {goal}</span>}
-          {open && <span>{PRIORITY_TEXT[t.priority]}</span>}
+        <p className={`truncate text-[15px] font-bold ${done || cancelled ? 'text-mut line-through' : ''}`} title={t.title}>{t.title}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium text-[#3b3f5c]">
+          {t.status === 'IN_PROGRESS' && <span className="pill-grn">In progress</span>}
+          <GoalPill goal={goal} />
+          {open && <PriorityPill priority={t.priority} />}
           {open && t.deadline && (
-            <span className={t.missed ? 'font-semibold text-rose-600 dark:text-rose-400' : ''}>⏱ {fmtDue(t.deadline, tz)}</span>
+            <span className={t.missed ? 'font-bold text-red-text' : ''}>{t.missed ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{t.missed && <span className="sr-only">Overdue: </span>}{fmtDueEn(t.deadline, tz)}</span>
           )}
-          {done && t.completedAt && <span>Xong {fmtDue(t.completedAt, tz)}</span>}
+          {done && t.completedAt && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.completedAt, tz)}</span>}
         </div>
       </div>
       {open && (
         <button
-          className="btn-ghost btn-sm shrink-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
-          aria-label={`Hoàn thành ${t.title}`} title="Đánh dấu xong"
+          className="btn-ghost btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+          aria-label={`Complete ${t.title}`} title="Mark as done"
           disabled={complete.isPending}
           onClick={(e) => { e.stopPropagation(); complete.mutate({ id: t.id }); }}
         >
-          ✓ Xong
+          <CheckIcon size={14} strokeWidth={2.4} /> Done
         </button>
       )}
+      <TaskMenu task={t} />
     </li>
   );
 }
@@ -112,12 +116,13 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>(loadOrder);
-  // Task quá hạn: mọi cách đổi ngày (kéo thả...) phải qua Missed Review có lý do; hạn mới được điền sẵn.
+  // Overdue task: every way of changing the date (drag...) goes through Missed Review with a reason; the new deadline is pre-filled.
+  // (VN) Task quá hạn: mọi cách đổi ngày (kéo thả...) phải qua Missed Review có lý do; hạn mới được điền sẵn.
   const [review, setReview] = useState<{ task: TaskDto; deadline: string | null } | null>(null);
   const goals = useGoals();
-  const goalName = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g.title])), [goals.data]);
+  const goalById = useMemo(() => new Map((goals.data ?? []).map((g) => [g.id, g])), [goals.data]);
 
-  // Old deep links (?missed=true, ?due=today) land on "Hôm nay", which pins overdue tasks on top.
+  // Old deep links (?missed=true, ?due=today) land on "Today", which pins overdue tasks on top.
   const tab: Tab = TABS.find((x) => x.id === sp.get('tab'))?.id ?? 'today';
   const goalId = sp.get('goalId') || '';
   const setParam = (k: string, v: string | null) => {
@@ -139,7 +144,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
       try {
         const sessions = await qc.fetchQuery({ queryKey: [...qk.sessions, t.id], queryFn: () => api.listSessions(t.id), staleTime: 0 });
         const after = (Array.isArray(sessions) ? sessions : []).filter((x) => x?.start && Date.parse(x.start) > Date.parse(t.deadline!)).length;
-        if (after > 0) toast(`“${t.title}” có ${after} phiên nằm sau hạn mới — hãy dời phiên cho kịp`, 'error');
+        if (after > 0) toast(`“${t.title}” has ${after} ${after === 1 ? 'session' : 'sessions'} after the new deadline — move them earlier`, 'error');
       } catch { /* sessions unavailable → nothing to warn about */ }
     },
     onError: (e) => toast(errorMessage(e), 'error'),
@@ -158,19 +163,19 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
     }
     if (t.missed) { setReview({ task: t, deadline }); return; }
     move.mutate({ id: t.id, deadline });
-    toast(date ? `Đã chuyển “${t.title}” sang ${date.toFormat('dd/MM')}` : `Đã bỏ hạn của “${t.title}”`);
+    toast(date ? `Moved “${t.title}” to ${date.toFormat('d MMM yyyy')}` : `Removed the deadline of “${t.title}”`);
   };
 
   const dropTargets = [
-    { id: 'today', label: 'Hôm nay', date: now.startOf('day') as DateTime | null },
-    { id: 'tomorrow', label: 'Ngày mai', date: now.startOf('day').plus({ days: 1 }) as DateTime | null },
-    { id: 'nextweek', label: `Tuần sau (${now.startOf('week').plus({ weeks: 1 }).toFormat('dd/MM')})`, date: now.startOf('week').plus({ weeks: 1 }) as DateTime | null },
-    { id: 'none', label: 'Không có hạn', date: null as DateTime | null },
+    { id: 'today', label: 'Today', date: now.startOf('day') as DateTime | null },
+    { id: 'tomorrow', label: 'Tomorrow', date: now.startOf('day').plus({ days: 1 }) as DateTime | null },
+    { id: 'nextweek', label: `Next week (${now.startOf('week').plus({ weeks: 1 }).toFormat('d MMM')})`, date: now.startOf('week').plus({ weeks: 1 }) as DateTime | null },
+    { id: 'none', label: 'No deadline', date: null as DateTime | null },
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <QueryView q={q} unavailable="Chưa có Task.">
+    <div>
+      <QueryView q={q} unavailable="No tasks yet.">
         {(all) => {
           const s = search.trim().toLowerCase();
           const withGroup = all.map((t) => ({ t, g: groupOf(t, now) }));
@@ -210,33 +215,33 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
           return (
             <>
               {review && <MissedReviewDialog task={review.task} initialDeadline={review.deadline} onClose={() => setReview(null)} />}
-              <div className="mb-3 flex flex-wrap items-center gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">
+              <div className="seg mb-4 flex-wrap" role="tablist">
                 {TABS.map((x) => (
                   <button
                     key={x.id} role="tab" aria-selected={tab === x.id}
                     onClick={() => setParam('tab', x.id === 'today' ? null : x.id)}
-                    className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === x.id ? 'border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-300' : 'border-transparent muted hover:text-slate-800 dark:hover:text-slate-100'}`}
+                    className="seg-item"
                   >
                     {x.label}
-                    <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-800">{count(x.id)}</span>
+                    <span className="ml-1.5 text-xs opacity-70">{count(x.id)}</span>
                   </button>
                 ))}
               </div>
 
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <input className="w-56" aria-label="Tìm kiếm" placeholder="Tìm Task…" value={search} onChange={(e) => setSearch(e.target.value)} />
-                <select aria-label="Mục tiêu" value={goalId} onChange={(e) => setParam('goalId', e.target.value)}>
-                  <option value="">Mọi mục tiêu</option>
-                  {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <input className="w-56" aria-label="Search" placeholder="Search tasks…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <select aria-label="Goal" value={goalId} onChange={(e) => setParam('goalId', e.target.value)}>
+                  <option value="">All goals</option>
+                  {(goals.data ?? []).map((g) => <option key={g.id} value={g.id}>{goalLabel(g)}</option>)}
                 </select>
                 {(goalId || search) && (
-                  <button className="link text-sm" onClick={() => { setSearch(''); setParam('goalId', null); }}>Xóa bộ lọc</button>
+                  <button className="link text-sm" onClick={() => { setSearch(''); setParam('goalId', null); }}>Clear filters</button>
                 )}
               </div>
 
               {dragId && (
-                <div className="sticky top-14 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-2 text-sm dark:border-indigo-900 dark:bg-indigo-950" aria-label="Thả vào đây để đổi ngày">
-                  <span className="muted">Thả vào để đổi hạn:</span>
+                <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-ctl bg-pri-soft p-2 text-sm" aria-label="Drop here to change the deadline">
+                  <span className="muted">Drop to change the deadline:</span>
                   {dropTargets.map((d) => (
                     <div
                       key={d.id}
@@ -247,7 +252,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
                         setDragId(null); setOverId(null);
                         if (t) reschedule(t, d.date);
                       }}
-                      className="rounded-md border border-dashed border-indigo-400 bg-white px-3 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-slate-900 dark:text-indigo-300"
+                      className="rounded-lg border border-dashed border-pri bg-white px-3 py-1.5 font-semibold text-pri hover:bg-pri-soft"
                     >
                       {d.label}
                     </div>
@@ -256,21 +261,21 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
               )}
 
               {sections.length === 0 ? (
-                <section className="card py-10 text-center">
+                <section className="card py-12 text-center">
                   <p className="text-2xl" aria-hidden>🎉</p>
-                  <p className="mt-1 font-medium">{tab === 'today' ? 'Hôm nay không còn việc nào' : 'Không có Task phù hợp'}</p>
-                  <p className="text-sm muted">{tab === 'today' ? 'Nghỉ ngơi hoặc xem mục “Sắp tới”.' : 'Thử đổi bộ lọc hoặc tạo Task mới.'}</p>
+                  <p className="mt-1 font-semibold">{tab === 'today' ? 'Nothing left for today' : 'No matching tasks'}</p>
+                  <p className="text-sm muted">{tab === 'today' ? 'Take a break or check “Upcoming”.' : 'Try changing the filters or create a new task.'}</p>
                 </section>
               ) : (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-6">
                   {sections.map(({ g, rows }) => (
-                    <section key={g} aria-label={GROUP_LABEL[g]} className="card overflow-hidden p-0">
-                      <h2 className={`flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold dark:border-slate-800 dark:bg-slate-800/50 ${g === 'overdue' ? 'text-rose-600 dark:text-rose-400' : ''}`}>
-                        {GROUP_LABEL[g]} <span className="text-xs font-normal muted">{rows.length}</span>
+                    <section key={g} aria-label={GROUP_LABEL[g]}>
+                      <h2 className={`mb-3 flex items-center gap-2 text-[15px] font-bold ${g === 'overdue' ? 'text-red-text' : ''}`}>
+                        {GROUP_LABEL[g]} <span className="text-xs font-medium muted">{rows.length}</span>
                       </h2>
-                      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                      <ul className="flex flex-col gap-3">
                         {rows.map((t) => (
-                          <TaskRow key={t.id} t={t} tz={tz} goal={t.goalId ? goalName.get(t.goalId) : undefined} dnd={dnd} onOpen={() => onOpen(t.id)} />
+                          <TaskRow key={t.id} t={t} tz={tz} goal={t.goalId ? goalById.get(t.goalId) : undefined} dnd={dnd} onOpen={() => onOpen(t.id)} />
                         ))}
                       </ul>
                     </section>
@@ -288,22 +293,10 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
 
 export function TasksPage() {
   const [sp, setSp] = useSearchParams();
-  const [showForm, setShowForm] = useState(false);
+  const [createStatus, setCreateStatus] = useState<TaskStatus | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const inv = useInvalidate();
   const toast = useToast();
-  const refresh = async () => {
-    setRefreshing(true);
-    try {
-      await inv([...new Set([...TASK_CHANGE, ...SESSION_CHANGE])]);
-      toast('Đã làm mới danh sách công việc');
-    } catch (e) {
-      toast(errorMessage(e), 'error');
-    } finally {
-      setRefreshing(false);
-    }
-  };
   // Old deep links (?missed=, ?due=, ?tab=) were list-only, so they open the list view.
   const legacy = ['missed', 'due', 'tab'].some((k) => sp.has(k));
   const view = sp.get('view') ?? (legacy ? 'list' : 'board');
@@ -313,33 +306,41 @@ export function TasksPage() {
     setSp(next, { replace: true });
   };
 
+  /** Tasks are always created as To Do; a column's ⊕ then moves the new task to that column's status. */
+  const afterCreate = async (t: TaskDto) => {
+    const to = createStatus;
+    setCreateStatus(null);
+    try {
+      if (to === 'IN_PROGRESS') await api.startTask(t.id);
+      else if (to === 'COMPLETED') await api.completeTask(t.id);
+      else if (to === 'CANCELLED') await api.cancelTask(t.id);
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    }
+    await inv([...new Set([...TASK_CHANGE, ...SESSION_CHANGE])]);
+  };
+
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Công việc</h1>
-        <div className="flex items-center gap-2">
-          <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label="Kiểu hiển thị">
-            {([['board', 'Bảng'], ['list', 'Danh sách']] as const).map(([v, label]) => (
-              <button
-                key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                className={`rounded-md px-3 py-1 text-sm font-medium ${view === v ? 'bg-white shadow-sm dark:bg-slate-700' : 'muted hover:text-slate-800 dark:hover:text-slate-100'}`}
-              >
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-[30px] font-extrabold tracking-tight">Tasks</h1>
+        <div className="flex items-center gap-3">
+          <div className="seg" role="tablist" aria-label="View">
+            {([['board', 'Board'], ['list', 'List']] as const).map(([v, label]) => (
+              <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className="seg-item">
                 {label}
               </button>
             ))}
           </div>
-          <button className="btn-ghost" onClick={refresh} disabled={refreshing} aria-label="Làm mới" title="Làm mới">
-            <span className={`inline-block ${refreshing ? 'animate-spin' : ''}`}>⟳</span> {refreshing ? 'Đang làm mới…' : 'Làm mới'}
-          </button>
-          <button className="btn-primary" onClick={() => setShowForm(true)}>+ Tạo Task</button>
+          <button className="btn-primary" onClick={() => setCreateStatus('TODO')}>+ New task</button>
         </div>
       </div>
 
-      {view === 'list' ? <TaskListView onOpen={setOpenId} /> : <TaskBoard onOpen={setOpenId} onCreate={() => setShowForm(true)} />}
+      {view === 'list' ? <TaskListView onOpen={setOpenId} /> : <TaskBoard onOpen={setOpenId} onCreate={setCreateStatus} />}
 
-      {showForm && (
-        <Modal title="Tạo Task" onClose={() => setShowForm(false)} width="max-w-3xl">
-          <TaskForm onCancel={() => setShowForm(false)} onDone={() => setShowForm(false)} />
+      {createStatus && (
+        <Modal title="New task" onClose={() => setCreateStatus(null)} width="max-w-3xl">
+          <TaskForm onCancel={() => setCreateStatus(null)} onDone={(t) => { void afterCreate(t); }} />
         </Modal>
       )}
       {openId && <TaskDrawer id={openId} onClose={() => setOpenId(null)} />}

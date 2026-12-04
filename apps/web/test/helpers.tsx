@@ -56,7 +56,8 @@ export function makeTask(over: Partial<TaskDto> = {}): TaskDto {
 
 export function makeDashboard(): DashboardDto {
   return {
-    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()], overdue: [] },
+    today: { date: '2026-11-06', dueToday: 2, completedToday: 1, missed: 1, tasks: [makeTask()], overdue: [], completed: [], total: 3 },
+    upNext: [],
     goals: [{
       id: 'g-1', title: 'Học tiếng Nhật N3', description: null, categoryId: 'c-1', categoryName: 'Education', status: 'ACTIVE',
       startDate: '2026-10-01', targetDate: '2026-12-31', targetContribution: 1000, goalRewardXp: null, icon: null, color: null, isSystem: false, googleColorId: '9', googleColorShared: false, googleColorSharedWith: [], xpLevel: 'NORMAL',
@@ -71,7 +72,7 @@ export function makeDashboard(): DashboardDto {
       lifetimeXp: 2450, spendableXp: 1300, level: 3, xpPerLevel: 1000, xpToday: 75, pool: 40, poolTarget: 100,
       recent: [{
         id: 'x-1', type: 'TASK_REWARD', lifetimeDelta: 75, spendableDelta: 75, sourceType: 'TASK', sourceId: 't-0',
-        reversedTransactionId: null, reason: null, createdAt: '2026-11-06T02:00:00.000Z',
+        reversedTransactionId: null, reason: null, createdAt: '2026-11-06T02:00:00.000Z', sourceTitle: 'Viết báo cáo',
       }],
     },
     streak: { current: 5, longest: 12, freezesLeft: 2 },

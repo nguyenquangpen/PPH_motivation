@@ -1,7 +1,7 @@
 /**
- * E2E Release 2: chụp và kiểm tra các màn hình mới (Task + phiên + gợi ý, Dashboard cảnh báo lịch,
- * Cài đặt Google Calendar / giờ làm việc, trang Tích hợp) ở 1366×768, sáng và tối.
- * Google Calendar dùng FakeCalendarProvider (không gọi mạng). Ảnh: e2e/.shots/r2-*.png
+ * E2E Release 2 screens (English UI, Phase 7): Dashboard, Task detail with Sessions and suggestions,
+ * Settings (Working hours, Google) and the legacy /integrations route, at 1366x768.
+ * Google Calendar uses FakeCalendarProvider (no network). Screenshots: e2e/.shots/r2-*.png
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -34,11 +34,8 @@ const tomorrowAt = (h: number, m = 0) => {
   return d.toISOString();
 };
 
-async function newPage(theme: 'light' | 'dark'): Promise<Page> {
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'vi-VN' });
-  await context.addInitScript((t) => {
-    try { localStorage.setItem('pph-theme', t); } catch { /* ignore */ }
-  }, theme);
+async function newPage(): Promise<Page> {
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'en-GB' });
   const page = await context.newPage();
   page.on('pageerror', (e) => pageErrors.push(`${page.url()}: ${e.message}`));
   return page;
@@ -46,14 +43,14 @@ async function newPage(theme: 'light' | 'dark'): Promise<Page> {
 
 async function checkNoOverflow(page: Page, label: string) {
   const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  expect(sw, `${label}: không được cuộn ngang`).toBeLessThanOrEqual(cw + 1);
+  expect(sw, `${label}: no horizontal scroll`).toBeLessThanOrEqual(cw + 1);
 }
 
 beforeAll(async () => {
   mkdirSync(SHOTS, { recursive: true });
   const fake = new FakeCalendarProvider();
-  fake.addExternalEvent({ title: 'Họp nhóm', start: tomorrowAt(9), end: tomorrowAt(10) });
-  fake.addExternalEvent({ title: 'Học N3', start: tomorrowAt(19), end: tomorrowAt(21) });
+  fake.addExternalEvent({ title: 'Team meeting', start: tomorrowAt(9), end: tomorrowAt(10) });
+  fake.addExternalEvent({ title: 'N3 study', start: tomorrowAt(19), end: tomorrowAt(21) });
 
   const built = buildApp(openDb(':memory:'), new SystemClock(), { calendarProvider: fake });
   api = built.app;
@@ -67,9 +64,9 @@ beforeAll(async () => {
   await s.calendar.pullNow();
 
   const cat = s.goals.listCategories()[0]!;
-  const goal = tx(() => s.goals.create({ title: 'Học 1000 từ', categoryId: cat.id, targetContribution: 1000 }));
+  const goal = tx(() => s.goals.create({ title: 'Learn 1000 words', categoryId: cat.id, targetContribution: 1000 }));
   tx(() => s.goals.update(goal.id, { status: 'ACTIVE' }));
-  const task = tx(() => s.tasks.create({ title: 'Viết báo cáo nghiên cứu', priority: 'HIGH', contribution: 100, estimatedDuration: 120, goalId: goal.id, deadline: new Date(Date.now() + 5 * 86_400_000).toISOString() }));
+  const task = tx(() => s.tasks.create({ title: 'Write research report', priority: 'HIGH', contribution: 100, estimatedDuration: 120, goalId: goal.id, deadline: new Date(Date.now() + 5 * 86_400_000).toISOString() }));
   taskId = task.id;
   tx(() => s.sessions.create(task.id, { start: tomorrowAt(10), end: tomorrowAt(10, 30) }));
   await s.calendar.pushNow();
@@ -100,39 +97,49 @@ afterAll(async () => {
   await browser?.close();
   await vite?.close();
   await api?.close();
-  expect(pageErrors, 'Không được có lỗi JavaScript trên trang').toEqual([]);
+  expect(pageErrors, 'No JavaScript errors allowed on the page').toEqual([]);
 });
 
-for (const theme of ['light', 'dark'] as const) {
-  it(`Release 2 screens render at 1366×768 (${theme})`, async () => {
-    const page = await newPage(theme);
-    const shot = (name: string) => page.screenshot({ path: join(SHOTS, `r2-${theme}-${name}.png`), fullPage: true });
+it('Release 2 screens render at 1366x768', async () => {
+  const page = await newPage();
+  const shot = (name: string) => page.screenshot({ path: join(SHOTS, `r2-${name}.png`), fullPage: true });
 
-    await page.goto(`${baseUrl}/`);
-    await page.waitForLoadState('networkidle');
-    await expect.poll(() => page.getByText('Cảnh báo lịch').first().isVisible()).toBe(true);
-    await checkNoOverflow(page, 'dashboard');
-    await shot('dashboard');
+  await page.goto(`${baseUrl}/`);
+  await page.waitForLoadState('networkidle');
+  await expect.poll(() => page.getByText("Today's tasks").first().isVisible()).toBe(true);
+  await checkNoOverflow(page, 'dashboard');
+  await shot('dashboard');
 
-    await page.goto(`${baseUrl}/tasks/${taskId}`);
-    await page.waitForLoadState('networkidle');
-    await expect.poll(() => page.getByText('Phiên làm việc').first().isVisible()).toBe(true);
-    await checkNoOverflow(page, 'task detail');
-    await shot('task-detail');
-    await page.getByRole('button', { name: /Gợi ý lịch/ }).first().click();
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(300);
-    await shot('suggestions');
+  await page.goto(`${baseUrl}/tasks/${taskId}`);
+  await page.waitForLoadState('networkidle');
+  await expect.poll(() => page.getByRole('heading', { name: 'Sessions' }).first().isVisible()).toBe(true);
+  await checkNoOverflow(page, 'task detail');
+  await shot('task-detail');
+  await page.getByRole('button', { name: /Suggest times/ }).first().click();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(300);
+  await shot('suggestions');
 
-    await page.goto(`${baseUrl}/settings`);
-    await page.waitForLoadState('networkidle');
-    await checkNoOverflow(page, 'settings');
-    await shot('settings');
+  await page.goto(`${baseUrl}/settings`);
+  await page.waitForLoadState('networkidle');
+  await checkNoOverflow(page, 'settings');
+  await shot('settings');
+  await page.getByRole('tab', { name: 'Working hours' }).click();
+  await expect.poll(() => page.getByRole('heading', { name: 'Working hours' }).first().isVisible()).toBe(true);
+  await checkNoOverflow(page, 'settings working hours');
+  await shot('settings-hours');
+  await page.getByRole('tab', { name: 'Google' }).click();
+  await page.waitForLoadState('networkidle');
+  await checkNoOverflow(page, 'settings google');
+  await shot('settings-google');
 
-    await page.goto(`${baseUrl}/integrations`);
-    await page.waitForLoadState('networkidle');
-    await checkNoOverflow(page, 'integrations');
-    await shot('integrations');
-    await page.context().close();
-  });
-}
+  // /integrations is a legacy route: it redirects to the Integrations tab of Settings.
+  await page.goto(`${baseUrl}/integrations`);
+  await page.waitForLoadState('networkidle');
+  await expect.poll(() => page.url()).toContain('/settings#integrations');
+  await expect.poll(() => page.getByRole('tab', { name: 'Integrations' }).getAttribute('aria-selected')).toBe('true');
+  await expect.poll(() => page.getByText('Japanese Learning App').first().isVisible()).toBe(true);
+  await checkNoOverflow(page, 'integrations');
+  await shot('integrations');
+  await page.context().close();
+});

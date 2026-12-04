@@ -9,6 +9,7 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | C — XP & phạt (Phase 2) | feat/overhaul-C-xp | 09–17 |
 | D — Thông báo & Sócc (Phase 6) | feat/overhaul-D-socc | 18–22 |
 | E — Lịch PPH (Phase 5) | feat/overhaul-E-gcal | 23–25 |
+| UI — Giao diện mới (Phase 7) | feat/ui-<ticket> từ main, gộp vào integration/ui-1 | 27–36 |
 
 | # | Ticket | Blocked by |
 |---|---|---|
@@ -38,7 +39,19 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | 24 | Event trong lịch "PPH" tự thành Task | 09, 10, 23 |
 | 25 | Xóa/dời Event trên Google tuân theo luật phạt | 15, 24 |
 | 26 | Chọn nhân vật trong Cài đặt (để sau) | 20, 22 |
+| 27 | Nền tảng giao diện mới + thanh biểu tượng | — |
+| 28 | Sócc đứng ở chân thanh biểu tượng | 27 |
+| 29 | Dashboard mới (trừ biểu đồ XP) | 27 |
+| 30 | Biểu đồ "XP this week" | 29 |
+| 31 | Board và List theo Outcrowd | 27 |
+| 32 | Form Task và khung chi tiết gọn | 27 |
+| 33 | Goals và trang Goal | 27 |
+| 34 | Rewards dễ hiểu | 29 |
+| 35 | Settings chia tab + Integrations | 27 |
+| 36 | Dọn chữ tiếng Việt còn sót + ảnh chụp kiểm tra | 28–35 |
 
 Trạng thái 2026-12-03: **tickets 01–26 đã làm xong** trên branch integration/overhaul-1 (chưa merge main; chưa kiểm tra tay trên app thật).
 
 Frontier ban đầu (bắt đầu ngay): 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 18, 19, 20, 23.
+
+Phase 7 (2026-12-04): frontier = 27; sau 27 làm song song 28, 29, 31, 32, 33, 35; rồi 30, 34; cuối cùng 36.

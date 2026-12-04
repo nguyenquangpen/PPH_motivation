@@ -1,3 +1,5 @@
+> Revised by Phase 7: the 'Hôm nay' page is the Dashboard's Today's tasks card; UI labels are English per phase-7-ui-redesign.md.
+
 # Phase 3 — Dùng hằng ngày dễ hơn (Daily usability) — Spec
 
 | Field | Value |

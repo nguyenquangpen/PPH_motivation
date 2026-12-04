@@ -14,7 +14,7 @@ Bản kế hoạch sau đợt review toàn bộ repo (pipeline, logic Task/XP/ph
 | 4 | [Sức khỏe kỹ thuật](phase-4-engineering-health.md) | A: CI, release tự động. B: hiệu năng, index, kiểm tra toàn vẹn/backup | A: không. B: sau Phase 3 | Draft | A: S, B: M |
 | 5 | [Lịch "PPH" trên Google](phase-5-google-pph-calendar.md) | Event tạo trong lịch "PPH" tự thành Task; Goal theo màu | Phase 2 | **Đã chốt** | M |
 | 6 | [Thông báo gọn và nhân vật Sócc](phase-6-notifications-mascot.md) | Chỉ nhắc khi đến giờ phiên + khi bị trừ XP; bỏ chuông; chú cáo Sócc | Phase 2 | **Đã chốt** | M |
-| 7 | UI dễ dùng (chưa viết) | Tinh gọn giao diện, chỉ hiện cái cần dùng hằng ngày | Sau Phase 6 | **Buổi thảo luận tiếp theo** | — |
+| 7 | [Giao diện mới](phase-7-ui-redesign.md) | Phong cách Outcrowd; thanh biểu tượng; Dashboard kiểu Finley; Board 4 cột; UI tiếng Anh; bỏ trang Hoạt động | Phase 2, 6 | **Đã chốt** | L |
 
 Quy mô là ước lượng tương đối (S < M < L), không phải số ngày.
 
@@ -39,13 +39,14 @@ Quy mô là ước lượng tương đối (S < M < L), không phải số ngày
 | Giữ nguyên | Giá shop; Cấp tuyến tính; không phạt "ngày không làm gì"; không thưởng Streak |
 | Google | Lịch riêng "PPH"; Event trong đó → Task (TB, Goal theo màu, hạn = giờ kết thúc); xóa/dời theo luật phạt |
 | Thông báo | Chỉ đến giờ phiên + bị trừ XP; quá hạn = dòng cảnh báo; bỏ chuông |
+| Giao diện (2026-12-04) | Phong cách Outcrowd, Dashboard kiểu Finley; thanh biểu tượng + logo PH; UI tiếng Anh (Sócc nói tiếng Việt); bỏ trang Hoạt động; Board 4 cột, Task High thẻ tối 🔥; Sócc ở chân thanh, vẫn kéo thả; chỉ giao diện sáng; font Plus Jakarta Sans |
 | Nhân vật | Cáo "Sócc" (CraftPix, file hình không vào git); huấn luyện viên vui tính; nói ngẫu nhiên 10–30 phút; bấm vào chỉ nói |
 
 ## Còn chờ Owner
 
 - **Phase 2:** XP cho sự kiện từ app tiếng Nhật (đề xuất: tính như một Task Trung bình của Goal tương ứng, chịu giới hạn 3/Goal/ngày).
 - **Phase 3:** đã chốt 2026-12-03 — thêm nhanh mặc định **không hạn**; việc lặp lại mặc định **không phạt** (chỉ gãy chuỗi thói quen); bảng thuật ngữ giữ nguyên như đề xuất. Chia ticket sau buổi bàn UI.
-- **Phase 7:** toàn bộ (buổi tiếp theo).
+- **Phase 3:** cần sửa lại sau Phase 7 (trang "Hôm nay" gộp vào Dashboard; thuật ngữ thành nhãn tiếng Anh).
 
 ## Seam kiểm thử
 

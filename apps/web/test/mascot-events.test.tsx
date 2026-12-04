@@ -102,7 +102,7 @@ describe('Sócc reacts to events', () => {
     expect(text()).toContain('40 XP');
     expect(screen.getByTestId('mascot').dataset.mood).toBe('happy');
     expect(screen.getByTestId('mascot-icon').textContent).toBe('🎉');
-    await act(async () => { await vi.advanceTimersByTimeAsync(9_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
     expect(bubble()).toBeNull();
     expect(screen.getByTestId('mascot').dataset.mood).toBe('talk');
     expect(screen.queryByTestId('mascot-icon')).toBeNull();
@@ -117,7 +117,7 @@ describe('Sócc reacts to events', () => {
       mascotBus.emit({ state: 'level_up', mood: 'happy', vars: { level: 4 } });
     });
     expect(matches(text(), 'task_done')).toBe(true);
-    await act(async () => { await vi.advanceTimersByTimeAsync(9_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
     expect(matches(text(), 'level_up')).toBe(true);
   });
 
@@ -126,7 +126,7 @@ describe('Sócc reacts to events', () => {
     mockFetch(settingsHandler, tasksHandler(() => 0), feedHandler(() => []),
       (c) => (c.method === 'POST' && c.url.endsWith('/complete') ? { body: task } : undefined));
     renderWithProviders(<><Mascot /><CompleteButton task={makeTask({ title: 'Dọn bàn' })} /></>);
-    fireEvent.click(await screen.findByRole('button', { name: /hoàn thành/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /complete/i }));
     await vi.waitFor(() => expect(matches(text(), 'task_done')).toBe(true));
   });
 
@@ -170,7 +170,7 @@ describe('Sócc reacts to events', () => {
     expect(text()).toContain('15 XP');
     expect(screen.getByTestId('mascot').dataset.mood).toBe('sad');
     expect(screen.getByTestId('mascot-icon').textContent).toBe('💧');
-    await act(async () => { await vi.advanceTimersByTimeAsync(9_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
     expect(matches(text(), 'level_down')).toBe(true);
     expect(text()).toContain('4');
   });

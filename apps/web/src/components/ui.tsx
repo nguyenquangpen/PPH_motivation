@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { errorMessage, isNotFound } from '../api/client';
+import { CloseIcon } from './icons';
 
 // ---------- Progress bar ----------
 export function ProgressBar({ percent, overflow = 0, size = 'md', warn = false }: {
@@ -8,19 +9,19 @@ export function ProgressBar({ percent, overflow = 0, size = 'md', warn = false }
 }) {
   const p = Math.max(0, Math.min(100, percent));
   const h = size === 'lg' ? 'h-4' : size === 'sm' ? 'h-2' : 'h-3';
-  const color = p >= 100 ? 'bg-emerald-500' : warn ? 'bg-amber-500' : 'bg-indigo-500';
+  const color = p >= 100 ? 'bg-grn' : warn ? 'bg-org' : 'bg-pri';
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`relative w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700 ${h}`}
+        className={`relative w-full overflow-hidden rounded-full bg-surface ${h}`}
         role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}
       >
-        <div className={`${h} ${color} rounded-full transition-all`} style={{ width: `${p}%` }} />
+        <div className={`${h} ${color} rounded-full transition-[width] duration-200`} style={{ width: `${p}%` }} />
       </div>
-      <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1).replace(".", ",")}%</span>
+      <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1)}%</span>
       {overflow > 0 && (
-        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-          +{overflow} vượt mục tiêu
+        <span className="shrink-0 rounded bg-grn-soft px-2 py-0.5 text-xs font-semibold text-grn-text">
+          +{overflow} over target
         </span>
       )}
     </div>
@@ -33,11 +34,11 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
   const stroke = 6;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = p >= 100 ? 'stroke-emerald-500' : warn ? 'stroke-amber-500' : 'stroke-indigo-500';
+  const color = p >= 100 ? 'stroke-grn' : warn ? 'stroke-org' : 'stroke-pri';
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-slate-700" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-surface" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
           className={`${color} transition-all`} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
@@ -50,64 +51,157 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
 
 // ---------- Badge ----------
 const BADGE: Record<string, string> = {
-  gray: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  green: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
-  red: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
-  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-  blue: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+  gray: 'bg-surface text-ink',
+  green: 'bg-grn-soft text-grn-text',
+  red: 'bg-[#fff1f1] text-red-text',
+  amber: 'bg-org-soft text-org-text',
+  blue: 'bg-pri-soft text-pri',
 };
 export function Badge({ children, color = 'gray', title }: { children: ReactNode; color?: keyof typeof BADGE | string; title?: string }) {
   return (
-    <span title={title} className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${BADGE[color] ?? BADGE.gray}`}>
+    <span title={title} className={`inline-block whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold ${BADGE[color] ?? BADGE.gray}`}>
       {children}
     </span>
   );
 }
 
 // ---------- Messages ----------
-export function ErrorText({ error }: { error: unknown }) {
+export function ErrorText({ error, id }: { error: unknown; id?: string }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+    <p id={id} role="alert" className="rounded-ctl bg-[#fff1f1] px-3 py-2 text-sm text-red-text">
       {errorMessage(error)}
     </p>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-3 text-sm muted">{children}</p>;
+  return <p className="empty-slot my-1">{children}</p>;
+}
+
+// ---------- Loading / error states ----------
+/** Pulsing placeholder block (motion is switched off by prefers-reduced-motion). */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`animate-pulse rounded-ctl bg-[#e3e6f2] ${className}`} />;
+}
+
+/** Wraps skeleton blocks: announces "Loading…" to screen readers once. */
+export function LoadingBlock({ children, label = 'Loading…', className = '' }: { children: ReactNode; label?: string; className?: string }) {
+  return (
+    <div role="status" aria-busy="true" className={className}>
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** A few rounded rows: default pending state for lists and tables. */
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <LoadingBlock className="flex flex-col gap-3 py-1">
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-14" />)}
+    </LoadingBlock>
+  );
+}
+
+/** A grid of pulsing cards: pending state for card pages (Goals, Rewards, Dashboard). */
+export function CardGridSkeleton({ count = 3, className = 'grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3', height = 'h-36' }: { count?: number; className?: string; height?: string }) {
+  return (
+    <LoadingBlock className={className}>
+      {Array.from({ length: count }, (_, i) => <Skeleton key={i} className={`${height} rounded-card`} />)}
+    </LoadingBlock>
+  );
+}
+
+/** Error panel: message + Retry. `card` = standalone card, otherwise a soft inline panel (for use inside cards). */
+export function ErrorCard({ error, onRetry, card = false, title = 'Could not load this' }: {
+  error: unknown; onRetry?: () => void; card?: boolean; title?: string;
+}) {
+  return (
+    <div role="alert" className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${card ? 'card' : 'rounded-ctl bg-[#fff1f1] px-4 py-3'}`}>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold">{title}</p>
+        <p className="text-sm text-red-text">{errorMessage(error)}</p>
+      </div>
+      {onRetry && <button type="button" className="btn-ghost btn-sm" onClick={onRetry}>Retry</button>}
+    </div>
+  );
 }
 
 /** Renders loading / error / not-available states for a query, otherwise the children. */
-export function QueryView<T>({ q, children, unavailable }: {
-  q: UseQueryResult<T>; children: (data: T) => ReactNode; unavailable?: string;
+export function QueryView<T>({ q, children, unavailable, skeleton }: {
+  q: UseQueryResult<T>; children: (data: T) => ReactNode; unavailable?: string; skeleton?: ReactNode;
 }) {
-  if (q.isPending) return <p className="py-3 text-sm muted">Đang tải…</p>;
+  if (q.isPending) return <>{skeleton ?? <ListSkeleton />}</>;
   if (q.isError) {
-    if (isNotFound(q.error)) return <Empty>{unavailable ?? 'Chưa có dữ liệu hoặc chức năng chưa sẵn sàng.'}</Empty>;
-    return <ErrorText error={q.error} />;
+    if (isNotFound(q.error)) return <Empty>{unavailable ?? 'No data yet or not available.'}</Empty>;
+    return <ErrorCard error={q.error} onRetry={() => void q.refetch()} />;
   }
   return <>{children(q.data as T)}</>;
 }
 
 // ---------- Modal ----------
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const focusables = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null || n === document.activeElement);
+
+/**
+ * Dialog focus management: moves focus into the dialog on open, returns it to the opener on close,
+ * and returns an onKeyDown handler that keeps Tab / Shift+Tab inside the dialog.
+ */
+export function useDialogFocus(ref: RefObject<HTMLElement>) {
+  // Captured during the first render: children with autoFocus take focus at commit time, before effects run.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.contains(document.activeElement)) {
+      const list = focusables(el);
+      (list.find((n) => n.getAttribute('aria-label') !== 'Close') ?? list[0] ?? el).focus({ preventScroll: true });
+    }
+    return () => { if (opener && opener !== document.body && document.contains(opener)) opener.focus({ preventScroll: true }); };
+  }, [ref, opener]);
+  return (e: ReactKeyboardEvent<HTMLElement>) => {
+    const el = ref.current;
+    if (e.key !== 'Tab' || e.defaultPrevented || !el) return;
+    const list = focusables(el);
+    if (list.length === 0) { e.preventDefault(); el.focus(); return; }
+    const first = list[0]!;
+    const last = list[list.length - 1]!;
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === el)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+  };
+}
+
+/** Escape closes only the topmost dialog (inner dialogs register their listener first and mark the event handled). */
+export function useEscapeClose(onClose: () => void, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [onClose, enabled]);
+}
+
 export function Modal({ title, onClose, children, width = 'max-w-lg' }: {
   title: string; onClose: () => void; children: ReactNode; width?: string;
 }) {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEscapeClose(onClose);
+  const onKeyDown = useDialogFocus(ref);
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-6" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#15172e]/40 p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div
-        role="dialog" aria-modal="true" aria-label={title}
-        className={`card w-full ${width} mt-10`} onMouseDown={(e) => e.stopPropagation()}
+        ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={onKeyDown}
+        className={`card w-full ${width} mt-10 outline-none`} onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Đóng">✕</button>
+          <h2 id={titleId} className="text-lg font-extrabold tracking-tight">{title}</h2>
+          <button className="btn-icon border border-[#e3e5ef] bg-white" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
         </div>
         {children}
       </div>
@@ -131,9 +225,9 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
   const pages = Math.max(1, Math.ceil(total / Math.max(pageSize, 1)));
   return (
     <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-      <span className="muted">Trang {page}/{pages} · {total} mục</span>
-      <button className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Trước</button>
-      <button className="btn-ghost btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau ›</button>
+      <span className="muted">Page {page}/{pages} · {total} items</span>
+      <button className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Previous</button>
+      <button className="btn-ghost btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next ›</button>
     </div>
   );
 }
@@ -153,11 +247,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2" aria-live="polite">
+      <div className="fixed bottom-4 right-4 z-[70] flex w-80 flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`rounded-md px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900'}`}
+            className={`rounded-ctl px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-red-text text-white' : 'bg-night text-white'}`}
           >
             {t.text}
           </div>
