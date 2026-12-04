@@ -2,9 +2,9 @@ import type { StreakDayState, StreakDto } from '@pph/shared';
 import { fmtDate, STREAK_DAY_LABEL } from '../lib/format';
 
 const DAY_CLASS: Record<StreakDayState, string> = {
-  ACTIVE: 'bg-emerald-500',
+  ACTIVE: 'bg-grn',
   FREEZE: 'bg-cyan-400',
-  EMPTY: 'bg-slate-200',
+  EMPTY: 'bg-surface',
 };
 
 const LEGEND: { state: StreakDayState; label: string }[] = [

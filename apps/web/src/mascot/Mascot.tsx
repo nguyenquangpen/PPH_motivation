@@ -13,7 +13,9 @@ export const GREET_KEY = 'pph.mascot.lastGreeting';
 const SIZE = 64; // 32px × 2
 const IDLE_MIN_MS = 10 * 60_000;
 const IDLE_MAX_MS = 30 * 60_000;
-const BUBBLE_MS = 6_000;
+const BUBBLE_MS = 4_500;
+const BUBBLE_W = 230;
+const BUBBLE_GAP = 14;
 const QUEUE_MAX = 3;
 const MOOD_CLASS: Partial<Record<Mood, string>> = { happy: 'mascot-hop', alert: 'mascot-hop', sad: 'mascot-shake' };
 
@@ -152,8 +154,12 @@ export function Mascot() {
   const moodSheet = useSpriteChain(animal, moodAnims(animal, mood));
   const sheet = moodSheet ?? idleSheet;
   const icon = MOOD_ICON[mood];
-  // Bubble opens towards the screen centre
-  const bubbleRight = pos.left + SIZE / 2 < window.innerWidth / 2;
+  // Bubble opens sideways, always fully inside the viewport: prefer the side with room, else the roomier side
+  const roomRight = window.innerWidth - (pos.left + SIZE + BUBBLE_GAP);
+  const roomLeft = pos.left - BUBBLE_GAP;
+  const bubbleRight = roomRight >= BUBBLE_W ? (roomLeft >= BUBBLE_W ? pos.left + SIZE / 2 < window.innerWidth / 2 : true) : roomLeft >= BUBBLE_W ? false : roomRight >= roomLeft;
+  // Near the top of the window the bubble hangs below the head instead of above it
+  const bubbleDown = window.innerHeight - pos.bottom - SIZE < 110;
 
   return (
     <div
@@ -167,7 +173,11 @@ export function Mascot() {
           role="status" data-testid="mascot-bubble"
           data-side={bubbleRight ? 'right' : 'left'}
           onMouseEnter={onBubbleEnter} onMouseLeave={onBubbleLeave}
-          className={`absolute bottom-8 w-[230px] cursor-default rounded-[14px] bg-white px-3.5 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_28px_rgba(40,40,90,.18)] ${bubbleRight ? 'left-[calc(100%+14px)]' : 'right-[calc(100%+14px)]'}`}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); hideFn.current(); }}
+          title="Click to dismiss"
+          style={{ maxWidth: Math.max(140, (bubbleRight ? roomRight : roomLeft) - 8) }}
+          className={`absolute ${bubbleDown ? 'top-8' : 'bottom-8'} w-[230px] cursor-pointer rounded-[14px] bg-white px-3.5 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_28px_rgba(40,40,90,.18)] ${bubbleRight ? 'left-[calc(100%+14px)]' : 'right-[calc(100%+14px)]'}`}
         >
           {bubble}
         </div>

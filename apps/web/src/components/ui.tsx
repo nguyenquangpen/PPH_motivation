@@ -8,18 +8,18 @@ export function ProgressBar({ percent, overflow = 0, size = 'md', warn = false }
 }) {
   const p = Math.max(0, Math.min(100, percent));
   const h = size === 'lg' ? 'h-4' : size === 'sm' ? 'h-2' : 'h-3';
-  const color = p >= 100 ? 'bg-emerald-500' : warn ? 'bg-amber-500' : 'bg-indigo-500';
+  const color = p >= 100 ? 'bg-grn' : warn ? 'bg-org' : 'bg-pri';
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`relative w-full overflow-hidden rounded-full bg-slate-200 ${h}`}
+        className={`relative w-full overflow-hidden rounded-full bg-surface ${h}`}
         role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}
       >
         <div className={`${h} ${color} rounded-full transition-all`} style={{ width: `${p}%` }} />
       </div>
       <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums">{p.toFixed(1)}%</span>
       {overflow > 0 && (
-        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-700">
+        <span className="shrink-0 rounded bg-grn-soft px-2 py-0.5 text-xs font-semibold text-[#1f8a56]">
           +{overflow} over target
         </span>
       )}
@@ -33,11 +33,11 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
   const stroke = 6;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = p >= 100 ? 'stroke-emerald-500' : warn ? 'stroke-amber-500' : 'stroke-indigo-500';
+  const color = p >= 100 ? 'stroke-grn' : warn ? 'stroke-org' : 'stroke-pri';
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-slate-200" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-surface" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
           className={`${color} transition-all`} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
@@ -50,15 +50,15 @@ export function ProgressRing({ percent, warn = false, size = 56 }: { percent: nu
 
 // ---------- Badge ----------
 const BADGE: Record<string, string> = {
-  gray: 'bg-slate-100 text-slate-700',
-  green: 'bg-emerald-100 text-emerald-700',
-  red: 'bg-rose-100 text-rose-700',
-  amber: 'bg-amber-100 text-amber-800',
-  blue: 'bg-indigo-100 text-indigo-700',
+  gray: 'bg-surface text-ink',
+  green: 'bg-grn-soft text-[#1f8a56]',
+  red: 'bg-[#fff1f1] text-[#b4232a]',
+  amber: 'bg-org-soft text-[#b86a14]',
+  blue: 'bg-pri-soft text-pri',
 };
 export function Badge({ children, color = 'gray', title }: { children: ReactNode; color?: keyof typeof BADGE | string; title?: string }) {
   return (
-    <span title={title} className={`inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${BADGE[color] ?? BADGE.gray}`}>
+    <span title={title} className={`inline-block whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold ${BADGE[color] ?? BADGE.gray}`}>
       {children}
     </span>
   );
@@ -68,14 +68,14 @@ export function Badge({ children, color = 'gray', title }: { children: ReactNode
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+    <p role="alert" className="rounded-ctl bg-[#fff1f1] px-3 py-2 text-sm text-[#b4232a]">
       {errorMessage(error)}
     </p>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-3 text-sm muted">{children}</p>;
+  return <p className="empty-slot my-1">{children}</p>;
 }
 
 /** Renders loading / error / not-available states for a query, otherwise the children. */
@@ -100,13 +100,13 @@ export function Modal({ title, onClose, children, width = 'max-w-lg' }: {
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-6" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[#15172e]/40 p-6 backdrop-blur-[2px]" onMouseDown={onClose}>
       <div
         role="dialog" aria-modal="true" aria-label={title}
         className={`card w-full ${width} mt-10`} onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
           <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}
@@ -153,11 +153,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2" aria-live="polite">
+      <div className="fixed bottom-4 right-4 z-[70] flex w-80 flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id} role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`rounded-md px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white'}`}
+            className={`rounded-ctl px-3 py-2 text-sm shadow-lg ${t.kind === 'error' ? 'bg-red text-white' : 'bg-night text-white'}`}
           >
             {t.text}
           </div>

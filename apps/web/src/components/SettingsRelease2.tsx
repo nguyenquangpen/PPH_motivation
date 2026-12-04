@@ -25,7 +25,7 @@ function OauthClientForm({ q, onSaved }: { q: UseQueryResult<{ clientId: string 
     onSuccess: () => { setSecret(''); toast('OAuth client saved'); onSaved(); return inv(['calendar']); },
   });
   return (
-    <div className="rounded-md border border-slate-200 p-3">
+    <div className="rounded-ctl bg-surface/60 p-3">
       <h3 className="mb-1 font-semibold">OAuth client</h3>
       <ol className="mb-2 list-decimal pl-5 text-xs muted">
         <li>Open the Google Cloud Console and create a new project.</li>
@@ -125,13 +125,13 @@ export function CalendarSection() {
             {st.status !== 'NOT_CONNECTED' && (
               <>
                 <button className="btn-ghost btn-sm" disabled={sync.isPending} onClick={() => sync.mutate()}>{sync.isPending ? 'Syncing…' : 'Sync now'}</button>
-                <button className="btn-ghost btn-sm text-rose-600" disabled={disconnect.isPending} onClick={() => window.confirm('Disconnect Google Calendar?') && disconnect.mutate()}>Disconnect</button>
+                <button className="btn-ghost btn-sm text-[#b4232a]" disabled={disconnect.isPending} onClick={() => window.confirm('Disconnect Google Calendar?') && disconnect.mutate()}>Disconnect</button>
               </>
             )}
           </div>
         </div>
       )}
-      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-rose-600">{st.error}</p>}
+      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-[#b4232a]">{st.error}</p>}
       {(!oauthConfigured || editOauth) && !oauth.isPending ? (
         <OauthClientForm q={oauth} onSaved={() => setEditOauth(false)} />
       ) : oauthConfigured ? (

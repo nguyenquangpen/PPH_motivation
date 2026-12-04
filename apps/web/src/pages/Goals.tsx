@@ -6,7 +6,7 @@ import { GOAL_CHANGE, qk, useCategories, useInvalidate } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { GoalForm } from '../components/GoalForm';
 import { GoalCard } from '../components/GoalCard';
-import { Empty, Modal, QueryView, useToast } from '../components/ui';
+import { Modal, QueryView, useToast } from '../components/ui';
 
 export function GoalsPage() {
   const [status, setStatus] = useState<GoalStatus | ''>('');
@@ -50,7 +50,9 @@ export function GoalsPage() {
 
       <QueryView q={q} unavailable="No Goals yet.">
         {() =>
-          filtered.length === 0 ? <Empty>No matching Goals.</Empty> : (
+          filtered.length === 0 ? (
+            <p className="empty-slot">{(q.data ?? []).length === 0 ? 'No Goals yet. Create your first Goal to give your tasks a direction.' : 'No Goals match these filters.'}</p>
+          ) : (
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((g) => (
                 <li key={g.id} className="min-w-0">

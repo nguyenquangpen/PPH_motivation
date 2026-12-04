@@ -66,9 +66,11 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
       onDragOver={(e) => { if (dnd.dragId && dnd.dragId !== t.id) { e.preventDefault(); dnd.over(t.id); } }}
       onDrop={(e) => { e.preventDefault(); dnd.drop(t.id); }}
       onClick={onOpen}
-      className={`group flex cursor-pointer items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-card hover:shadow-md ${cancelled ? 'opacity-70' : ''} ${dnd.dragId === t.id ? 'opacity-40' : ''} ${isOver ? 'ring-2 ring-pri' : ''}`}
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}
+      className={`card-hover group relative flex items-center gap-3 rounded-[18px] bg-white px-[18px] py-3.5 shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${cancelled ? 'opacity-70' : ''} ${dnd.dragId === t.id ? 'opacity-40' : ''} ${isOver ? 'ring-2 ring-pri' : ''}`}
     >
-      <span className={`w-3 shrink-0 select-none text-center text-[#c4c8dc] ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'invisible'}`} aria-hidden title="Drag to reorder or change the deadline">⋮</span>
+      <span className={`absolute left-1 top-1/2 -translate-y-1/2 select-none text-[#c4c8dc] ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'hidden'}`} aria-hidden title="Drag to reorder or change the deadline">⋮</span>
       <span
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${done ? 'bg-grn' : cancelled ? 'bg-[#c4c8dc]' : ''}`}
         style={open ? { backgroundColor: goalColor(goal) } : undefined}
@@ -90,7 +92,7 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
       </div>
       {open && (
         <button
-          className="btn-ghost btn-sm shrink-0 opacity-0 focus:opacity-100 group-hover:opacity-100"
+          className="btn-ghost btn-sm shrink-0 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
           aria-label={`Complete ${t.title}`} title="Mark as done"
           disabled={complete.isPending}
           onClick={(e) => { e.stopPropagation(); complete.mutate({ id: t.id }); }}
@@ -171,7 +173,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <QueryView q={q} unavailable="No tasks yet.">
         {(all) => {
           const s = search.trim().toLowerCase();
@@ -258,7 +260,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
               )}
 
               {sections.length === 0 ? (
-                <section className="card py-10 text-center">
+                <section className="card py-12 text-center">
                   <p className="text-2xl" aria-hidden>🎉</p>
                   <p className="mt-1 font-semibold">{tab === 'today' ? 'Nothing left for today' : 'No matching tasks'}</p>
                   <p className="text-sm muted">{tab === 'today' ? 'Take a break or check “Upcoming”.' : 'Try changing the filters or create a new task.'}</p>

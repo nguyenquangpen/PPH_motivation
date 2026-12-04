@@ -150,8 +150,8 @@ function Shop() {
       </div>
       <QueryView q={q} unavailable="The shop is not available yet.">
         {(items) =>
-          items.length === 0 ? <Empty>No items yet.</Empty> : (
-            <ul className="grid grid-cols-3 gap-3">
+          items.length === 0 ? <p className="empty-slot">Your shop is empty. Add something you would like to treat yourself to, then earn it with XP.</p> : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((it) => (
                 <li key={it.id} className="flex flex-col gap-2 rounded-ctl bg-surface p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -206,7 +206,7 @@ function Redemptions() {
       <h2 className="card-title">Redemption history</h2>
       <QueryView q={q} unavailable="No redemption history yet.">
         {(rs) =>
-          rs.length === 0 ? <Empty>Nothing redeemed yet.</Empty> : (
+          rs.length === 0 ? <p className="empty-slot">Nothing redeemed yet. Your rewards will show up here.</p> : (
             <ul>
               {rs.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0">
@@ -260,7 +260,7 @@ function Transactions() {
       </div>
       <QueryView q={q} unavailable="No XP history yet.">
         {(p) =>
-          p.items.length === 0 ? <Empty>No XP history.</Empty> : (
+          p.items.length === 0 ? <p className="empty-slot">No XP activity yet. Complete a task to earn your first XP.</p> : (
             <>
               <ul>
                 {p.items.map((tx) => {
@@ -300,7 +300,7 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
 export function RewardsPage() {
   return (
     <div className="flex flex-col gap-[18px]">
-      <h1 className="text-2xl font-extrabold">Rewards</h1>
+      <h1 className="text-[30px] font-extrabold tracking-tight">Rewards</h1>
       <Summary />
       <Shop />
       <Redemptions />

@@ -14,20 +14,20 @@ function short(v: unknown): string {
 }
 
 const ICONS: [string, string, string][] = [
-  ['TASK_', '✓', 'bg-indigo-100 text-indigo-700'],
-  ['GOAL_', '◎', 'bg-emerald-100 text-emerald-700'],
-  ['MILESTONE_', '⚑', 'bg-emerald-100 text-emerald-700'],
-  ['XP_', '★', 'bg-amber-100 text-amber-700'],
-  ['LEVEL_UP', '★', 'bg-amber-100 text-amber-700'],
-  ['SHOP_', '◈', 'bg-rose-100 text-rose-700'],
-  ['REDEMPTION_', '◈', 'bg-rose-100 text-rose-700'],
+  ['TASK_', '✓', 'bg-pri-soft text-pri'],
+  ['GOAL_', '◎', 'bg-grn-soft text-[#1f8a56]'],
+  ['MILESTONE_', '⚑', 'bg-grn-soft text-[#1f8a56]'],
+  ['XP_', '★', 'bg-org-soft text-[#b86a14]'],
+  ['LEVEL_UP', '★', 'bg-org-soft text-[#b86a14]'],
+  ['SHOP_', '◈', 'bg-[#fff1f1] text-[#b4232a]'],
+  ['REDEMPTION_', '◈', 'bg-[#fff1f1] text-[#b4232a]'],
   ['STREAK_', '↯', 'bg-orange-100 text-orange-700'],
   ['CHECKIN_', '☑', 'bg-orange-100 text-orange-700'],
   ['INTEGRATION_', '⇄', 'bg-sky-100 text-sky-700'],
 ];
 function iconOf(type: string): { glyph: string; cls: string } {
   const m = ICONS.find(([p]) => type.startsWith(p));
-  return m ? { glyph: m[1], cls: m[2] } : { glyph: '•', cls: 'bg-slate-100 text-slate-600' };
+  return m ? { glyph: m[1], cls: m[2] } : { glyph: '•', cls: 'bg-surface text-mut' };
 }
 
 function dayLabel(day: DateTime, now: DateTime): string {
@@ -89,7 +89,7 @@ export function ActivityList({ filters, onPage }: { filters: ActivityFilters; on
             {groups.map((g) => (
               <section key={g.key} className="mb-2">
                 <h3 className="sticky top-12 z-10 -mx-1 bg-white/95 px-1 py-1.5 text-xs font-semibold uppercase tracking-wide muted">{g.label}</h3>
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-[#f0f1f7]">
                   {g.items.map((a) => <Item key={a.id} a={a} tz={tz} />)}
                 </ul>
               </section>

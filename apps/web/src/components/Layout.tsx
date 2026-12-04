@@ -25,7 +25,7 @@ function RailLink({ to, label, icon, end }: { to: string; label: string; icon: s
     <NavLink
       to={to} end={end} aria-label={label} title={label}
       className={({ isActive }) =>
-        `grid h-12 w-12 place-items-center rounded-[14px] ${isActive ? 'bg-pri-soft text-pri' : 'text-[#3b3f5c] hover:bg-[#f3f2fb]'}`
+        `grid h-12 w-12 place-items-center rounded-[14px] transition-colors ${isActive ? 'bg-pri-soft text-pri' : 'text-[#3b3f5c] hover:bg-[#f3f2fb]'}`
       }
     >
       <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

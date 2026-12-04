@@ -106,7 +106,7 @@ export function GoalForm({ goal, onDone, onCancel }: { goal?: GoalDto; onDone?: 
         <textarea rows={3} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} />
       </Field>
       {!!startDate && !!targetDate && targetDate < startDate && (
-        <p className="col-span-12 text-sm text-rose-600">Target date must be on or after the start date.</p>
+        <p className="col-span-12 text-sm text-[#b4232a]">Target date must be on or after the start date.</p>
       )}
       <div className="col-span-12"><ErrorText error={m.error} /></div>
       <div className="col-span-12 flex justify-end gap-2">
