@@ -1,3 +1,4 @@
+import { AlertIcon, CalendarIcon, CheckIcon } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -72,11 +73,11 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
     >
       <span className={`absolute left-1 top-1/2 -translate-y-1/2 select-none text-[#c4c8dc] ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'hidden'}`} aria-hidden title="Drag to reorder or change the deadline">⋮</span>
       <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${done ? 'bg-grn' : cancelled ? 'bg-[#c4c8dc]' : ''}`}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${done ? 'bg-grn-text' : cancelled ? 'bg-[#8f94ad]' : ''}`}
         style={open ? { backgroundColor: goalColor(goal) } : undefined}
         aria-hidden
       >
-        {done ? '✓' : cancelled ? '–' : ''}
+        {done ? <CheckIcon size={12} strokeWidth={3} /> : cancelled ? '–' : ''}
       </span>
       <div className="min-w-0 flex-1">
         <p className={`truncate text-[15px] font-bold ${done || cancelled ? 'text-mut line-through' : ''}`} title={t.title}>{t.title}</p>
@@ -85,9 +86,9 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
           <GoalPill goal={goal} />
           {open && <PriorityPill priority={t.priority} />}
           {open && t.deadline && (
-            <span className={t.missed ? 'font-bold text-red' : ''}>📅 {fmtDueEn(t.deadline, tz)}</span>
+            <span className={t.missed ? 'font-bold text-red-text' : ''}>{t.missed ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{t.missed && <span className="sr-only">Overdue: </span>}{fmtDueEn(t.deadline, tz)}</span>
           )}
-          {done && t.completedAt && <span>📅 {fmtDueEn(t.completedAt, tz)}</span>}
+          {done && t.completedAt && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.completedAt, tz)}</span>}
         </div>
       </div>
       {open && (
@@ -97,7 +98,7 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
           disabled={complete.isPending}
           onClick={(e) => { e.stopPropagation(); complete.mutate({ id: t.id }); }}
         >
-          ✓ Done
+          <CheckIcon size={14} strokeWidth={2.4} /> Done
         </button>
       )}
       <TaskMenu task={t} />
@@ -269,7 +270,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
                 <div className="flex flex-col gap-6">
                   {sections.map(({ g, rows }) => (
                     <section key={g} aria-label={GROUP_LABEL[g]}>
-                      <h2 className={`mb-3 flex items-center gap-2 text-[15px] font-bold ${g === 'overdue' ? 'text-red' : ''}`}>
+                      <h2 className={`mb-3 flex items-center gap-2 text-[15px] font-bold ${g === 'overdue' ? 'text-red-text' : ''}`}>
                         {GROUP_LABEL[g]} <span className="text-xs font-medium muted">{rows.length}</span>
                       </h2>
                       <ul className="flex flex-col gap-3">

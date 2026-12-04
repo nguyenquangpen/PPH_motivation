@@ -48,7 +48,7 @@ export function GoalCard({ g, menu }: { g: GoalDto; menu?: MenuItem[] }) {
           {p.overflowContribution > 0 && <span className="pill-grn">+{p.overflowContribution} over target</span>}
           {p.warnings.map((w) => <span key={w} className="pill-org">{WARNING_EN[w] ?? w}</span>)}
         </div>
-        <p className={`mt-1.5 text-xs ${warn ? 'font-semibold text-[#b86a14]' : 'text-mut'}`}>{daysLeftLabel(p.daysRemaining)}</p>
+        <p className={`mt-1.5 text-xs ${warn ? 'font-semibold text-org-text' : 'text-mut'}`}>{daysLeftLabel(p.daysRemaining)}</p>
       </div>
       {menu && <KebabMenu items={menu} label="Goal actions" />}
     </div>

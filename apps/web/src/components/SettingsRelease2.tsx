@@ -1,3 +1,4 @@
+import { CloseIcon } from './icons';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { DEFAULT_SETTINGS, Weekday, type CalendarStatus, type TimeWindow, type WorkingHours } from '@pph/shared';
@@ -125,13 +126,13 @@ export function CalendarSection() {
             {st.status !== 'NOT_CONNECTED' && (
               <>
                 <button className="btn-ghost btn-sm" disabled={sync.isPending} onClick={() => sync.mutate()}>{sync.isPending ? 'Syncing…' : 'Sync now'}</button>
-                <button className="btn-ghost btn-sm text-[#b4232a]" disabled={disconnect.isPending} onClick={() => window.confirm('Disconnect Google Calendar?') && disconnect.mutate()}>Disconnect</button>
+                <button className="btn-ghost btn-sm text-red-text" disabled={disconnect.isPending} onClick={() => window.confirm('Disconnect Google Calendar?') && disconnect.mutate()}>Disconnect</button>
               </>
             )}
           </div>
         </div>
       )}
-      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-[#b4232a]">{st.error}</p>}
+      {st?.status === 'ERROR' && st.error && <p className="mb-3 text-sm text-red-text">{st.error}</p>}
       {(!oauthConfigured || editOauth) && !oauth.isPending ? (
         <OauthClientForm q={oauth} onSaved={() => setEditOauth(false)} />
       ) : oauthConfigured ? (
@@ -195,7 +196,7 @@ export function WorkingHoursEditor({ initial }: { initial: WorkingHours }) {
                   value={w.end} label={`${WEEKDAY_LABEL[d]} end ${i + 1}`}
                   onValid={(v) => setDay(d, (ws) => ws.map((x, j) => (j === i ? { ...x, end: v } : x)))}
                 />
-                <button className="btn-ghost btn-sm" aria-label={`Remove ${WEEKDAY_LABEL[d]} slot ${i + 1}`} onClick={() => setDay(d, (ws) => ws.filter((_, j) => j !== i))}>✕</button>
+                <button className="btn-ghost btn-sm" aria-label={`Remove ${WEEKDAY_LABEL[d]} slot ${i + 1}`} onClick={() => setDay(d, (ws) => ws.filter((_, j) => j !== i))}><CloseIcon size={14} /></button>
               </span>
             ))}
             <button

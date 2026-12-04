@@ -1,3 +1,4 @@
+import { CheckIcon } from './icons';
 import { DateTimePicker } from './DateTimePicker';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -80,7 +81,7 @@ export function CompleteButton({ task, small = true }: { task: TaskDto; small?: 
       onClick={() => complete.mutate({ id: task.id })}
       aria-label={`Complete ${task.title}`}
     >
-      {complete.isPending ? '…' : '✓ Complete'}
+      {complete.isPending ? '…' : <><CheckIcon size={14} strokeWidth={2.4} /> Complete</>}
     </button>
   );
 }
@@ -100,7 +101,7 @@ export function UndoConfirmDialog({ task, onClose }: { task: TaskDto; onClose: (
           Related Milestone rewards (if any) may also be reversed.
         </p>
         {impact.missedNow && (
-          <p role="alert" className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#b4232a]">
+          <p role="alert" className="rounded-xl bg-[#fff1f1] p-2 text-sm text-red-text">
             The deadline has passed, so this task counts as missed right after the undo.
             {impact.penaltyApplies
               ? <> The grace period is over, so about <strong>{impact.penaltyEstimate} XP</strong> will be deducted (from both your XP balance and lifetime XP) at the next check. If you only need to fix details, keep it as it is and use Edit.</>

@@ -6,7 +6,8 @@ import { api } from '../api/endpoints';
 import { TaskForm } from '../components/TaskForm';
 import { qk, useTimezone } from '../api/queries';
 import { CalendarErrorBanner } from '../components/ScheduleWarningsCard';
-import { ErrorText, Modal } from '../components/ui';
+import { ErrorCard, LoadingBlock, Modal, Skeleton } from '../components/ui';
+import { CheckIcon, FlameIcon } from '../components/icons';
 import { XpChartCard } from '../components/XpChart';
 import { useTaskActions } from '../components/taskActions';
 import { dateTimeLabel, dayLabel, greeting, timeLabel } from '../lib/dayLabel';
@@ -47,7 +48,7 @@ function Stats({ d }: { d: DashboardDto }) {
       <div className="stat-card" aria-label="XP balance">
         <div className="stat-label">XP balance</div>
         <div className="stat-value">{num(reward.spendableXp)}</div>
-        <div className="stat-note"><span className="font-bold text-[#1f8a56]">+{num(reward.xpToday)}</span> earned today</div>
+        <div className="stat-note"><span className="font-bold text-grn-text">+{num(reward.xpToday)}</span> earned today</div>
       </div>
       <div className="stat-card" aria-label="Level">
         <div className="stat-label">Level {reward.level}</div>
@@ -56,7 +57,7 @@ function Stats({ d }: { d: DashboardDto }) {
       </div>
       <div className="stat-card" aria-label="Streak">
         <div className="stat-label">Streak</div>
-        <div className="stat-value">🔥 {streak.current}<small className="text-[15px] font-semibold text-mut"> {streak.current === 1 ? 'day' : 'days'}</small></div>
+        <div className="stat-value"><FlameIcon size={24} className="mr-1 text-org" />{streak.current}<small className="text-[15px] font-semibold text-mut"> {streak.current === 1 ? 'day' : 'days'}</small></div>
         <div className="stat-note">Longest: {streak.longest} {streak.longest === 1 ? 'day' : 'days'} · {streak.freezesLeft} rest {streak.freezesLeft === 1 ? 'day' : 'days'} left</div>
       </div>
     </div>
@@ -66,7 +67,7 @@ function Stats({ d }: { d: DashboardDto }) {
 function GoalsCard({ goals }: { goals: DashboardDto['goals'] }) {
   const shown = goals.filter((g) => !g.isSystem);
   return (
-    <section className="card flex flex-col" aria-labelledby="goals-h">
+    <section className="card flex flex-col self-start" aria-labelledby="goals-h">
       <div className="mb-4 flex items-center justify-between text-[15.5px] font-bold">
         <h2 id="goals-h">Goals</h2>
         <Link to="/goals" className="text-[12.5px] font-semibold text-pri hover:underline">View all</Link>
@@ -101,7 +102,7 @@ function Tick({ task }: { task: TaskDto }) {
     <button
       type="button" aria-label={`Complete ${task.title}`} disabled={complete.isPending}
       onClick={() => complete.mutate({ id: task.id })}
-      className="h-5 w-5 shrink-0 rounded-full border-2 border-[#d5d8e6] transition-colors hover:border-grn hover:bg-grn-soft disabled:opacity-50"
+      className="relative h-5 w-5 shrink-0 rounded-full border-2 border-[#8f94ad] transition-colors duration-150 before:absolute before:-inset-[7px] before:content-[''] hover:border-grn-text hover:bg-grn-soft disabled:opacity-50"
     />
   );
 }
@@ -112,15 +113,15 @@ function TaskRow({ t, tz, goalTitle, overdue }: { t: TaskDto; tz: string; goalTi
   return (
     <li className="flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0">
       {done
-        ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-grn bg-grn text-[11px] font-bold leading-none text-white" aria-label="Done">✓</span>
+        ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-grn-text bg-grn-text text-white" role="img" aria-label="Done"><CheckIcon size={12} strokeWidth={3} /></span>
         : <Tick task={t} />}
       <div className="min-w-0 flex-1">
         <Link to={`/tasks/${t.id}`} className={`block truncate font-bold hover:underline ${done ? 'text-mut line-through' : ''}`}>{t.title}</Link>
         {sub && <div className="truncate text-xs text-mut">{sub}</div>}
       </div>
       {overdue && <span className="pill-red">Overdue</span>}
-      {done && t.xpReceived != null && <span className="text-[13px] font-bold text-[#1f8a56]">{fmtSigned(t.xpReceived)}</span>}
-      {!done && t.priority === 'HIGH' && <span aria-label="High priority">🔥</span>}
+      {done && t.xpReceived != null && <span className="text-[13px] font-bold text-grn-text">{fmtSigned(t.xpReceived)}</span>}
+      {!done && t.priority === 'HIGH' && <span role="img" aria-label="High priority" title="High priority" className="text-org-text"><FlameIcon size={18} /></span>}
     </li>
   );
 }
@@ -191,13 +192,33 @@ function RecentXpCard({ items, tz }: { items: DashboardDto['reward']['recent']; 
                   <div className="truncate font-bold">{s.text}</div>
                   <div className="text-xs text-mut">{dayLabel(tx.createdAt, tz)}</div>
                 </div>
-                <span className={`text-[13px] font-bold ${s.delta < 0 ? 'text-[#b4232a]' : 'text-[#1f8a56]'}`}>{fmtSigned(s.delta)}</span>
+                <span className={`text-[13px] font-bold ${s.delta < 0 ? 'text-red-text' : 'text-grn-text'}`}>{fmtSigned(s.delta)}</span>
               </li>
             );
           })}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Pulsing placeholder with the same grid as the dashboard (no layout jump when data arrives). */
+function DashboardSkeleton() {
+  return (
+    <LoadingBlock label="Loading dashboard…">
+      <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-card" />)}
+      </div>
+      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-4">
+        <Skeleton className="h-[290px] rounded-card xl:col-span-3" />
+        <Skeleton className="h-[290px] rounded-card" />
+      </div>
+      <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-3 xl:grid-cols-4">
+        <Skeleton className="h-56 rounded-card xl:col-span-2" />
+        <Skeleton className="h-56 rounded-card" />
+        <Skeleton className="h-56 rounded-card" />
+      </div>
+    </LoadingBlock>
   );
 }
 
@@ -226,14 +247,14 @@ export function DashboardPage() {
     <div>
       <div className="mb-[22px] flex items-start justify-between">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight">{greeting()} 👋</h1>
+          <h1 className="text-[26px] font-extrabold tracking-tight">{greeting()} <span aria-hidden="true">👋</span></h1>
           <p className="mt-1 text-[13.5px] text-mut">Here's your day at a glance</p>
         </div>
         <button className="btn-primary" onClick={() => setCreating(true)}>+ New task</button>
       </div>
       <CalendarErrorBanner />
-      {q.isPending ? <p className="py-3 text-sm muted">Loading…</p>
-        : q.isError ? <ErrorText error={q.error} />
+      {q.isPending ? <DashboardSkeleton />
+        : q.isError ? <ErrorCard card error={q.error} onRetry={() => void q.refetch()} title="Could not load the dashboard" />
           : <DashboardBody d={q.data} tz={tz} />}
       {creating && (
         <Modal title="New task" onClose={() => setCreating(false)} width="max-w-3xl">

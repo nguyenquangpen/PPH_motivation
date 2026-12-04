@@ -8,11 +8,13 @@ export default {
     extend: {
       colors: {
         ink: '#15172e',
-        mut: '#8b90a7',
+        // text-safe muted (>= 4.5:1 on white, surface #f1f2f8 and the gradient background)
+        mut: '#5f6584',
         pri: { DEFAULT: '#5b3fd1', soft: '#ece8fb', dark: '#3a24a8' },
-        grn: { DEFAULT: '#3fbf7f', soft: '#dcf5e8' },
-        org: { DEFAULT: '#f5a04a', soft: '#fdeedb' },
-        red: { DEFAULT: '#e5484d' },
+        // DEFAULT = fills / bars / dots only; text = text and white-on-fill (>= 4.5:1)
+        grn: { DEFAULT: '#3fbf7f', soft: '#dcf5e8', text: '#16794a' },
+        org: { DEFAULT: '#f5a04a', soft: '#fdeedb', text: '#9a5a0e' },
+        red: { DEFAULT: '#e5484d', text: '#c4262c' },
         surface: '#f1f2f8',
         night: '#242838',
       },

@@ -1,3 +1,4 @@
+import { CalendarIcon, ChevronDownIcon } from './icons';
 import { useEffect, useRef, useState } from 'react';
 import { DateTime } from 'luxon';
 
@@ -10,14 +11,14 @@ function Spinner({ value, label, onUp, onDown, onType }: {
 }) {
   return (
     <div className="flex flex-col items-center">
-      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Increase ${label}`} onClick={onUp}>▲</button>
+      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Increase ${label}`} onClick={onUp}><ChevronDownIcon size={14} className="rotate-180" /></button>
       <input
         aria-label={label} inputMode="numeric" value={pad(value)}
         className="!w-14 !border-0 !bg-transparent text-center text-3xl font-semibold tabular-nums !shadow-none"
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => { const n = parseInt(e.target.value.replace(/\D/g, '').slice(-2), 10); if (!Number.isNaN(n)) onType(n); }}
       />
-      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Decrease ${label}`} onClick={onDown}>▼</button>
+      <button type="button" className="btn-ghost btn-sm !px-3" aria-label={`Decrease ${label}`} onClick={onDown}><ChevronDownIcon size={14} /></button>
     </div>
   );
 }
@@ -65,7 +66,7 @@ export function DateTimePicker({ value, onChange, label, placeholder = 'Pick dat
         onClick={() => (open ? setOpen(false) : openPicker())}
       >
         <span className={parsed?.isValid ? '' : 'muted'}>{parsed?.isValid ? parsed.setLocale('en').toFormat('dd MMM yyyy  HH:mm') : placeholder}</span>
-        <span aria-hidden>📅</span>
+        <CalendarIcon size={16} className="text-mut" />
       </button>
       {open && (
         <div role="dialog" aria-label={`Pick ${label}`}

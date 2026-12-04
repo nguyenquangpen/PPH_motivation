@@ -82,7 +82,7 @@ export function SuggestionsDialog({ taskId, onClose }: { taskId: string; onClose
         {(d) => (
           <div className="flex flex-col gap-3">
             <p className="text-sm">Still to schedule: <strong>{d.remainingMinutes} min</strong> · before {fmtDateTime(d.windowEnd, tz)}</p>
-            {d.message && <p className="rounded-ctl bg-org-soft px-3 py-2 text-sm text-[#b86a14]">{d.message}</p>}
+            {d.message && <p className="rounded-ctl bg-org-soft px-3 py-2 text-sm text-org-text">{d.message}</p>}
             {!d.calendarDataAvailable && !d.message && <p className="text-xs muted">No Google Calendar data yet. Suggestions use working hours only.</p>}
             {d.options.length === 0 ? <Empty>No options available.</Empty> : (
               <ul className="flex flex-col gap-2">
@@ -103,7 +103,7 @@ export function SuggestionsDialog({ taskId, onClose }: { taskId: string; onClose
               </ul>
             )}
             {conflict ? (
-              <div role="alert" className="flex items-center gap-2 rounded-ctl bg-[#fff1f1] px-3 py-2 text-sm text-[#b4232a]">
+              <div role="alert" className="flex items-center gap-2 rounded-ctl bg-[#fff1f1] px-3 py-2 text-sm text-red-text">
                 The calendar changed. Reload the suggestions.
                 <button className="btn-ghost btn-sm ml-auto" onClick={() => { apply.reset(); void q.refetch(); }}>Reload</button>
               </div>
@@ -230,7 +230,7 @@ export function TaskSessions({ taskId, estimated, locked }: { taskId: string; es
                     {!locked && (
                       <>
                         {s.source !== 'LINKED' && <button className="btn-ghost btn-sm mr-1" onClick={() => { setEditId(s.id); setAdding(false); }}>Edit</button>}
-                        <button className="btn-ghost btn-sm text-[#b4232a]" disabled={del.isPending} onClick={() => window.confirm(s.source === 'LINKED' ? 'This only removes the link; the event in Google is kept.' : 'Delete this session?') && del.mutate(s.id)}>Delete</button>
+                        <button className="btn-ghost btn-sm text-red-text" disabled={del.isPending} onClick={() => window.confirm(s.source === 'LINKED' ? 'This only removes the link; the event in Google is kept.' : 'Delete this session?') && del.mutate(s.id)}>Delete</button>
                       </>
                     )}
                   </td>

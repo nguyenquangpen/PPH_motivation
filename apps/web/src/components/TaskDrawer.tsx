@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/endpoints';
@@ -6,7 +6,8 @@ import { qk, useGoals, useTimezone } from '../api/queries';
 import { TaskForm } from './TaskForm';
 import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { TaskSessions } from './TaskSessions';
-import { Badge, ErrorText, Modal, QueryView } from './ui';
+import { Badge, ErrorText, Modal, QueryView, useDialogFocus, useEscapeClose } from './ui';
+import { CheckIcon, CloseIcon, PlayIcon, UndoIcon } from './icons';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
 import { goalLabel } from '../lib/goalLabel';
 import { expectedXpLabel } from '../lib/xp';
@@ -34,24 +35,23 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
   const [review, setReview] = useState(false);
   const rz = useResizable({ storageKey: 'pph.drawerWidth', initial: 576, min: 380, max: 1100, dir: -1 });
 
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && !edit && !cancel && !review && !confirmUndo && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose, edit, cancel, review, confirmUndo]);
+  const panelRef = useRef<HTMLElement>(null);
+  // Escape closes the panel only when no dialog on top of it is open (inner dialogs mark the event handled first).
+  useEscapeClose(onClose, !edit && !cancel && !review && !confirmUndo && !backdate);
+  const onKeyDown = useDialogFocus(panelRef);
 
   return (
     <div className="fixed inset-0 z-50 bg-[#15172e]/30" onMouseDown={onClose}>
       <aside
-        role="dialog" aria-label="Task details"
-        className={`absolute right-0 top-0 h-full max-w-full rounded-l-card bg-white shadow-shell ${rz.dragging ? 'select-none' : ''}`}
+        ref={panelRef} role="dialog" aria-modal="true" aria-label="Task details" tabIndex={-1} onKeyDown={onKeyDown}
+        className={`absolute right-0 top-0 h-full max-w-full rounded-l-card bg-white shadow-shell outline-none ${rz.dragging ? 'select-none' : ''}`}
         style={{ width: rz.width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <ResizeHandle side="left" dragging={rz.dragging} {...rz.handleProps} />
         <div className="flex h-full flex-col overflow-y-auto p-5">
         <div className="mb-3 flex justify-end">
-          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn-icon border border-[#e3e5ef] bg-white" onClick={onClose} aria-label="Close"><CloseIcon size={16} /></button>
         </div>
         <QueryView q={q} unavailable="Task not found.">
           {(t) => {
@@ -70,13 +70,13 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {t.status === 'TODO' && <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}>▶ Start</button>}
-                  {active && <button className="btn-success" disabled={complete.isPending} onClick={() => complete.mutate({ id: t.id })}>✓ Complete</button>}
+                  {t.status === 'TODO' && <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}><PlayIcon size={14} /> Start</button>}
+                  {active && <button className="btn-success" disabled={complete.isPending} onClick={() => complete.mutate({ id: t.id })}><CheckIcon size={14} strokeWidth={2.4} /> Complete</button>}
                   {active && <button className="btn-ghost" onClick={() => setBackdate(true)}>Done yesterday</button>}
                   {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review overdue</button>}
-                  {t.status === 'COMPLETED' && <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Undo</button>}
+                  {t.status === 'COMPLETED' && <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}><UndoIcon size={14} /> Undo</button>}
                   <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>
-                  {active && <button className="btn-ghost text-red" onClick={() => setCancel(true)}>Cancel</button>}
+                  {active && <button className="btn-ghost text-red-text" onClick={() => setCancel(true)}>Cancel</button>}
                 </div>
                 <ErrorText error={err} />
 

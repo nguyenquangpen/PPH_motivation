@@ -52,7 +52,7 @@ export function KeyCreatedDialog({ keyValue, onClose }: { keyValue: string; onCl
   };
   return (
     <Modal title="New key" onClose={onClose}>
-      <p className="mb-2 rounded-ctl bg-org-soft px-3 py-2 text-sm font-medium text-[#b86a14]">
+      <p className="mb-2 rounded-ctl bg-org-soft px-3 py-2 text-sm font-medium text-org-text">
         The key is shown only once. Copy and save it now.
       </p>
       <div className="flex items-center gap-2">
@@ -86,13 +86,13 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
         <strong>{app.name}</strong>
         <code className="text-xs muted">{app.appId}</code>
         <Badge color={st.color}>{st.label}</Badge>
-        <button className="btn-ghost btn-sm ml-auto text-[#b4232a]" onClick={() => window.confirm(`Delete app “${app.name}”?`) && del.mutate()}>Delete</button>
+        <button className="btn-ghost btn-sm ml-auto text-red-text" onClick={() => window.confirm(`Delete app “${app.name}”?`) && del.mutate()}>Delete</button>
       </div>
       <div className="mt-1 flex flex-wrap gap-4 text-xs muted">
         <span>Last activity: {fmtDateTime(app.lastActivityAt, tz)}</span>
         <span>Heartbeat: {fmtDateTime(app.lastHeartbeatAt, tz)}</span>
         <span>Events: {app.eventCount}</span>
-        <span className={app.failedCount > 0 ? 'text-[#b4232a]' : ''}>Failed: {app.failedCount}</span>
+        <span className={app.failedCount > 0 ? 'text-red-text' : ''}>Failed: {app.failedCount}</span>
       </div>
       <table className="tbl mt-2">
         <colgroup><col /><col className="w-24" /><col className="w-36" /><col className="w-36" /><col className="w-24" /></colgroup>
@@ -106,7 +106,7 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
               <td className="text-xs">{fmtDateTime(k.createdAt, tz)}</td>
               <td className="text-xs">{k.revokedAt ? fmtDateTime(k.revokedAt, tz) : '—'}</td>
               <td className="text-right">
-                {!k.revokedAt && <button className="btn-ghost btn-sm text-[#b4232a]" onClick={() => window.confirm(`Revoke key “${k.name}”?`) && revoke.mutate(k.id)}>Revoke</button>}
+                {!k.revokedAt && <button className="btn-ghost btn-sm text-red-text" onClick={() => window.confirm(`Revoke key “${k.name}”?`) && revoke.mutate(k.id)}>Revoke</button>}
               </td>
             </tr>
           ))}
@@ -239,7 +239,7 @@ function RulesSection() {
                   <td>{r.enabled ? <Badge color="green">On</Badge> : <Badge>Off</Badge>}</td>
                   <td className="text-right">
                     <button className="btn-ghost btn-sm mr-1" onClick={() => setEdit(r)}>Edit</button>
-                    <button className="btn-ghost btn-sm text-[#b4232a]" onClick={() => window.confirm('Delete this rule?') && del.mutate(r.id)}>Delete</button>
+                    <button className="btn-ghost btn-sm text-red-text" onClick={() => window.confirm('Delete this rule?') && del.mutate(r.id)}>Delete</button>
                   </td>
                 </tr>
               ))}

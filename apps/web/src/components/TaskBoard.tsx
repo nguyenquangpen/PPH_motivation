@@ -7,7 +7,8 @@ import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
 import { CancelDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { TaskMenu } from './TaskMenu';
-import { QueryView, useToast } from './ui';
+import { CardGridSkeleton, QueryView, useToast } from './ui';
+import { AlertIcon, CalendarIcon, ClockIcon, FlameIcon, PlusIcon } from './icons';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { fmtDueEn, fmtSessionEn, goalColor, goalLabel, PRIORITY_EN } from '../lib/formatEn';
 
@@ -22,7 +23,7 @@ function NextSession({ taskId, tz }: { taskId: string; tz: string }) {
   if (!first) return null;
   return (
     <span title="Next scheduled work session">
-      🕐 {fmtSessionEn(first.start, first.end, tz)}{upcoming.length > 1 ? ` (+${upcoming.length - 1})` : ''}
+      <ClockIcon size={14} className="mr-1" />{fmtSessionEn(first.start, first.end, tz)}{upcoming.length > 1 ? ` (+${upcoming.length - 1})` : ''}
     </span>
   );
 }
@@ -46,7 +47,7 @@ export function GoalPill({ goal, dark = false }: { goal: GoalDto | undefined; da
   return (
     <span
       className={`pill max-w-[10rem] truncate ${dark ? 'border border-[#8a8fa8] !bg-transparent !text-white' : ''}`}
-      style={dark ? undefined : { backgroundColor: `${c}33`, color: `color-mix(in srgb, ${c} 60%, #15172e)` }}
+      style={dark ? undefined : { backgroundColor: `${c}33`, color: `color-mix(in srgb, ${c} 40%, #15172e)` }}
       title={goalLabel(goal)}
     >
       {goalLabel(goal)}
@@ -100,7 +101,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
   };
 
   return (
-    <QueryView q={q} unavailable="No tasks yet.">
+    <QueryView q={q} unavailable="No tasks yet." skeleton={<CardGridSkeleton count={4} height="h-56" className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4" />}>
       {(all) => {
         const s = search.trim().toLowerCase();
         const byId = new Map(all.map((t) => [t.id, t]));
@@ -145,7 +146,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {cols.map((c) => (
                 <section
-                  key={c.status} aria-label={c.label}
+                  key={c.status} aria-label={c.label} aria-describedby={`col-count-${c.status}`}
                   onDragOver={(e) => { if (dragId) { e.preventDefault(); setOverCol(c.status); } }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverCol((o) => (o === c.status ? null : o)); }}
                   onDrop={(e) => {
@@ -158,12 +159,12 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                 >
                   <header className="mb-4 mt-1 flex items-center gap-2">
                     <h2 className="text-[17px] font-semibold">{c.label}</h2>
-                    <span className="text-sm font-medium tabular-nums muted">{c.total}</span>
+                    <span id={`col-count-${c.status}`} className="text-sm font-medium tabular-nums muted">{c.total}<span className="sr-only"> {c.total === 1 ? 'task' : 'tasks'} in this column</span></span>
                     <button
-                      className="ml-auto grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[#6a6f8c] text-base text-[#3b3f5c] hover:bg-white focus-visible:ring-offset-0"
+                      className="ml-auto grid h-8 w-8 place-items-center rounded-full border-[1.5px] border-dashed border-[#6a6f8c] text-[#3b3f5c] transition-colors duration-150 hover:bg-white focus-visible:ring-offset-0"
                       onClick={() => onCreate(c.status)} aria-label={`New task in ${c.label}`} title={`New task in ${c.label}`}
                     >
-                      ＋
+                      <PlusIcon size={16} />
                     </button>
                   </header>
                   <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto p-1 pb-2">
@@ -191,7 +192,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                           <div className="flex items-center gap-3">
                             <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: goalColor(goal) }} />
                             <p className={`min-w-0 flex-1 break-words text-[15px] font-bold leading-snug ${done || cancelled ? 'text-mut line-through' : ''}`}>{t.title}</p>
-                            {dark && <span aria-label="High priority" role="img" className="text-lg">🔥</span>}
+                            {dark && <span aria-label="High priority" role="img" title="High priority" className="text-[#ffb36b]"><FlameIcon size={20} /></span>}
                             <TaskMenu task={t} dark={dark} />
                           </div>
                           <div className="mb-2.5 mt-3 flex flex-wrap items-center gap-2">
@@ -209,11 +210,11 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                           <div className={`flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] font-medium ${sub}`}>
                             {(t.status === 'TODO' || t.status === 'IN_PROGRESS') && <NextSession taskId={t.id} tz={tz} />}
                             {t.deadline && !done && !cancelled && (
-                              <span className={overdue ? 'font-bold text-red' : ''}>📅 {fmtDueEn(t.deadline, tz)}</span>
+                              <span className={overdue ? (dark ? 'font-bold text-[#ff9d9d]' : 'font-bold text-red-text') : ''}>{overdue ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{overdue && <span className="sr-only">Overdue: </span>}{fmtDueEn(t.deadline, tz)}</span>
                             )}
                             {!t.deadline && t.status === 'TODO' && <span>No deadline</span>}
-                            {done && t.completedAt && <span>📅 {fmtDueEn(t.completedAt, tz)}</span>}
-                            {cancelled && <span>📅 {fmtDueEn(t.updatedAt, tz)}</span>}
+                            {done && t.completedAt && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.completedAt, tz)}</span>}
+                            {cancelled && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.updatedAt, tz)}</span>}
                           </div>
                         </li>
                       );

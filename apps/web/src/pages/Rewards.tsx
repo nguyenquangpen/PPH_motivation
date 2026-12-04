@@ -4,7 +4,7 @@ import { UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardI
 import { api, type XpTxFilters } from '../api/endpoints';
 import { qk, useGoals, useInvalidate, useTimezone, XP_CHANGE } from '../api/queries';
 import { errorMessage } from '../api/client';
-import { Empty, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
+import { CardGridSkeleton, Empty, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
 import { KebabMenu } from '../components/KebabMenu';
 import { fmtDateTime } from '../lib/format';
 import { fmtSigned, xpSentence } from '../lib/xpSentence';
@@ -18,7 +18,7 @@ const num = (n: number) => n.toLocaleString('en-US');
 function Summary() {
   const q = useQuery({ queryKey: [...qk.xp, 'summary'], queryFn: api.xpSummary });
   return (
-    <QueryView q={q} unavailable="No XP data yet.">
+    <QueryView q={q} unavailable="No XP data yet." skeleton={<CardGridSkeleton count={2} height="h-[118px]" className="grid grid-cols-2 gap-[18px]" />}>
       {(s) => {
         const pct = s.xpPerLevel > 0 ? ((Math.max(s.lifetimeXp, 0) % s.xpPerLevel) / s.xpPerLevel) * 100 : 0;
         return (
@@ -32,7 +32,7 @@ function Summary() {
             </div>
             <div className="stat-card" aria-label="XP balance">
               <div className="stat-label">XP balance</div>
-              <div className={`stat-value ${s.spendableXp < 0 ? 'text-[#b4232a]' : ''}`}>{num(s.spendableXp)}</div>
+              <div className={`stat-value ${s.spendableXp < 0 ? 'text-red-text' : ''}`}>{num(s.spendableXp)}</div>
               <div className="stat-note">Spend it in the shop below</div>
             </div>
           </div>
@@ -148,7 +148,7 @@ function Shop() {
         <h2 className="card-title mb-0">Shop</h2>
         <button className="btn-ghost btn-sm" onClick={() => setEditing('new')}>+ Add item</button>
       </div>
-      <QueryView q={q} unavailable="The shop is not available yet.">
+      <QueryView q={q} unavailable="The shop is not available yet." skeleton={<CardGridSkeleton count={3} height="h-28" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" />}>
         {(items) =>
           items.length === 0 ? <p className="empty-slot">Your shop is empty. Add something you would like to treat yourself to, then earn it with XP.</p> : (
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -168,7 +168,7 @@ function Shop() {
                     />
                   </div>
                   {it.description && <p className="text-xs muted">{it.description}</p>}
-                  {it.state === 'LOCKED' && <p className="text-xs text-[#b4232a]">{it.lockReason ?? 'Locked'}</p>}
+                  {it.state === 'LOCKED' && <p className="text-xs text-red-text">{it.lockReason ?? 'Locked'}</p>}
                   {it.state === 'INSUFFICIENT_XP' && <p className="text-xs muted">Need {num(it.missingXp ?? 0)} more XP</p>}
                   <button
                     className="btn-primary btn-sm mt-auto" disabled={it.state !== 'AVAILABLE' || redeem.isPending}
@@ -271,7 +271,7 @@ function Transactions() {
                         <div className="truncate font-bold">{s.text}</div>
                         <div className="text-xs text-mut">{fmtDateTime(tx.createdAt, tz)}</div>
                       </div>
-                      <span className={`text-[13px] font-bold tabular-nums ${s.delta < 0 ? 'text-[#b4232a]' : 'text-[#1f8a56]'}`}>{fmtSigned(s.delta)}</span>
+                      <span className={`text-[13px] font-bold tabular-nums ${s.delta < 0 ? 'text-red-text' : 'text-grn-text'}`}>{fmtSigned(s.delta)}</span>
                     </li>
                   );
                 })}

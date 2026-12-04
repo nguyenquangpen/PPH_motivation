@@ -16,12 +16,12 @@ export function WarningLines() {
   return (
     <div role="status" className="flex flex-col gap-1">
       {n > 0 && (
-        <p className="rounded-ctl bg-[#fff1f1] px-4 py-2.5 text-[13px] font-semibold text-[#b4232a]">
+        <p className="rounded-ctl bg-[#fff1f1] px-4 py-2.5 text-[13px] font-semibold text-red-text">
           You have {n} overdue {n === 1 ? 'task' : 'tasks'}
         </p>
       )}
       {syncError && (
-        <p className="rounded-ctl bg-org-soft px-4 py-2.5 text-[13px] font-semibold text-[#b86a14]">
+        <p className="rounded-ctl bg-org-soft px-4 py-2.5 text-[13px] font-semibold text-org-text">
           Google sync failed: {syncError}
         </p>
       )}
