@@ -53,7 +53,7 @@ export function Layout() {
       >
         Skip to content
       </a>
-      <nav aria-label="Main" className="sticky top-0 z-40 flex h-screen w-[84px] shrink-0 flex-col items-center gap-1.5 border-r border-[#f0f1f7] bg-white py-6">
+      <nav aria-label="Main" className="sticky top-0 z-40 flex h-screen w-[84px] self-start shrink-0 flex-col items-center gap-1.5 border-r border-[#f0f1f7] bg-white py-6">
         <div className="mb-8 grid h-11 w-11 place-items-center rounded-[14px] bg-gradient-to-br from-[#6b4ff0] to-pri-dark text-base font-extrabold tracking-wide text-white" aria-hidden="true">PH</div>
         <ul className="flex flex-col items-center gap-1.5">
           {MAIN_NAV.map((n) => <li key={n.to}><RailLink {...n} /></li>)}
@@ -65,7 +65,7 @@ export function Layout() {
         <header className="px-4 pb-2 pt-6 sm:px-9">
           <div className="text-base font-extrabold tracking-tight">Productivity Hub</div>
         </header>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-8 pt-3 outline-none sm:px-9">
+        <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-8 pt-3 outline-none sm:px-9">
           <div className="mb-4 empty:hidden"><WarningLines /></div>
           <Outlet />
         </main>

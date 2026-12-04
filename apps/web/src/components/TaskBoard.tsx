@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { DateTime } from 'luxon';
@@ -112,12 +112,15 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
           if (t.status === 'CANCELLED') return dayOf(t.updatedAt) === today;
           return true;
         };
+        const isOverdue = (t: TaskDto) => t.status === 'TODO' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
         const hiddenTodo = all.filter((t) => t.status === 'TODO' && !inView(t)).length;
         const cols = COLUMNS.map((c) => {
           const rows = all.filter((t) => t.status === c.status && inView(t) && (!s || t.title.toLowerCase().includes(s)));
           const sorted = c.status === 'COMPLETED' || c.status === 'CANCELLED'
             ? rows.sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
             : rows.sort(byManualOrder(order));
+          // To Do: overdue first (stable), so a long backlog stays readable
+          if (c.status === 'TODO') sorted.sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)));
           return { ...c, total: all.filter((t) => t.status === c.status).length, rows: sorted };
         });
 
@@ -167,17 +170,21 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                       <PlusIcon size={16} />
                     </button>
                   </header>
-                  <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto p-1 pb-2">
-                    {c.rows.map((t) => {
+                  <ul className="flex min-h-24 flex-col gap-4 p-1 pb-2">
+                    {c.rows.map((t, idx) => {
                       const overdue = t.status !== 'COMPLETED' && t.status !== 'CANCELLED' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
                       const done = t.status === 'COMPLETED';
                       const cancelled = t.status === 'CANCELLED';
                       const dark = t.priority === 'HIGH' && !done && !cancelled;
                       const goal = t.goalId ? goalById.get(t.goalId) : undefined;
                       const sub = dark ? 'text-[#c4c8dc]' : 'text-[#3b3f5c]';
+                      const groupHead = c.status === 'TODO' && (idx === 0 || isOverdue(c.rows[idx - 1]!) !== isOverdue(t))
+                        ? (isOverdue(t) ? `Overdue · ${c.rows.filter(isOverdue).length}` : (c.rows.some(isOverdue) ? 'Today & no deadline' : null))
+                        : null;
                       return (
+                        <Fragment key={t.id}>
+                        {groupHead && <li aria-hidden="true" data-group-head className={`px-1 text-[12px] font-bold uppercase tracking-wide ${isOverdue(t) ? 'text-red-text' : 'muted'}`}>{groupHead}</li>}
                         <li
-                          key={t.id}
                           data-variant={dark ? 'high' : 'normal'}
                           draggable={t.status !== 'CANCELLED'}
                           onDragStart={(e) => { e.dataTransfer?.setData('text/plain', t.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; setDragId(t.id); }}
@@ -217,6 +224,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                             {cancelled && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.updatedAt, tz)}</span>}
                           </div>
                         </li>
+                        </Fragment>
                       );
                     })}
                     {c.rows.length === 0 && (

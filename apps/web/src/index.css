@@ -4,8 +4,10 @@
 @tailwind utilities;
 
 @layer base {
-  html, body, #root { height: 100%; }
-  body { @apply font-sans text-ink antialiased; background: linear-gradient(135deg, #e9edf5 0%, #efecfa 55%, #e6edf8 100%) fixed; overflow-x: hidden; }
+  /* Min-heights only: a fixed 100% height made the layout box end at one viewport while content kept scrolling. The page scrolls as ONE document. */
+  html, body, #root { min-height: 100%; }
+  #root { min-height: 100vh; }
+  body { @apply font-sans text-ink antialiased; background: linear-gradient(135deg, #e9edf5 0%, #efecfa 55%, #e6edf8 100%) fixed; overflow-x: clip; }
   input, select, textarea { @apply rounded-ctl border border-[#e3e5ef] bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-mut focus:border-pri focus:ring-2 focus:ring-pri-soft disabled:cursor-not-allowed disabled:opacity-60; }
   /* One control height everywhere: inputs and selects 38px, textareas grow */
   input, select { @apply h-[38px] py-0 leading-[normal]; }
