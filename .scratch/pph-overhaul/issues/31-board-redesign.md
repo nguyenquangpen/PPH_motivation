@@ -6,10 +6,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] 4 cột To Do · In Progress · Done · Cancelled, mỗi cột có ⊕ mở form tạo Task với trạng thái tương ứng
-- [ ] Thẻ: chấm màu Goal, tiêu đề đậm, nút ⋯ (Edit / Done yesterday khi được phép / Cancel), pill Goal + ưu tiên, mô tả ≤ 2 dòng, 🕐 giờ phiên, 📅 hạn (đỏ khi quá hạn)
-- [ ] HIGH → thẻ tối có 🔥
-- [ ] To Do: việc hôm nay, quá hạn, không hạn + link tới việc sau; Done/Cancelled: chỉ hôm nay + "View all"
-- [ ] Bỏ ô chọn ngày và nút Làm mới; giữ ô tìm và lọc Goal; kéo thả giữa cột giữ luật hiện tại
-- [ ] List view cùng style; Board là mặc định
-- [ ] Seam B: test tasks-list/board cập nhật + test biến thể thẻ
+- [x] 4 cột To Do · In Progress · Done · Cancelled, mỗi cột có ⊕ mở form tạo Task với trạng thái tương ứng
+- [x] Thẻ: chấm màu Goal, tiêu đề đậm, nút ⋯ (Edit / Done yesterday khi được phép / Cancel), pill Goal + ưu tiên, mô tả ≤ 2 dòng, 🕐 giờ phiên, 📅 hạn (đỏ khi quá hạn)
+- [x] HIGH → thẻ tối có 🔥
+- [x] To Do: việc hôm nay, quá hạn, không hạn + link tới việc sau; Done/Cancelled: chỉ hôm nay + "View all"
+- [x] Bỏ ô chọn ngày và nút Làm mới; giữ ô tìm và lọc Goal; kéo thả giữa cột giữ luật hiện tại
+- [x] List view cùng style; Board là mặc định
+- [x] Seam B: test tasks-list/board cập nhật + test biến thể thẻ
