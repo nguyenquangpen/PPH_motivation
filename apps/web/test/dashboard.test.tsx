@@ -28,9 +28,9 @@ describe('Dashboard', () => {
     const days = cal.querySelectorAll('[data-state]');
     expect(days).toHaveLength(84);
     expect(days[83]).toHaveAttribute('data-state', 'ACTIVE');
-    expect(days[83]).toHaveAttribute('title', '06/11/2026: Hoạt động');
-    expect(days[77]).toHaveAttribute('title', '31/10/2026: Dùng Freeze');
-    expect(days[0]).toHaveAttribute('title', '15/08/2026: Không hoạt động');
+    expect(days[83]).toHaveAttribute('title', '06 Nov 2026: Hoạt động');
+    expect(days[77]).toHaveAttribute('title', '31 Oct 2026: Dùng Freeze');
+    expect(days[0]).toHaveAttribute('title', '15 Aug 2026: Không hoạt động');
     expect(within(streak).getByText('Freeze')).toBeInTheDocument();
     // Alerts
     expect(screen.getByRole('link', { name: 'Cần review: 4' })).toHaveAttribute('href', '/tasks?missed=true');
@@ -59,7 +59,7 @@ describe('Dashboard', () => {
         ? { body: makeTask({ status: 'COMPLETED', xpReceived: 50 }) } : undefined),
     );
     renderWithProviders(<DashboardPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn thành Viết báo cáo' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Complete Viết báo cáo' }));
 
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/tasks/t-1/complete')).toBe(true));
     const post = calls.find((c) => c.url === '/api/v1/tasks/t-1/complete')!;

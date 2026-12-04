@@ -6,14 +6,14 @@ import type {
 export function fmtDateTime(iso: string | null | undefined, tz: string): string {
   if (!iso) return '—';
   const d = DateTime.fromISO(iso, { setZone: true }).setZone(tz);
-  return d.isValid ? d.toFormat('dd/MM/yyyy HH:mm') : iso;
+  return d.isValid ? d.setLocale('en').toFormat('dd MMM yyyy HH:mm') : iso;
 }
 
 /** Calendar date 'YYYY-MM-DD' → 'dd/MM/yyyy' (no timezone shift). */
 export function fmtDate(date: string | null | undefined): string {
   if (!date) return '—';
   const d = DateTime.fromISO(date);
-  return d.isValid ? d.toFormat('dd/MM/yyyy') : date;
+  return d.isValid ? d.setLocale('en').toFormat('dd MMM yyyy') : date;
 }
 
 export function todayIn(tz: string): string {
@@ -88,11 +88,11 @@ export const GOAL_STATUS_LABEL: Record<GoalStatus, string> = {
   NOT_STARTED: 'Chưa bắt đầu', ACTIVE: 'Đang thực hiện', PAUSED: 'Tạm dừng', COMPLETED: 'Hoàn thành', ARCHIVED: 'Lưu trữ',
 };
 export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
-  TODO: 'Cần làm', IN_PROGRESS: 'Đang làm', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy',
+  TODO: 'To Do', IN_PROGRESS: 'In Progress', COMPLETED: 'Done', CANCELLED: 'Cancelled',
 };
 export const XP_LEVEL_LABEL: Record<XpLevel, string> = { HIGH: 'Cao', NORMAL: 'Bình thường', LOW: 'Thấp' };
 export const PRIORITY_LABEL: Record<Priority, string> = {
-  HIGH: 'Cao', MEDIUM: 'Trung bình', LOW: 'Thấp',
+  HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low',
 };
 export const XP_TYPE_LABEL: Record<XpTxType, string> = {
   TASK_REWARD: 'Thưởng Task', POOL_REWARD: 'Quy đổi điểm tích lũy cũ', MILESTONE_REWARD: 'Thưởng Milestone', GOAL_REWARD: 'Thưởng Goal',

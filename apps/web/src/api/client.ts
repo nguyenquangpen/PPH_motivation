@@ -1,4 +1,5 @@
 import type { ErrorBody, Page } from '@pph/shared';
+import { messageForCode } from '../lib/errors';
 
 export const API_BASE = '/api/v1';
 
@@ -19,9 +20,9 @@ export const isNotFound = (e: unknown): boolean => isApiError(e) && e.status ===
 
 /** Message to show the user for any error. */
 export function errorMessage(e: unknown): string {
-  if (isApiError(e)) return e.message;
+  if (isApiError(e)) return messageForCode(e.code, e.details);
   if (e instanceof Error) return e.message;
-  return 'Đã xảy ra lỗi không xác định';
+  return 'Something went wrong.';
 }
 
 export function newIdempotencyKey(): string {
@@ -69,7 +70,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Không kết nối được máy chủ');
+    throw new ApiError(0, 'NETWORK', 'Cannot reach the server.');
   }
 
   const text = await res.text();
@@ -88,7 +89,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       throw new ApiError(res.status, err.code ?? 'ERROR', err.message, err.details);
     }
     const fallback =
-      res.status === 404 ? 'Không tìm thấy (chức năng có thể chưa sẵn sàng)' : `Lỗi máy chủ (${res.status})`;
+      res.status === 404 ? 'Not found (this feature may not be available yet).' : `Server error (${res.status})`;
     throw new ApiError(res.status, res.status === 404 ? 'NOT_FOUND' : 'HTTP_ERROR', fallback);
   }
   return data as T;

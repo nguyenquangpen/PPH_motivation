@@ -10,6 +10,7 @@ import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDi
 import { TaskSessions } from '../components/TaskSessions';
 import { Badge, ErrorText, Modal, QueryView, useToast } from '../components/ui';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
+import { goalLabel } from '../lib/goalLabel';
 import { expectedXpLabel } from '../lib/xp';
 
 function Attr({ label, children }: { label: string; children: ReactNode }) {
@@ -55,7 +56,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
         return await api.deleteTask(t.id);
       } catch (e) {
         if (isApiError(e) && e.code === ErrorCode.CONFIRM_REQUIRED) {
-          if (!window.confirm(e.message)) return null;
+          if (!window.confirm('Deleting a completed task also reverses its XP. Delete anyway?')) return null;
           return api.deleteTask(t.id, true);
         }
         throw e;
@@ -63,7 +64,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
     },
     onSuccess: async (r) => {
       if (r === null) return;
-      toast('Đã xóa Task');
+      toast('Task deleted');
       await inv(TASK_CHANGE);
       nav('/tasks');
     },
@@ -74,96 +75,75 @@ function TaskBody({ t }: { t: TaskDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/tasks" className="link text-sm">← Công việc</Link>
+      <Link to="/tasks" className="link text-sm">← Tasks</Link>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 break-words text-2xl font-bold">{t.title}</h1>
         <Badge color={t.status === 'COMPLETED' ? 'green' : t.status === 'IN_PROGRESS' ? 'blue' : 'gray'}>{TASK_STATUS_LABEL[t.status]}</Badge>
-        {t.missed && <Badge color="red">Quá hạn</Badge>}
+        {t.missed && <Badge color="red">Overdue</Badge>}
         {(t.missedReasonTagName ?? tag?.name) && (
-          <Badge color={tag?.exempt ? 'amber' : 'gray'}>Lý do: {t.missedReasonTagName ?? tag?.name}{tag?.exempt ? ' (miễn phạt)' : ''}</Badge>
+          <Badge color={tag?.exempt ? 'amber' : 'gray'}>Reason: {t.missedReasonTagName ?? tag?.name}{tag?.exempt ? ' (no penalty)' : ''}</Badge>
         )}
       </div>
 
       <section className="card">
-        <h2 className="card-title">Thao tác</h2>
+        <h2 className="card-title">Actions</h2>
         <div className="flex flex-wrap items-end gap-2">
           {t.status === 'TODO' && (
-            <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}>▶ Bắt đầu</button>
+            <button className="btn-ghost" disabled={start.isPending} onClick={() => start.mutate(t.id)}>▶ Start</button>
           )}
           {active && (
             <>
               <label className="flex flex-col gap-1">
-                <span className="text-xs muted">Thời lượng thực tế (phút, tùy chọn)</span>
+                <span className="text-xs muted">Actual duration (minutes, optional)</span>
                 <input type="number" min={1} max={1440} className="w-40" value={actual} onChange={(e) => setActual(e.target.value)} />
               </label>
               <button
                 className="btn-success" disabled={!actualValid || complete.isPending}
                 onClick={() => complete.mutate({ id: t.id, actualDuration: actual ? actualNum : undefined })}
               >
-                ✓ Hoàn thành
+                ✓ Complete
               </button>
-              <button className="btn-ghost" onClick={() => setBackdate(true)}>Đã xong hôm qua</button>
-              <button className="btn-ghost" onClick={() => setCancel(true)}>Hủy Task</button>
+              <button className="btn-ghost" onClick={() => setBackdate(true)}>Done yesterday</button>
+              <button className="btn-ghost" onClick={() => setCancel(true)}>Cancel task</button>
             </>
           )}
-          {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review quá hạn</button>}
+          {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review overdue</button>}
           {t.status === 'CANCELLED' && t.missedReasonTagId && (
-            <button className="btn-ghost" onClick={() => setReview(true)}>Đổi lý do</button>
+            <button className="btn-ghost" onClick={() => setReview(true)}>Change reason</button>
           )}
           {t.status === 'COMPLETED' && (
-            <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Hoàn tác</button>
+            <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}>↶ Undo</button>
           )}
-          <button className="btn-ghost" onClick={() => setEdit(true)}>Sửa</button>
-          <button className="btn-ghost ml-auto text-rose-600" disabled={del.isPending} onClick={() => window.confirm('Xóa Task này?') && del.mutate()}>Xóa</button>
+          <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>
+          <button className="btn-ghost ml-auto text-red" disabled={del.isPending} onClick={() => window.confirm('Delete this task?') && del.mutate()}>Delete</button>
         </div>
         <div className="mt-2"><ErrorText error={actionError} /></div>
       </section>
 
       <section className="card">
-        <h2 className="card-title">Thuộc tính</h2>
+        <h2 className="card-title">Details</h2>
         <dl className="grid grid-cols-4 gap-4 text-sm">
-          <Attr label="Độ ưu tiên">{PRIORITY_LABEL[t.priority]}</Attr>
-          <Attr label="Đóng góp">{t.contribution}</Attr>
-          <Attr label="Goal">{t.goalId ? <Link className="link" to={`/goals/${t.goalId}`}>{goal?.title ?? 'Xem Goal'}</Link> : '—'}</Attr>
+          <Attr label="Priority">{PRIORITY_LABEL[t.priority]}</Attr>
+          <Attr label="Goal">{t.goalId ? <Link className="link" to={`/goals/${t.goalId}`}>{goal ? goalLabel(goal) : 'View Goal'}</Link> : '—'}</Attr>
           <Attr label="Milestone">{t.milestoneIds.length || '—'}</Attr>
-          <Attr label="Thời lượng ước tính">{t.estimatedDuration} phút</Attr>
-          <Attr label="Thời lượng thực tế">{t.actualDuration != null ? `${t.actualDuration} phút` : '—'}</Attr>
+          <Attr label="Estimate">{t.estimatedDuration} min</Attr>
+          <Attr label="Actual duration">{t.actualDuration != null ? `${t.actualDuration} min` : '—'}</Attr>
           <Attr label="Deadline">{fmtDateTime(t.deadline, tz)}</Attr>
-          <Attr label="Hoàn thành lúc">{fmtDateTime(t.completedAt, tz)}</Attr>
-          <Attr label="XP dự kiến">{expectedXpLabel(t.expectedXp)}</Attr>
-          <Attr label="XP thực nhận">
+          <Attr label="Completed at">{fmtDateTime(t.completedAt, tz)}</Attr>
+          <Attr label="Expected XP">{expectedXpLabel(t.expectedXp)}</Attr>
+          <Attr label="XP earned">
             {t.xpReceived != null ? <Link className="link" to="/rewards#transactions">{t.xpReceived} XP</Link> : '—'}
           </Attr>
-          <Attr label="Tạo lúc">{fmtDateTime(t.createdAt, tz)}</Attr>
-          <Attr label="Cập nhật">{fmtDateTime(t.updatedAt, tz)}</Attr>
+          <Attr label="Created">{fmtDateTime(t.createdAt, tz)}</Attr>
+          <Attr label="Updated">{fmtDateTime(t.updatedAt, tz)}</Attr>
         </dl>
         {t.description && <p className="mt-3 whitespace-pre-wrap text-sm">{t.description}</p>}
       </section>
 
       <TaskSessions taskId={t.id} estimated={t.estimatedDuration} locked={t.status === 'COMPLETED' || t.status === 'CANCELLED'} />
 
-      <section className="card">
-        <h2 className="card-title">Lịch sử trạng thái</h2>
-        {(t.history ?? []).length === 0 ? <p className="text-sm muted">Chưa có.</p> : (
-          <table className="tbl">
-            <colgroup><col className="w-40" /><col className="w-32" /><col className="w-32" /><col /></colgroup>
-            <thead><tr><th>Thời điểm</th><th>Từ</th><th>Sang</th><th>Lý do</th></tr></thead>
-            <tbody>
-              {t.history.map((h, i) => (
-                <tr key={i}>
-                  <td className="text-xs">{fmtDateTime(h.at, tz)}</td>
-                  <td>{h.fromStatus ? TASK_STATUS_LABEL[h.fromStatus] : '—'}</td>
-                  <td>{TASK_STATUS_LABEL[h.toStatus]}</td>
-                  <td className="text-xs">{h.reason ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
       {edit && (
-        <Modal title="Sửa Task" onClose={() => setEdit(false)} width="max-w-3xl">
+        <Modal title="Edit task" onClose={() => setEdit(false)} width="max-w-3xl">
           <TaskForm task={t} onDone={() => setEdit(false)} onCancel={() => setEdit(false)} />
         </Modal>
       )}
@@ -178,6 +158,6 @@ function TaskBody({ t }: { t: TaskDetail }) {
 export function TaskDetailPage() {
   const { id = '' } = useParams();
   const q = useQuery({ queryKey: [...qk.task, id], queryFn: () => api.getTask(id) });
-  return <QueryView q={q} unavailable="Không tìm thấy Task.">{(t) => <TaskBody t={t} />}</QueryView>;
+  return <QueryView q={q} unavailable="Task not found.">{(t) => <TaskBody t={t} />}</QueryView>;
 }
 
