@@ -53,7 +53,7 @@ export function GoalsPage() {
           filtered.length === 0 ? (
             <p className="empty-slot">{(q.data ?? []).length === 0 ? 'No Goals yet. Create your first Goal to give your tasks a direction.' : 'No Goals match these filters.'}</p>
           ) : (
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((g) => (
                 <li key={g.id} className="min-w-0">
                   <GoalCard

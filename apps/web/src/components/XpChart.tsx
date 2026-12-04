@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
 import { api } from '../api/endpoints';
@@ -43,13 +43,13 @@ export function XpChartCard({ today }: { today: string }) {
               className={`flex h-[190px] items-end justify-between border-b border-[#eef0f6] px-1.5 ${month ? 'gap-[3px]' : ''}`}
               role="group" aria-label={`Daily XP, ${from} to ${to}`} data-testid="xp-bars"
             >
-              {days.map((x) => (
+              {days.map((x, i) => (
                 <div key={x.date} className="flex h-full min-w-0 flex-1 items-end justify-center gap-1"
                   title={`${x.date}: earned ${x.earned}, lost ${x.lost}`} data-date={x.date}>
-                  <i className={`block rounded-t-[9px] rounded-b-[3px] bg-gradient-to-b from-[#7b61f5] to-[#4c33c4] ${month ? 'w-[7px]' : 'w-[14px]'}`}
-                    style={{ height: `${h(x.earned)}%` }} data-kind="earned" role="img" title={`Earned ${x.earned} XP on ${x.date}`} aria-label={`Earned ${x.earned} XP on ${x.date}`} />
-                  <i className={`block rounded-t-[9px] rounded-b-[3px] bg-[#e5484d] ${month ? 'w-[7px]' : 'w-[14px]'}`}
-                    style={{ height: `${h(x.lost)}%` }} data-kind="lost" role="img" title={`Lost ${x.lost} XP on ${x.date}`} aria-label={`Lost ${x.lost} XP on ${x.date}`} />
+                  <i className={`bar-rise block rounded-t-[9px] rounded-b-[3px] bg-gradient-to-b from-[#7b61f5] to-[#4c33c4] ${month ? 'w-[7px]' : 'w-[14px]'}`}
+                    style={{ height: `${h(x.earned)}%`, '--i': i } as CSSProperties} data-kind="earned" role="img" title={`Earned ${x.earned} XP on ${x.date}`} aria-label={`Earned ${x.earned} XP on ${x.date}`} />
+                  <i className={`bar-rise block rounded-t-[9px] rounded-b-[3px] bg-[#e5484d] ${month ? 'w-[7px]' : 'w-[14px]'}`}
+                    style={{ height: `${h(x.lost)}%`, '--i': i } as CSSProperties} data-kind="lost" role="img" title={`Lost ${x.lost} XP on ${x.date}`} aria-label={`Lost ${x.lost} XP on ${x.date}`} />
                 </div>
               ))}
             </div>

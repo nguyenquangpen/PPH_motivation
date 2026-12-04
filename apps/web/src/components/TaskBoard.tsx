@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { DateTime } from 'luxon';
@@ -10,6 +10,7 @@ import { TaskMenu } from './TaskMenu';
 import { CardGridSkeleton, QueryView, useToast } from './ui';
 import { AlertIcon, CalendarIcon, ClockIcon, FlameIcon, PlusIcon } from './icons';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
+import { arrivedClass } from '../lib/motion';
 import { fmtDueEn, fmtSessionEn, goalColor, goalLabel, PRIORITY_EN } from '../lib/formatEn';
 
 /** Next upcoming work session of a task (shares the react-query cache with the task's sessions list). */
@@ -112,12 +113,15 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
           if (t.status === 'CANCELLED') return dayOf(t.updatedAt) === today;
           return true;
         };
+        const isOverdue = (t: TaskDto) => t.status === 'TODO' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
         const hiddenTodo = all.filter((t) => t.status === 'TODO' && !inView(t)).length;
         const cols = COLUMNS.map((c) => {
           const rows = all.filter((t) => t.status === c.status && inView(t) && (!s || t.title.toLowerCase().includes(s)));
           const sorted = c.status === 'COMPLETED' || c.status === 'CANCELLED'
             ? rows.sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
             : rows.sort(byManualOrder(order));
+          // To Do: overdue first (stable), so a long backlog stays readable
+          if (c.status === 'TODO') sorted.sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)));
           return { ...c, total: all.filter((t) => t.status === c.status).length, rows: sorted };
         });
 
@@ -155,7 +159,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                     clear();
                     if (t) changeStatus(t, c.status);
                   }}
-                  className={`flex min-w-0 flex-col rounded-card ${overCol === c.status ? 'bg-pri-soft/60 ring-2 ring-pri/30' : ''}`}
+                  className={`flex min-w-0 flex-col rounded-card transition-[background-color,box-shadow] duration-150 ${overCol === c.status ? 'bg-pri-soft/60 ring-2 ring-pri/30' : ''}`}
                 >
                   <header className="mb-4 mt-1 flex items-center gap-2">
                     <h2 className="text-[17px] font-semibold">{c.label}</h2>
@@ -167,17 +171,22 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                       <PlusIcon size={16} />
                     </button>
                   </header>
-                  <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto p-1 pb-2">
-                    {c.rows.map((t) => {
+                  <ul className="stagger flex min-h-24 flex-col gap-4 p-1 pb-2">
+                    {c.rows.map((t, idx) => {
                       const overdue = t.status !== 'COMPLETED' && t.status !== 'CANCELLED' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
                       const done = t.status === 'COMPLETED';
                       const cancelled = t.status === 'CANCELLED';
                       const dark = t.priority === 'HIGH' && !done && !cancelled;
                       const goal = t.goalId ? goalById.get(t.goalId) : undefined;
                       const sub = dark ? 'text-[#c4c8dc]' : 'text-[#3b3f5c]';
+                      const groupHead = c.status === 'TODO' && (idx === 0 || isOverdue(c.rows[idx - 1]!) !== isOverdue(t))
+                        ? (isOverdue(t) ? `Overdue · ${c.rows.filter(isOverdue).length}` : (c.rows.some(isOverdue) ? 'Today & no deadline' : null))
+                        : null;
                       return (
+                        <Fragment key={t.id}>
+                        {groupHead && <li aria-hidden="true" data-group-head className={`px-1 text-[12px] font-bold uppercase tracking-wide ${isOverdue(t) ? 'text-red-text' : 'muted'}`}>{groupHead}</li>}
                         <li
-                          key={t.id}
+                          data-task-id={t.id} data-task-status={t.status}
                           data-variant={dark ? 'high' : 'normal'}
                           draggable={t.status !== 'CANCELLED'}
                           onDragStart={(e) => { e.dataTransfer?.setData('text/plain', t.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; setDragId(t.id); }}
@@ -187,11 +196,11 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                           onClick={() => onOpen(t.id)}
                           tabIndex={0}
                           onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(t.id); } }}
-                          className={`card-hover rounded-[18px] p-[18px] shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${dark ? 'bg-night text-white' : 'bg-white'} ${cancelled ? 'opacity-70' : ''} ${dragId === t.id ? 'opacity-40' : ''} ${overCard === t.id && dragId !== t.id ? 'ring-2 ring-pri' : ''}`}
+                          className={`card-hover rounded-[18px] p-[18px] shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${dark ? 'bg-night text-white' : 'bg-white'} ${cancelled ? 'opacity-70' : ''} ${dragId === t.id ? 'rotate-1 scale-[1.02] opacity-40 shadow-xl' : ''} ${overCard === t.id && dragId !== t.id ? 'ring-2 ring-pri' : ''} ${arrivedClass(t.id, t.status)}`}
                         >
                           <div className="flex items-center gap-3">
-                            <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: goalColor(goal) }} />
-                            <p className={`min-w-0 flex-1 break-words text-[15px] font-bold leading-snug ${done || cancelled ? 'text-mut line-through' : ''}`}>{t.title}</p>
+                            <span aria-hidden data-check className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: goalColor(goal) }} />
+                            <p data-title className={`min-w-0 flex-1 break-words text-[15px] font-bold leading-snug ${done || cancelled ? 'text-mut line-through' : ''}`}>{t.title}</p>
                             {dark && <span aria-label="High priority" role="img" title="High priority" className="text-[#ffb36b]"><FlameIcon size={20} /></span>}
                             <TaskMenu task={t} dark={dark} />
                           </div>
@@ -217,6 +226,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                             {cancelled && <span><CalendarIcon size={14} className="mr-1" />{fmtDueEn(t.updatedAt, tz)}</span>}
                           </div>
                         </li>
+                        </Fragment>
                       );
                     })}
                     {c.rows.length === 0 && (

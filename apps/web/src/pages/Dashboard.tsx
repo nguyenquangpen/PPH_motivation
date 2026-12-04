@@ -12,6 +12,7 @@ import { XpChartCard } from '../components/XpChart';
 import { useTaskActions } from '../components/taskActions';
 import { dateTimeLabel, dayLabel, greeting, timeLabel } from '../lib/dayLabel';
 import { fmtSigned, xpSentence } from '../lib/xpSentence';
+import { arrivedClass, CountUp, XpFlash } from '../lib/motion';
 
 const num = (n: number) => n.toLocaleString('en-US');
 const DEFAULT_DOT = '#5b3fd1';
@@ -20,7 +21,7 @@ function Bar({ percent, label }: { percent: number; label: string }) {
   const p = Math.max(0, Math.min(100, Math.round(percent)));
   return (
     <div className="my-1 h-[7px] overflow-hidden rounded-full bg-[#eceef6]" role="progressbar" aria-label={label} aria-valuenow={p} aria-valuemin={0} aria-valuemax={100}>
-      <i className="block h-full rounded-full bg-gradient-to-r from-[#7b61f5] to-pri-dark" style={{ width: `${p}%` }} />
+      <i className="bar-fill block h-full rounded-full bg-gradient-to-r from-[#7b61f5] to-pri-dark" style={{ width: `${p}%` }} />
     </div>
   );
 }
@@ -39,25 +40,25 @@ function Stats({ d }: { d: DashboardDto }) {
   const donePct = today.total > 0 ? (today.completedToday / today.total) * 100 : 0;
   const levelPct = reward.xpPerLevel > 0 ? ((Math.max(reward.lifetimeXp, 0) % reward.xpPerLevel) / reward.xpPerLevel) * 100 : 0;
   return (
-    <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+    <div className="stagger mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
       <div className="stat-card" aria-label="Today">
         <div className="stat-label">Today</div>
-        <div className="stat-value">{today.completedToday}<small className="text-[15px] font-semibold text-mut"> / {today.total} done</small></div>
+        <div className="stat-value"><CountUp value={today.completedToday} /><small className="text-[15px] font-semibold text-mut"> / {today.total} done</small></div>
         <Bar percent={donePct} label="Tasks done today" />
       </div>
       <div className="stat-card" aria-label="XP balance">
         <div className="stat-label">XP balance</div>
-        <div className="stat-value">{num(reward.spendableXp)}</div>
+        <div className="stat-value"><CountUp value={reward.spendableXp} /><XpFlash value={reward.spendableXp} /></div>
         <div className="stat-note"><span className="font-bold text-grn-text">+{num(reward.xpToday)}</span> earned today</div>
       </div>
       <div className="stat-card" aria-label="Level">
         <div className="stat-label">Level {reward.level}</div>
-        <div className="stat-value">{Math.round(levelPct)}%<small className="text-[15px] font-semibold text-mut"> to Level {reward.level + 1}</small></div>
+        <div className="stat-value"><CountUp value={Math.round(levelPct)} />%<small className="text-[15px] font-semibold text-mut"> to Level {reward.level + 1}</small></div>
         <Bar percent={levelPct} label={`Progress to Level ${reward.level + 1}`} />
       </div>
       <div className="stat-card" aria-label="Streak">
         <div className="stat-label">Streak</div>
-        <div className="stat-value"><FlameIcon size={24} className="mr-1 text-org" />{streak.current}<small className="text-[15px] font-semibold text-mut"> {streak.current === 1 ? 'day' : 'days'}</small></div>
+        <div className="stat-value"><FlameIcon size={24} className="mr-1 text-org" /><CountUp value={streak.current} /><small className="text-[15px] font-semibold text-mut"> {streak.current === 1 ? 'day' : 'days'}</small></div>
         <div className="stat-note">Longest: {streak.longest} {streak.longest === 1 ? 'day' : 'days'} · {streak.freezesLeft} rest {streak.freezesLeft === 1 ? 'day' : 'days'} left</div>
       </div>
     </div>
@@ -102,6 +103,7 @@ function Tick({ task }: { task: TaskDto }) {
     <button
       type="button" aria-label={`Complete ${task.title}`} disabled={complete.isPending}
       onClick={() => complete.mutate({ id: task.id })}
+      data-check
       className="relative h-5 w-5 shrink-0 rounded-full border-2 border-[#8f94ad] transition-colors duration-150 before:absolute before:-inset-[7px] before:content-[''] hover:border-grn-text hover:bg-grn-soft disabled:opacity-50"
     />
   );
@@ -111,12 +113,12 @@ function TaskRow({ t, tz, goalTitle, overdue }: { t: TaskDto; tz: string; goalTi
   const done = t.status === 'COMPLETED';
   const sub = [goalTitle, t.deadline ? (overdue ? `due ${dateTimeLabel(t.deadline, tz)}` : `due ${timeLabel(t.deadline, tz)}`) : null].filter(Boolean).join(' · ');
   return (
-    <li className="flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0">
+    <li data-task-id={t.id} data-task-status={t.status} className={`flex items-center gap-3 border-b border-[#f3f4f9] py-2.5 text-[13.5px] last:border-0 ${arrivedClass(t.id, t.status)}`}>
       {done
         ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-grn-text bg-grn-text text-white" role="img" aria-label="Done"><CheckIcon size={12} strokeWidth={3} /></span>
         : <Tick task={t} />}
       <div className="min-w-0 flex-1">
-        <Link to={`/tasks/${t.id}`} className={`block truncate font-bold hover:underline ${done ? 'text-mut line-through' : ''}`}>{t.title}</Link>
+        <Link data-title to={`/tasks/${t.id}`} className={`block truncate font-bold hover:underline ${done ? 'text-mut line-through' : ''}`}>{t.title}</Link>
         {sub && <div className="truncate text-xs text-mut">{sub}</div>}
       </div>
       {overdue && <span className="pill-red">Overdue</span>}
@@ -144,7 +146,7 @@ function TodayCard({ d, tz }: { d: DashboardDto; tz: string }) {
     <section className="card" aria-labelledby="today-h">
       <CardTitle to="/tasks">{<span id="today-h">Today's tasks</span>}</CardTitle>
       {rows.length === 0 ? <p className="text-sm muted">Nothing due today.</p> : (
-        <ul>{rows.map(({ t, overdue }) => <TaskRow key={t.id} t={t} tz={tz} goalTitle={goalTitle(t)} overdue={overdue} />)}</ul>
+        <ul className="stagger">{rows.map(({ t, overdue }) => <TaskRow key={t.id} t={t} tz={tz} goalTitle={goalTitle(t)} overdue={overdue} />)}</ul>
       )}
       {doneAll.length > doneShown.length && (
         <Link to="/tasks?view=list&tab=done" className="mt-2 block text-[12.5px] font-semibold text-pri hover:underline">
@@ -226,11 +228,11 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
   return (
     <>
       <Stats d={d} />
-      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-4">
+      <div className="stagger mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-4">
         <div className="min-w-0 xl:col-span-3 [&>*]:h-full"><XpChartCard today={d.today.date} /></div>
         <GoalsCard goals={d.goals} />
       </div>
-      <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.2fr_1fr_1fr] xl:grid-cols-4">
+      <div className="stagger grid grid-cols-1 gap-[18px] lg:grid-cols-[1.2fr_1fr_1fr] xl:grid-cols-4">
         <div className="min-w-0 xl:col-span-2 [&>*]:h-full"><TodayCard d={d} tz={tz} /></div>
         <UpNextCard items={d.upNext} tz={tz} />
         <RecentXpCard items={d.reward.recent} tz={tz} />

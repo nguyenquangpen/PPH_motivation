@@ -17,6 +17,7 @@ import { TaskMenu } from '../components/TaskMenu';
 import { GoalPill, PriorityPill } from '../components/TaskBoard';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { TaskBoard } from '../components/TaskBoard';
+import { arrivedClass } from '../lib/motion';
 
 type Tab = 'today' | 'upcoming' | 'done' | 'all';
 type Group = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'none' | 'done';
@@ -61,6 +62,7 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
   const isOver = dnd.overId === t.id && dnd.dragId !== t.id;
   return (
     <li
+      data-task-id={t.id} data-task-status={t.status}
       draggable={open}
       onDragStart={(e) => { e.dataTransfer?.setData('text/plain', t.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; dnd.start(t.id); }}
       onDragEnd={dnd.end}
@@ -69,18 +71,18 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
       onClick={onOpen}
       tabIndex={0}
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}
-      className={`card-hover group relative flex items-center gap-3 rounded-[18px] bg-white px-[18px] py-3.5 shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${cancelled ? 'opacity-70' : ''} ${dnd.dragId === t.id ? 'opacity-40' : ''} ${isOver ? 'ring-2 ring-pri' : ''}`}
+      className={`card-hover group relative flex items-center gap-3 rounded-[18px] bg-white px-[18px] py-3.5 shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${cancelled ? 'opacity-70' : ''} ${dnd.dragId === t.id ? 'rotate-1 scale-[1.02] opacity-40 shadow-xl' : ''} ${isOver ? 'ring-2 ring-pri' : ''} ${arrivedClass(t.id, t.status)}`}
     >
       <span className={`absolute left-1 top-1/2 -translate-y-1/2 select-none text-[#c4c8dc] ${open ? 'cursor-grab opacity-0 group-hover:opacity-100' : 'hidden'}`} aria-hidden title="Drag to reorder or change the deadline">⋮</span>
       <span
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${done ? 'bg-grn-text' : cancelled ? 'bg-[#8f94ad]' : ''}`}
         style={open ? { backgroundColor: goalColor(goal) } : undefined}
-        aria-hidden
+        aria-hidden data-check
       >
         {done ? <CheckIcon size={12} strokeWidth={3} /> : cancelled ? '–' : ''}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-[15px] font-bold ${done || cancelled ? 'text-mut line-through' : ''}`} title={t.title}>{t.title}</p>
+        <p data-title className={`truncate text-[15px] font-bold ${done || cancelled ? 'text-mut line-through' : ''}`} title={t.title}>{t.title}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium text-[#3b3f5c]">
           {t.status === 'IN_PROGRESS' && <span className="pill-grn">In progress</span>}
           <GoalPill goal={goal} />
@@ -273,7 +275,7 @@ function TaskListView({ onOpen }: { onOpen: (id: string) => void }) {
                       <h2 className={`mb-3 flex items-center gap-2 text-[15px] font-bold ${g === 'overdue' ? 'text-red-text' : ''}`}>
                         {GROUP_LABEL[g]} <span className="text-xs font-medium muted">{rows.length}</span>
                       </h2>
-                      <ul className="flex flex-col gap-3">
+                      <ul className="stagger flex flex-col gap-3">
                         {rows.map((t) => (
                           <TaskRow key={t.id} t={t} tz={tz} goal={t.goalId ? goalById.get(t.goalId) : undefined} dnd={dnd} onOpen={() => onOpen(t.id)} />
                         ))}

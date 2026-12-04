@@ -11,6 +11,7 @@ import { errorMessage } from '../api/client';
 import { localInputToIso } from '../lib/format';
 import { undoImpact } from '../lib/undo';
 import { ErrorText, Field, Modal, useToast } from './ui';
+import { ghostLeave } from '../lib/motion';
 import { eventFromCompletion, mascotBus } from '../mascot/events';
 
 function completedMessage(t: TaskDto | undefined): string {
@@ -28,12 +29,12 @@ export function useTaskActions() {
   const after = () => inv(TASK_CHANGE);
 
   const complete = useMutation({
-    mutationFn: (v: { id: string; actualDuration?: number; completedAt?: string }) => api.completeTask(v.id, v.actualDuration, v.completedAt),
+    mutationFn: (v: { id: string; actualDuration?: number; completedAt?: string }) => { ghostLeave(v.id, true); return api.completeTask(v.id, v.actualDuration, v.completedAt); },
     onSuccess: (t) => { toast(completedMessage(t)); if (t) mascotBus.emit(eventFromCompletion(t)); return after(); },
     onError,
   });
   const start = useMutation({
-    mutationFn: (id: string) => api.startTask(id),
+    mutationFn: (id: string) => { ghostLeave(id, false); return api.startTask(id); },
     onSuccess: () => { toast('Task started'); return after(); },
     onError,
   });

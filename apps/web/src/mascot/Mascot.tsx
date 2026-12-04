@@ -177,7 +177,7 @@ export function Mascot() {
           onClick={(e) => { e.stopPropagation(); hideFn.current(); }}
           title="Click to dismiss"
           style={{ maxWidth: Math.max(140, (bubbleRight ? roomRight : roomLeft) - 8) }}
-          className={`absolute ${bubbleDown ? 'top-8' : 'bottom-8'} w-[230px] cursor-pointer rounded-[14px] bg-white px-3.5 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_28px_rgba(40,40,90,.18)] ${bubbleRight ? 'left-[calc(100%+14px)]' : 'right-[calc(100%+14px)]'}`}
+          className={`bubble-pop absolute ${bubbleDown ? 'top-8' : 'bottom-8'} w-[230px] cursor-pointer rounded-[14px] bg-white px-3.5 py-2.5 text-[12.5px] leading-snug shadow-[0_8px_28px_rgba(40,40,90,.18)] ${bubbleRight ? 'left-[calc(100%+14px)]' : 'right-[calc(100%+14px)]'}`}
         >
           {bubble}
         </div>

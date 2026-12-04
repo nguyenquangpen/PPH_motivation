@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { GoalDto } from '@pph/shared';
 import { daysLeftLabel, fmtN, goalName, WARNING_EN } from '../lib/goalText';
@@ -13,7 +14,7 @@ function Ring({ percent, warn }: { percent: number; warn: boolean }) {
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-surface" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          className={`${color} transition-all`} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
+          className={`${color} ring-fill`} style={{ '--ring-c': c } as CSSProperties} strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)}
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold tabular-nums">{Math.round(p)}%</span>
@@ -27,7 +28,7 @@ export function GoalCard({ g, menu }: { g: GoalDto; menu?: MenuItem[] }) {
   const warn = p.warnings.length > 0;
   if (g.isSystem) {
     return (
-      <div className="card flex min-w-0 items-start gap-2 transition-shadow hover:shadow-md" data-testid="system-goal-card">
+      <div className="card card-lift flex min-w-0 items-start gap-2" data-testid="system-goal-card">
         <div className="min-w-0 flex-1">
           <Link to={`/goals/${g.id}`} className="block truncate font-bold hover:underline" title={goalName(g)}>{goalName(g)}</Link>
           <p className="mt-1 text-xs text-mut">Tasks without a Goal · {fmtN(p.completedContribution)} contributed</p>
@@ -37,7 +38,7 @@ export function GoalCard({ g, menu }: { g: GoalDto; menu?: MenuItem[] }) {
     );
   }
   return (
-    <div className="card flex min-w-0 items-start gap-3 transition-shadow hover:shadow-md">
+    <div className="card card-lift flex min-w-0 items-start gap-3">
       <Ring percent={p.displayPercent} warn={warn} />
       <div className="min-w-0 flex-1">
         <Link to={`/goals/${g.id}`} className="block truncate font-bold hover:underline" title={g.title}>
