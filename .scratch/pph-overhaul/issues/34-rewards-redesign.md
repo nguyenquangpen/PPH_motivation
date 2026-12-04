@@ -4,7 +4,7 @@
 
 **Blocked by:** 29 — Dashboard mới (dùng chung hàm dựng câu XP)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Thẻ Level (thanh tới cấp sau) và XP balance
 - [x] Shop dạng thẻ: tên, giá, nút Redeem (vô hiệu khi không đủ XP); thêm/sửa vật phẩm vẫn làm được

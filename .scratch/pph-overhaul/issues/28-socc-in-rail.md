@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 — Nền tảng giao diện mới
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Vị trí lưu dạng left/bottom với key mới; vị trí cũ (right/bottom) bị bỏ qua một lần
 - [x] Mặc định nằm gọn trong chân thanh biểu tượng

@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 — Nền tảng giao diện mới
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Thẻ Goal: vòng tiến độ, tên, danh mục, hạn; Edit/Delete trong ⋯
 - [x] Trang Goal: progress %, contributed / target, deadline, màu Google (giữ cảnh báo trùng màu), Milestones, Tasks; bỏ Còn lại/Vượt/Kỳ vọng/Bắt đầu và khối Activity

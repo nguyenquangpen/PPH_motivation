@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 — Nền tảng giao diện mới
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] 4 cột To Do · In Progress · Done · Cancelled, mỗi cột có ⊕ mở form tạo Task với trạng thái tương ứng
 - [x] Thẻ: chấm màu Goal, tiêu đề đậm, nút ⋯ (Edit / Done yesterday khi được phép / Cancel), pill Goal + ưu tiên, mô tả ≤ 2 dòng, 🕐 giờ phiên, 📅 hạn (đỏ khi quá hạn)
