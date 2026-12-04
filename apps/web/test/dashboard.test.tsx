@@ -13,8 +13,8 @@ describe('Dashboard', () => {
     expect(screen.getByRole('heading', { name: /Hôm nay/ })).toBeInTheDocument();
     // Goals with overflow label and days remaining
     expect(screen.getByText('Học tiếng Nhật N3')).toBeInTheDocument();
-    expect(screen.getByText('+30 vượt mục tiêu')).toBeInTheDocument();
-    expect(screen.getByText(/Còn 55 ngày/)).toBeInTheDocument();
+    expect(screen.getByText('+30 over target')).toBeInTheDocument();
+    expect(screen.getByText(/55 days left/)).toBeInTheDocument();
     // Reward
     const reward = screen.getByRole('heading', { name: 'Phần thưởng' }).closest('section')!;
     expect(within(reward).queryByText(/Pool/)).toBeNull();

@@ -9,12 +9,13 @@ const base = makeDashboard().goals[0]!;
 const general = { ...base, id: 'g-sys', title: 'Việc chung', isSystem: true, targetContribution: 0, targetDate: null, startDate: null,
   progress: { ...base.progress, completedContribution: 40, targetContribution: 0, progressPercent: 0, displayPercent: 0, overflowContribution: 0, remainingContribution: 0, expectedPercent: null, daysRemaining: null } };
 
-describe('Goal hệ thống "Việc chung"', () => {
+describe('System Goal "Việc chung" (shown as General)', () => {
   it('card has no progress bar/ring and no target', () => {
-    renderWithProviders(<GoalCard g={general} actions={undefined} />);
-    expect(screen.getByTestId('system-goal-card')).toHaveTextContent('Việc chung');
+    renderWithProviders(<GoalCard g={general} />);
+    expect(screen.getByTestId('system-goal-card')).toHaveTextContent('General');
+    expect(screen.getByTestId('system-goal-card')).not.toHaveTextContent('Việc chung');
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByText(/vượt mục tiêu/)).toBeNull();
+    expect(screen.queryByText(/over target/)).toBeNull();
   });
 
   it('normal goal card still shows the progress ring', () => {
