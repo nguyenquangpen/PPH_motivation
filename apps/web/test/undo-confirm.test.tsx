@@ -55,18 +55,17 @@ describe('Undo confirmation (ticket 07)', () => {
   });
 
   it('Bảng: kéo thẻ khỏi "Hoàn thành" sang "Đang làm" hiện hộp xác nhận; Hủy không gọi undo', async () => {
-    const calls = mockFetch(...handlers(done()));
+    const calls = mockFetch(...handlers(done({ completedAt: new Date().toISOString() })));
     renderWithProviders(<TasksPage />, '/tasks');
-    await userEvent.click(await screen.findByRole('button', { name: 'Tất cả ngày' }));
     const card = (await screen.findByText('Việc đã xong')).closest('li')!;
     fireEvent.dragStart(card);
-    fireEvent.drop(screen.getByRole('region', { name: 'Đang làm' }));
+    fireEvent.drop(screen.getByRole('region', { name: 'In Progress' }));
     const dlg = await screen.findByRole('dialog', { name: 'Hoàn tác Task' });
     expect(dlg).toHaveTextContent('120 XP');
     expect(undoCalls(calls)).toHaveLength(0);
     await userEvent.click(within(dlg).getByRole('button', { name: 'Giữ nguyên' }));
     expect(undoCalls(calls)).toHaveLength(0);
-    expect(screen.getByRole('region', { name: 'Hoàn thành' })).toHaveTextContent('Việc đã xong');
+    expect(screen.getByRole('region', { name: 'Done' })).toHaveTextContent('Việc đã xong');
   });
 
   it('đã qua deadline + Grace: cảnh báo bị phạt kèm số XP ước tính (100% của 60 XP)', async () => {
