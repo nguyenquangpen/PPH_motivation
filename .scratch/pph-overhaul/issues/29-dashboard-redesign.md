@@ -4,12 +4,12 @@
 
 **Blocked by:** 27 — Nền tảng giao diện mới
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] "Good morning/afternoon/evening 👋" theo giờ máy, không có tên
-- [ ] Thẻ Today (done/total + thanh), XP balance (+ XP earned today), Level (% tới cấp sau + thanh), Streak (hiện tại, dài nhất, rest days còn lại)
-- [ ] Server: DTO dashboard có today.total và upNext (5 phiên sắp tới, thiếu thì bù bằng hạn sắp tới; bỏ Task xong/hủy); recent XP có tên nguồn
-- [ ] Hàm dựng câu XP dùng chung ("Done: X +15", "Missed: X −10", "Undo: X", "Redeemed: X") có test
-- [ ] Today's tasks: quá hạn trước, rồi việc hôm nay, rồi việc xong hôm nay kèm XP; tick được để hoàn thành
-- [ ] Bỏ khối "Quá hạn cần xử lý", khối Cảnh báo lịch và lưới Goal cũ khỏi Dashboard
-- [ ] Seam A: today.total, upNext. Seam B: dashboard test cập nhật
+- [x] "Good morning/afternoon/evening 👋" theo giờ máy, không có tên
+- [x] Thẻ Today (done/total + thanh), XP balance (+ XP earned today), Level (% tới cấp sau + thanh), Streak (hiện tại, dài nhất, rest days còn lại)
+- [x] Server: DTO dashboard có today.total và upNext (5 phiên sắp tới, thiếu thì bù bằng hạn sắp tới; bỏ Task xong/hủy); recent XP có tên nguồn
+- [x] Hàm dựng câu XP dùng chung ("Done: X +15", "Missed: X −10", "Undo: X", "Redeemed: X") có test
+- [x] Today's tasks: quá hạn trước, rồi việc hôm nay, rồi việc xong hôm nay kèm XP; tick được để hoàn thành
+- [x] Bỏ khối "Quá hạn cần xử lý", khối Cảnh báo lịch và lưới Goal cũ khỏi Dashboard
+- [x] Seam A: today.total, upNext. Seam B: dashboard test cập nhật

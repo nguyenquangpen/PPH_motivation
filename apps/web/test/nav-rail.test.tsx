@@ -23,6 +23,6 @@ describe('Icon rail', () => {
   it('redirects /activity to the dashboard', async () => {
     mockFetch(settingsHandler, quiet);
     renderWithProviders(<AppRoutes />, '/activity');
-    expect(await screen.findByRole('heading', { name: 'Tổng quan' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
   });
 });
