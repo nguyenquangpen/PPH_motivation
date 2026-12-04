@@ -20,7 +20,7 @@ export function GoalsPage() {
 
   const del = useMutation({
     mutationFn: (id: string) => api.deleteGoal(id),
-    onSuccess: () => { toast('Đã xóa Goal'); return inv(GOAL_CHANGE); },
+    onSuccess: () => { toast('Goal deleted'); return inv(GOAL_CHANGE); },
     onError: (e) => toast(errorMessage(e), 'error'),
   });
 
@@ -31,48 +31,38 @@ export function GoalsPage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Mục tiêu</h1>
-        <button className="btn-primary" onClick={() => setEditing('new')}>+ Tạo Goal</button>
+      <div className="mb-5 flex items-center justify-between">
+        <h1 className="text-[30px] font-extrabold tracking-tight">Goals</h1>
+        <button className="btn-primary" onClick={() => setEditing('new')}>+ New Goal</button>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label="Trạng thái">
-          {([['', 'Tất cả'], ['ACTIVE', 'Đang làm'], ['COMPLETED', 'Hoàn thành'], ['PAUSED', 'Tạm dừng']] as [GoalStatus | '', string][]).map(([v, label]) => (
-            <button
-              key={v} role="tab" aria-selected={status === v}
-              onClick={() => setStatus(v)}
-              className={`rounded-md px-3 py-1 text-sm font-medium ${status === v ? 'bg-white shadow-sm dark:bg-slate-700' : 'muted hover:text-slate-800 dark:hover:text-slate-100'}`}
-            >
-              {label}
-            </button>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="seg" role="tablist" aria-label="Status">
+          {([['', 'All'], ['ACTIVE', 'Active'], ['COMPLETED', 'Completed'], ['PAUSED', 'Paused']] as [GoalStatus | '', string][]).map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={status === v} className="seg-item" onClick={() => setStatus(v)}>{label}</button>
           ))}
         </div>
-        <select aria-label="Danh mục" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-          <option value="">Mọi danh mục</option>
+        <select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">All categories</option>
           {(cats.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        <input className="ml-auto w-56" aria-label="Tìm kiếm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm Goal…" />
+        <input className="ml-auto w-56" aria-label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search Goals…" />
       </div>
 
-      <QueryView q={q} unavailable="Chưa có Goal.">
+      <QueryView q={q} unavailable="No Goals yet.">
         {() =>
-          filtered.length === 0 ? <Empty>Không có Goal phù hợp.</Empty> : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          filtered.length === 0 ? <Empty>No matching Goals.</Empty> : (
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((g) => (
                 <li key={g.id} className="min-w-0">
                   <GoalCard
                     g={g}
-                    actions={g.isSystem ? undefined : (
-                      <>
-                        <button className="btn-ghost btn-sm" onClick={() => setEditing(g)}>Sửa</button>
-                        <button
-                          className="btn-ghost btn-sm text-rose-600"
-                          onClick={() => window.confirm(`Xóa Goal “${g.title}”? Task liên kết và lịch sử đóng góp được giữ nguyên.`) && del.mutate(g.id)}
-                        >
-                          Xóa
-                        </button>
-                      </>
-                    )}
+                    menu={g.isSystem ? undefined : [
+                      { label: 'Edit', onClick: () => setEditing(g) },
+                      {
+                        label: 'Delete', danger: true,
+                        onClick: () => window.confirm(`Delete Goal "${g.title}"? Linked tasks and contribution history are kept.`) && del.mutate(g.id),
+                      },
+                    ]}
                   />
                 </li>
               ))}
@@ -82,7 +72,7 @@ export function GoalsPage() {
       </QueryView>
 
       {editing && (
-        <Modal title={editing === 'new' ? 'Tạo Goal' : 'Sửa Goal'} onClose={() => setEditing(null)} width="max-w-2xl">
+        <Modal title={editing === 'new' ? 'New Goal' : 'Edit Goal'} onClose={() => setEditing(null)} width="max-w-2xl">
           <GoalForm goal={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} onCancel={() => setEditing(null)} />
         </Modal>
       )}

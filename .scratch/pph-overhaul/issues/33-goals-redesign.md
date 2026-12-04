@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Thẻ Goal: vòng tiến độ, tên, danh mục, hạn; Edit/Delete trong ⋯
-- [ ] Trang Goal: progress %, contributed / target, deadline, màu Google (giữ cảnh báo trùng màu), Milestones, Tasks; bỏ Còn lại/Vượt/Kỳ vọng/Bắt đầu và khối Activity
-- [ ] Goal "Việc chung" hiển thị "General" (tên lưu trong DB không đổi)
-- [ ] Seam B: general-goal, goal-xp-level, google-color-info cập nhật
+- [x] Thẻ Goal: vòng tiến độ, tên, danh mục, hạn; Edit/Delete trong ⋯
+- [x] Trang Goal: progress %, contributed / target, deadline, màu Google (giữ cảnh báo trùng màu), Milestones, Tasks; bỏ Còn lại/Vượt/Kỳ vọng/Bắt đầu và khối Activity
+- [x] Goal "Việc chung" hiển thị "General" (tên lưu trong DB không đổi)
+- [x] Seam B: general-goal, goal-xp-level, google-color-info cập nhật
