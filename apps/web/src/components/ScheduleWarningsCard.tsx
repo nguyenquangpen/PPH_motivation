@@ -45,7 +45,7 @@ export function CalendarErrorBanner() {
   const q = useQuery({ queryKey: [...qk.calendar, 'status'], queryFn: api.calendarStatus, retry: false });
   if (q.data?.status !== 'ERROR') return null;
   return (
-    <div role="alert" className="mb-4 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+    <div role="alert" className="mb-4 rounded-ctl bg-[#fff1f1] px-3 py-2 text-sm text-[#b4232a]">
       Google Calendar sync failed: {q.data.error ?? 'unknown cause'}. <Link to="/settings#calendar" className="font-semibold underline">Open Settings</Link>
     </div>
   );

@@ -10,8 +10,9 @@ import { errorMessage, isApiError } from '../api/client';
 import { GoalForm } from '../components/GoalForm';
 import { GoogleColorInfo } from '../components/GoogleColorInfo';
 import { TaskForm } from '../components/TaskForm';
-import { Empty, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
+import { ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
 import { KebabMenu } from '../components/KebabMenu';
+import { fmtDueEn, goalColor } from '../lib/formatEn';
 import {
   daysLeftLabel, fmtDateEn, fmtDateTimeEn, fmtN, GOAL_STATUS_EN, MILESTONE_COND_EN as COND_LABEL, TASK_STATUS_EN, WARNING_EN,
 } from '../lib/goalText';
@@ -80,7 +81,7 @@ function Milestones({ g }: { g: GoalDetailDto }) {
         <h2 className="card-title mb-0">Milestones</h2>
         <button className="btn-ghost btn-sm" onClick={() => setEditing('new')}>+ Add Milestone</button>
       </div>
-      {g.milestones.length === 0 ? <Empty>No Milestones yet.</Empty> : (
+      {g.milestones.length === 0 ? <p className="empty-slot">No Milestones yet. Add one to mark a checkpoint on the way to this Goal.</p> : (
         <ul className="divide-y divide-[#f0f1f7]">
           {g.milestones.map((ms) => {
             const pct = ms.conditionType === 'CONTRIBUTION_THRESHOLD' && ms.threshold
@@ -160,6 +161,50 @@ function CompleteGoalButton({ g }: { g: GoalDetailDto }) {
   );
 }
 
+const STATUS_PILL: Record<string, string> = { TODO: 'pill', IN_PROGRESS: 'pill-pri', COMPLETED: 'pill-grn', CANCELLED: 'pill' };
+
+/** Tasks of a Goal as clean rows grouped by status (same order as the board). */
+function GoalTasks({ g, statuses }: { g: GoalDetailDto; statuses: string[] }) {
+  const tz = useTimezone();
+  const full = useQuery({ queryKey: [...qk.tasks, { goalId: g.id }], queryFn: () => api.listTasks({ goalId: g.id }) });
+  const byId = new Map((Array.isArray(full.data) ? full.data : []).map((t) => [t.id, t]));
+  const color = goalColor(g);
+  const groups = statuses.map((s) => ({ s, list: g.tasksByStatus[s] ?? [] })).filter((x) => x.list.length > 0);
+  if (groups.length === 0) return <p className="empty-slot">No tasks yet. Add one to start earning progress.</p>;
+  return (
+    <div className="flex flex-col gap-5">
+      {groups.map(({ s, list }) => (
+        <div key={s} aria-label={TASK_STATUS_EN[s as TaskStatus] ?? s}>
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
+            {TASK_STATUS_EN[s as TaskStatus] ?? s} <span className="text-xs font-medium text-mut">{list.length}</span>
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {list.map((t) => {
+              const info = byId.get(t.id);
+              const done = s === 'COMPLETED' || s === 'CANCELLED';
+              return (
+                <li key={t.id}>
+                  <Link
+                    to={`/tasks/${t.id}`}
+                    className="card-hover flex items-center gap-3 rounded-[14px] bg-surface/60 px-4 py-2.5 hover:bg-surface"
+                  >
+                    <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: done ? '#c4c8dc' : color }} />
+                    <span className={`min-w-0 flex-1 truncate text-[14px] font-bold ${done ? 'text-mut line-through' : ''}`}>{t.title}</span>
+                    {!done && info?.deadline && (
+                      <span className={`shrink-0 text-xs font-medium ${info.missed ? 'font-bold text-red' : 'text-[#3b3f5c]'}`}>📅 {fmtDueEn(info.deadline, tz)}</span>
+                    )}
+                    <span className={`shrink-0 ${STATUS_PILL[s] ?? 'pill'}`}>{TASK_STATUS_EN[s as TaskStatus] ?? s}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GoalBody({ g }: { g: GoalDetailDto }) {
   const navigate = useNavigate();
   const inv = useInvalidate();
@@ -230,30 +275,11 @@ function GoalBody({ g }: { g: GoalDetailDto }) {
       {!g.isSystem && <Milestones g={g} />}
 
       <section className="card">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between">
           <h2 className="card-title mb-0">Tasks</h2>
           <button className="btn-ghost btn-sm" onClick={() => setAddTask(true)}>+ Add Task</button>
         </div>
-        <div className="grid grid-cols-4 gap-4">
-          {statuses.map((s) => {
-            const list = g.tasksByStatus[s] ?? [];
-            return (
-              <div key={s} className="min-w-0">
-                <h3 className="mb-1 text-sm font-bold">{TASK_STATUS_EN[s as TaskStatus] ?? s} <span className="text-mut">({list.length})</span></h3>
-                {list.length === 0 ? <p className="text-xs text-mut">—</p> : (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {list.map((t) => (
-                      <li key={t.id} className="flex justify-between gap-2">
-                        <Link to={`/tasks/${t.id}`} className="min-w-0 truncate hover:underline">{t.title}</Link>
-                        <span className="shrink-0 text-xs text-mut">{t.contribution}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <GoalTasks g={g} statuses={statuses} />
       </section>
 
       {edit && (

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { isApiError } from './api/client';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/ui';
@@ -25,6 +25,16 @@ export function createQueryClient(): QueryClient {
   });
 }
 
+function NotFound() {
+  return (
+    <section className="card mx-auto mt-10 max-w-md py-10 text-center">
+      <p className="text-3xl" aria-hidden>🧭</p>
+      <h1 className="mt-2 text-xl font-extrabold tracking-tight">Page not found</h1>
+      <p className="mb-4 mt-1 text-sm muted">The link may be old or mistyped.</p>
+      <Link to="/" className="btn-primary">Back to Dashboard</Link>
+    </section>
+  );
+}
 export function AppRoutes() {
   return (
     <Routes>
@@ -38,7 +48,7 @@ export function AppRoutes() {
         <Route path="activity" element={<Navigate to="/" replace />} />
         <Route path="integrations" element={<Navigate to="/settings#integrations" replace />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<p className="muted">Page not found.</p>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

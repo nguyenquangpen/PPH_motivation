@@ -199,10 +199,10 @@ describe('Sócc bubble auto-hide (fake timers)', () => {
   });
   const click = () => { fireEvent.mouseDown(screen.getByTestId('mascot'), { button: 0 }); fireEvent.mouseUp(window); };
 
-  it('hides after about 6 seconds', async () => {
+  it('hides after about 4.5 seconds', async () => {
     renderWithProviders(<Mascot />);
     click();
-    await act(async () => { await vi.advanceTimersByTimeAsync(5900); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
     expect(bubble()).not.toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(200); });
     expect(bubble()).toBeNull();
@@ -215,7 +215,7 @@ describe('Sócc bubble auto-hide (fake timers)', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
     expect(bubble()).not.toBeNull();
     fireEvent.mouseLeave(bubble()!);
-    await act(async () => { await vi.advanceTimersByTimeAsync(5900); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4400); });
     expect(bubble()).not.toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(200); });
     expect(bubble()).toBeNull();
@@ -268,7 +268,7 @@ describe('Sócc idle chatter (fake timers)', () => {
     const m = screen.getByTestId('mascot');
     fireEvent.mouseDown(m, { button: 0 });
     fireEvent.mouseUp(window);
-    await act(async () => { await vi.advanceTimersByTimeAsync(9 * MIN); }); // bubble của click đã ẩn sau 6s
+    await act(async () => { await vi.advanceTimersByTimeAsync(9 * MIN); }); // bubble của click đã ẩn sau 4.5s
     expect(bubble()).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(1.05 * MIN); }); // t = 19.05 phút; hẹn lại 10 phút từ lúc bấm (phút 9)
     expect(bubble()).not.toBeNull();

@@ -160,13 +160,13 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                     <h2 className="text-[17px] font-semibold">{c.label}</h2>
                     <span className="text-sm font-medium tabular-nums muted">{c.total}</span>
                     <button
-                      className="ml-auto grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[#6a6f8c] text-base text-[#3b3f5c] hover:bg-white"
+                      className="ml-auto grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-dashed border-[#6a6f8c] text-base text-[#3b3f5c] hover:bg-white focus-visible:ring-offset-0"
                       onClick={() => onCreate(c.status)} aria-label={`New task in ${c.label}`} title={`New task in ${c.label}`}
                     >
                       ＋
                     </button>
                   </header>
-                  <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto pb-2 pr-1">
+                  <ul className="flex max-h-[calc(100vh-14rem)] min-h-24 flex-col gap-4 overflow-y-auto p-1 pb-2">
                     {c.rows.map((t) => {
                       const overdue = t.status !== 'COMPLETED' && t.status !== 'CANCELLED' && (t.missed || (!!t.deadline && DateTime.fromISO(t.deadline) < now));
                       const done = t.status === 'COMPLETED';
@@ -184,7 +184,9 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                           onDragOver={(e) => { if (dragId && dragId !== t.id) { e.preventDefault(); e.stopPropagation(); setOverCol(c.status); setOverCard(t.id); } }}
                           onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dropOnCard(t); }}
                           onClick={() => onOpen(t.id)}
-                          className={`cursor-pointer rounded-[18px] p-[18px] shadow-card transition-shadow hover:shadow-md ${dark ? 'bg-night text-white' : 'bg-white'} ${cancelled ? 'opacity-70' : ''} ${dragId === t.id ? 'opacity-40' : ''} ${overCard === t.id && dragId !== t.id ? 'ring-2 ring-pri' : ''}`}
+                          tabIndex={0}
+                          onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(t.id); } }}
+                          className={`card-hover rounded-[18px] p-[18px] shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pri ${dark ? 'bg-night text-white' : 'bg-white'} ${cancelled ? 'opacity-70' : ''} ${dragId === t.id ? 'opacity-40' : ''} ${overCard === t.id && dragId !== t.id ? 'ring-2 ring-pri' : ''}`}
                         >
                           <div className="flex items-center gap-3">
                             <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: goalColor(goal) }} />
@@ -216,7 +218,9 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                         </li>
                       );
                     })}
-                    {c.rows.length === 0 && <li className="py-6 text-center text-xs muted">{dragId ? 'Drop here' : 'Nothing here'}</li>}
+                    {c.rows.length === 0 && (
+                      <li className={`empty-slot ${dragId ? 'border-pri bg-pri-soft/40 text-pri' : ''}`}>{dragId ? 'Drop here' : 'Nothing here yet'}</li>
+                    )}
                     {c.status === 'TODO' && hiddenTodo > 0 && (
                       <li className="py-1 text-center text-[13px]">
                         <button className="link" onClick={() => showList('upcoming')}>{hiddenTodo} later {hiddenTodo === 1 ? 'task' : 'tasks'} — view</button>

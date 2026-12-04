@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { DashboardDto, TaskDto } from '@pph/shared';
 import { api } from '../api/endpoints';
+import { TaskForm } from '../components/TaskForm';
 import { qk, useTimezone } from '../api/queries';
 import { CalendarErrorBanner } from '../components/ScheduleWarningsCard';
-import { ErrorText } from '../components/ui';
+import { ErrorText, Modal } from '../components/ui';
 import { XpChartCard } from '../components/XpChart';
 import { useTaskActions } from '../components/taskActions';
 import { dateTimeLabel, dayLabel, greeting, timeLabel } from '../lib/dayLabel';
@@ -65,15 +66,20 @@ function Stats({ d }: { d: DashboardDto }) {
 function GoalsCard({ goals }: { goals: DashboardDto['goals'] }) {
   const shown = goals.filter((g) => !g.isSystem);
   return (
-    <section className="card" aria-labelledby="goals-h">
+    <section className="card flex flex-col" aria-labelledby="goals-h">
       <div className="mb-4 flex items-center justify-between text-[15.5px] font-bold">
         <h2 id="goals-h">Goals</h2>
         <Link to="/goals" className="text-[12.5px] font-semibold text-pri hover:underline">View all</Link>
       </div>
-      {shown.length === 0 ? <p className="text-sm muted">No active goals yet.</p> : (
+      {shown.length === 0 ? (
+        <div className="empty-slot flex flex-1 flex-col items-center justify-center gap-1">
+          <span>No active Goals yet.</span>
+          <Link to="/goals" className="link">Create a Goal</Link>
+        </div>
+      ) : (
         <ul>
           {shown.slice(0, 5).map((g) => (
-            <li key={g.id} className="my-3.5">
+            <li key={g.id} className="mb-3.5 last:mb-0">
               <div className="mb-1 flex justify-between gap-2 text-[13px] font-semibold">
                 <Link to={`/goals/${g.id}`} className="min-w-0 truncate hover:underline">{g.title}</Link>
                 <span className="shrink-0 text-mut">{Math.round(g.progress.displayPercent)}%</span>
@@ -83,6 +89,7 @@ function GoalsCard({ goals }: { goals: DashboardDto['goals'] }) {
           ))}
         </ul>
       )}
+      {shown.length > 0 && shown.length < 4 && <Link to="/goals" className="mt-auto pt-3 text-[12.5px] font-semibold text-pri hover:underline">+ New Goal</Link>}
     </section>
   );
 }
@@ -125,16 +132,23 @@ function TodayCard({ d, tz }: { d: DashboardDto; tz: string }) {
     return g ? (g.isSystem ? 'General' : g.title) : null;
   };
   const open = d.today.tasks.filter((t) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED');
+  const doneAll = [...d.today.completed].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+  const doneShown = doneAll.slice(0, 3);
   const rows: { t: TaskDto; overdue: boolean }[] = [
     ...d.today.overdue.map((t) => ({ t, overdue: true })),
     ...open.map((t) => ({ t, overdue: false })),
-    ...d.today.completed.map((t) => ({ t, overdue: false })),
+    ...doneShown.map((t) => ({ t, overdue: false })),
   ];
   return (
     <section className="card" aria-labelledby="today-h">
       <CardTitle to="/tasks">{<span id="today-h">Today's tasks</span>}</CardTitle>
       {rows.length === 0 ? <p className="text-sm muted">Nothing due today.</p> : (
         <ul>{rows.map(({ t, overdue }) => <TaskRow key={t.id} t={t} tz={tz} goalTitle={goalTitle(t)} overdue={overdue} />)}</ul>
+      )}
+      {doneAll.length > doneShown.length && (
+        <Link to="/tasks?view=list&tab=done" className="mt-2 block text-[12.5px] font-semibold text-pri hover:underline">
+          +{doneAll.length - doneShown.length} more done today · View all
+        </Link>
       )}
     </section>
   );
@@ -191,12 +205,12 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
   return (
     <>
       <Stats d={d} />
-      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <XpChartCard today={d.today.date} />
+      <div className="mb-[18px] grid grid-cols-1 gap-[18px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-4">
+        <div className="min-w-0 xl:col-span-3 [&>*]:h-full"><XpChartCard today={d.today.date} /></div>
         <GoalsCard goals={d.goals} />
       </div>
-      <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.2fr_1fr_1fr]">
-        <TodayCard d={d} tz={tz} />
+      <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1.2fr_1fr_1fr] xl:grid-cols-4">
+        <div className="min-w-0 xl:col-span-2 [&>*]:h-full"><TodayCard d={d} tz={tz} /></div>
         <UpNextCard items={d.upNext} tz={tz} />
         <RecentXpCard items={d.reward.recent} tz={tz} />
       </div>
@@ -206,6 +220,7 @@ export function DashboardBody({ d, tz }: { d: DashboardDto; tz: string }) {
 
 export function DashboardPage() {
   const tz = useTimezone();
+  const [creating, setCreating] = useState(false);
   const q = useQuery({ queryKey: qk.dashboard, queryFn: api.dashboard });
   return (
     <div>
@@ -214,12 +229,17 @@ export function DashboardPage() {
           <h1 className="text-[26px] font-extrabold tracking-tight">{greeting()} 👋</h1>
           <p className="mt-1 text-[13.5px] text-mut">Here's your day at a glance</p>
         </div>
-        <Link to="/tasks" className="btn-primary">+ New task</Link>
+        <button className="btn-primary" onClick={() => setCreating(true)}>+ New task</button>
       </div>
       <CalendarErrorBanner />
       {q.isPending ? <p className="py-3 text-sm muted">Loading…</p>
         : q.isError ? <ErrorText error={q.error} />
           : <DashboardBody d={q.data} tz={tz} />}
+      {creating && (
+        <Modal title="New task" onClose={() => setCreating(false)} width="max-w-3xl">
+          <TaskForm onCancel={() => setCreating(false)} onDone={() => setCreating(false)} />
+        </Modal>
+      )}
     </div>
   );
 }

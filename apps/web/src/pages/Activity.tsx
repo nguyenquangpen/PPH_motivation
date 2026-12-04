@@ -44,7 +44,7 @@ function TypePicker({ value, onChange }: { value: string[]; onChange: (v: string
             <li key={t}>
               <button
                 type="button" title={`Remove filter ${t}`} onClick={() => onChange(value.filter((x) => x !== t))}
-                className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex items-center gap-1 rounded-full bg-pri-soft px-2 py-0.5 text-xs text-pri hover:bg-[#ddd6f7]"
               >
                 {activityTypeLabel(t)} <span aria-hidden>×</span>
               </button>
@@ -66,7 +66,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button" aria-pressed={active} onClick={onClick}
-      className={`rounded-full px-3 py-1 text-sm font-medium ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+      className={`rounded-full px-3 py-1 text-sm font-medium ${active ? 'bg-pri text-white' : 'bg-surface text-ink hover:bg-[#e6e8f3]'}`}
     >
       {children}
     </button>
@@ -112,16 +112,16 @@ export function ActivityPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {RANGES.map((r) => <Chip key={r.id} active={activeRange === r.id} onClick={() => pickRange(r)}>{r.label}</Chip>)}
         {activeRange === 'custom' && <Chip active onClick={() => {}}>Custom</Chip>}
-        <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
+        <span className="mx-1 h-5 w-px bg-surface" aria-hidden />
         <Chip active={!cat} onClick={() => set('cat', '')}>Any type</Chip>
         {CATS.map((c) => <Chip key={c} active={cat === c} onClick={() => set('cat', cat === c ? '' : c)}>{c}</Chip>)}
       </div>
 
-      <details className="mb-4 rounded-lg border border-slate-200 bg-white" open={advancedCount > 0}>
+      <details className="mb-4 rounded-lg border border-[#e3e5ef] bg-white" open={advancedCount > 0}>
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium muted">
           Advanced filters{advancedCount > 0 ? ` (${advancedCount})` : ''}
         </summary>
-        <div className="flex flex-wrap items-start gap-3 border-t border-slate-100 p-3">
+        <div className="flex flex-wrap items-start gap-3 border-t border-[#f0f1f7] p-3">
           <Field label="From"><input type="date" value={get('from')} onChange={(e) => set('from', e.target.value)} /></Field>
           <Field label="To"><input type="date" value={get('to')} onChange={(e) => set('to', e.target.value)} /></Field>
           <Field label="Goal">

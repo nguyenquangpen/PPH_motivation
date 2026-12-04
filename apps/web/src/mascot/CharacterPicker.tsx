@@ -21,7 +21,7 @@ function AnimalCard({ animal, selected, busy, onPick }: { animal: MascotAnimal; 
       type="button" role="radio" aria-checked={selected} aria-disabled={!available || busy} aria-label={label}
       title={available ? label : `${label}: sprite file missing (see public/mascot/README.md)`}
       onClick={() => { if (available && !busy && !selected) onPick(); }}
-      className={`flex w-24 flex-col items-center gap-1 rounded-xl border p-2 text-sm ${selected ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'} ${available ? '' : 'cursor-not-allowed opacity-40'}`}
+      className={`flex w-24 flex-col items-center gap-1 rounded-xl border p-2 text-sm ${selected ? 'border-pri bg-pri-soft' : 'border-[#e3e5ef]'} ${available ? '' : 'cursor-not-allowed opacity-40'}`}
     >
       <span style={{ width: PREVIEW, height: PREVIEW }} className="block overflow-hidden">
         {sheet ? <SpriteView sheet={sheet} size={PREVIEW} testId={`animal-sprite-${animal}`} /> : <FoxPlaceholder size={PREVIEW} />}

@@ -52,11 +52,11 @@ export function KeyCreatedDialog({ keyValue, onClose }: { keyValue: string; onCl
   };
   return (
     <Modal title="New key" onClose={onClose}>
-      <p className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+      <p className="mb-2 rounded-ctl bg-org-soft px-3 py-2 text-sm font-medium text-[#b86a14]">
         The key is shown only once. Copy and save it now.
       </p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded bg-slate-100 px-2 py-1.5 text-sm" data-testid="created-key">{keyValue}</code>
+        <code className="min-w-0 flex-1 break-all rounded bg-surface px-2 py-1.5 text-sm" data-testid="created-key">{keyValue}</code>
         <button className="btn-primary btn-sm" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
       </div>
       <div className="mt-3 flex justify-end"><button className="btn-ghost btn-sm" onClick={onClose}>Close</button></div>
@@ -81,18 +81,18 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
   const revoke = useMutation({ mutationFn: api.revokeKey, onSuccess: () => { toast('Key revoked'); return refresh(); }, onError });
   const st = APP_STATUS[app.status] ?? { label: app.status, color: 'gray' };
   return (
-    <li className="rounded-md border border-slate-200 p-3">
+    <li className="rounded-ctl bg-surface/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <strong>{app.name}</strong>
         <code className="text-xs muted">{app.appId}</code>
         <Badge color={st.color}>{st.label}</Badge>
-        <button className="btn-ghost btn-sm ml-auto text-rose-600" onClick={() => window.confirm(`Delete app “${app.name}”?`) && del.mutate()}>Delete</button>
+        <button className="btn-ghost btn-sm ml-auto text-[#b4232a]" onClick={() => window.confirm(`Delete app “${app.name}”?`) && del.mutate()}>Delete</button>
       </div>
       <div className="mt-1 flex flex-wrap gap-4 text-xs muted">
         <span>Last activity: {fmtDateTime(app.lastActivityAt, tz)}</span>
         <span>Heartbeat: {fmtDateTime(app.lastHeartbeatAt, tz)}</span>
         <span>Events: {app.eventCount}</span>
-        <span className={app.failedCount > 0 ? 'text-rose-600' : ''}>Failed: {app.failedCount}</span>
+        <span className={app.failedCount > 0 ? 'text-[#b4232a]' : ''}>Failed: {app.failedCount}</span>
       </div>
       <table className="tbl mt-2">
         <colgroup><col /><col className="w-24" /><col className="w-36" /><col className="w-36" /><col className="w-24" /></colgroup>
@@ -106,7 +106,7 @@ function AppCard({ app }: { app: IntegrationAppDto }) {
               <td className="text-xs">{fmtDateTime(k.createdAt, tz)}</td>
               <td className="text-xs">{k.revokedAt ? fmtDateTime(k.revokedAt, tz) : '—'}</td>
               <td className="text-right">
-                {!k.revokedAt && <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm(`Revoke key “${k.name}”?`) && revoke.mutate(k.id)}>Revoke</button>}
+                {!k.revokedAt && <button className="btn-ghost btn-sm text-[#b4232a]" onClick={() => window.confirm(`Revoke key “${k.name}”?`) && revoke.mutate(k.id)}>Revoke</button>}
               </td>
             </tr>
           ))}
@@ -239,7 +239,7 @@ function RulesSection() {
                   <td>{r.enabled ? <Badge color="green">On</Badge> : <Badge>Off</Badge>}</td>
                   <td className="text-right">
                     <button className="btn-ghost btn-sm mr-1" onClick={() => setEdit(r)}>Edit</button>
-                    <button className="btn-ghost btn-sm text-rose-600" onClick={() => window.confirm('Delete this rule?') && del.mutate(r.id)}>Delete</button>
+                    <button className="btn-ghost btn-sm text-[#b4232a]" onClick={() => window.confirm('Delete this rule?') && del.mutate(r.id)}>Delete</button>
                   </td>
                 </tr>
               ))}
@@ -267,7 +267,7 @@ function EventDrawer({ e, onClose }: { e: IntegrationEventDto; onClose: () => vo
   });
   const st = EVENT_STATUS[e.status] ?? { label: e.status, color: 'gray' };
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#15172e]/30" onMouseDown={onClose}>
       <aside role="dialog" aria-label="Event details" className="h-full w-[28rem] max-w-full overflow-y-auto bg-white p-4 shadow-xl" onMouseDown={(x) => x.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <h2 className="text-lg font-semibold">Event details</h2>
@@ -291,7 +291,7 @@ function EventDrawer({ e, onClose }: { e: IntegrationEventDto; onClose: () => vo
           )}
         </dl>
         <h3 className="mb-1 mt-3 text-sm font-semibold">Payload</h3>
-        <pre className="max-h-96 overflow-auto rounded bg-slate-100 p-2 text-xs">{JSON.stringify(e.payload, null, 2)}</pre>
+        <pre className="max-h-96 overflow-auto rounded bg-surface p-2 text-xs">{JSON.stringify(e.payload, null, 2)}</pre>
         {e.status === 'FAILED' && (
           <div className="mt-3 flex justify-end"><button className="btn-primary btn-sm" disabled={retry.isPending} onClick={() => retry.mutate()}>Retry</button></div>
         )}
@@ -343,7 +343,7 @@ function EventsSection() {
                 {p.items.map((e) => {
                   const st = EVENT_STATUS[e.status] ?? { label: e.status, color: 'gray' };
                   return (
-                    <tr key={e.eventId} className="cursor-pointer hover:bg-slate-50" onClick={() => setOpen(e)}>
+                    <tr key={e.eventId} className="cursor-pointer hover:bg-surface" onClick={() => setOpen(e)}>
                       <td className="text-xs">{fmtDateTime(e.occurredAt, tz)}</td>
                       <td className="truncate">{e.appName}</td>
                       <td className="truncate font-mono text-xs">{e.eventType}</td>
