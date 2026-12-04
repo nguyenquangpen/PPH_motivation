@@ -1,29 +1,45 @@
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   html, body, #root { height: 100%; }
-  body { @apply bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100; overflow-x: hidden; }
-  input, select, textarea { @apply rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100; }
-  input[type='checkbox'], input[type='radio'] { @apply h-4 w-4 px-0 py-0; }
+  body { @apply font-sans text-ink antialiased; background: linear-gradient(135deg, #e9edf5 0%, #efecfa 55%, #e6edf8 100%) fixed; overflow-x: hidden; }
+  input, select, textarea { @apply rounded-ctl border border-[#e3e5ef] bg-white px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-mut focus:border-pri focus:ring-2 focus:ring-pri-soft; }
+  input[type='checkbox'], input[type='radio'] { @apply h-4 w-4 px-0 py-0 accent-pri; }
   label { @apply text-sm; }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700; }
-  .btn-success { @apply btn bg-emerald-600 text-white hover:bg-emerald-700; }
-  .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
-  .btn-ghost { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
-  .btn-sm { @apply px-2 py-1 text-xs; }
-  .card { @apply rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900; }
-  .card-title { @apply mb-3 text-base font-semibold; }
-  .muted { @apply text-slate-500 dark:text-slate-400; }
-  .link { @apply text-indigo-600 hover:underline dark:text-indigo-400; }
+  .btn { @apply inline-flex items-center justify-center gap-1 rounded-ctl px-4 py-2 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-pri text-white shadow-pri hover:bg-pri-dark; }
+  .btn-success { @apply btn bg-grn text-white hover:brightness-95; }
+  .btn-danger { @apply btn bg-red text-white hover:brightness-95; }
+  .btn-ghost { @apply btn border border-[#e3e5ef] bg-white font-semibold text-ink hover:bg-surface; }
+  .btn-sm { @apply px-3 py-1 text-xs; }
+  .card { @apply rounded-card bg-white p-5 shadow-card; }
+  .card-title { @apply mb-3 text-[15.5px] font-bold; }
+  .muted { @apply text-mut; }
+  .link { @apply font-semibold text-pri hover:underline; }
   .tbl { @apply w-full table-fixed text-sm; }
-  .tbl th { @apply border-b border-slate-200 px-2 py-1.5 text-left font-medium text-slate-500 dark:border-slate-700 dark:text-slate-400; }
-  .tbl td { @apply border-b border-slate-100 px-2 py-1.5 align-top dark:border-slate-800; }
+  .tbl th { @apply border-b border-[#f0f1f7] px-2 py-1.5 text-left font-semibold text-mut; }
+  .tbl td { @apply border-b border-[#f3f4f9] px-2 py-1.5 align-top; }
+  /* Thẻ nhãn dạng viên thuốc */
+  .pill { @apply inline-flex items-center rounded-pill bg-surface px-3 py-0.5 text-xs font-semibold text-ink; }
+  .pill-pri { @apply pill bg-pri-soft text-pri; }
+  .pill-grn { @apply pill bg-grn-soft text-[#1f8a56]; }
+  .pill-org { @apply pill bg-org-soft text-[#b86a14]; }
+  .pill-red { @apply pill bg-[#fff1f1] text-[#b4232a]; }
+  /* Thẻ số liệu */
+  .stat-card { @apply card; }
+  .stat-label { @apply flex justify-between text-[13px] font-semibold text-mut; }
+  .stat-value { @apply mb-1.5 mt-2.5 text-[28px] font-extrabold tracking-tight; }
+  .stat-note { @apply text-xs text-mut; }
+  /* Nút chọn dạng đoạn (segmented control) */
+  .seg { @apply inline-flex rounded-[10px] bg-surface p-[3px]; }
+  .seg-item { @apply rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-mut; }
+  .seg-item[aria-pressed='true'], .seg-item[aria-selected='true'], .seg-item.on { @apply bg-white text-ink shadow-sm; }
 }
 
 /* Sócc: sprite sheet CraftPix 32x32, vẽ bằng steps() — không dùng thư viện animation */

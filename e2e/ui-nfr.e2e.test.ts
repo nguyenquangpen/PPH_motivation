@@ -129,18 +129,12 @@ scenario('[4.3] Truy vết số liệu', async () => {
   await page.context().close();
 });
 
-scenario('[NFR-011] Dark Mode (Could)', async () => {
+scenario('[NFR-011] Dark Mode (Could) — removed in Phase 7: app is always light', async () => {
   const page = await newPage();
   await page.goto(`${baseUrl}/`);
-  const bgLight = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click();
-  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-  const bgDark = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bgDark).not.toBe(bgLight);
-  await page.goto(`${baseUrl}/tasks`);
-  expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-  await page.goto(`${baseUrl}/`);
-  await page.screenshot({ path: join(SHOTS, 'nfr011-dark-dashboard.png'), fullPage: true });
+  expect(await page.getByRole('button', { name: /giao diện/ }).count()).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
+  await page.screenshot({ path: join(SHOTS, 'nfr011-light-dashboard.png'), fullPage: true });
   await page.context().close();
 });
 

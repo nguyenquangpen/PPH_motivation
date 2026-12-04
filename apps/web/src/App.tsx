@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { isApiError } from './api/client';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/ui';
@@ -9,7 +9,6 @@ import { GoalDetailPage } from './pages/GoalDetail';
 import { TasksPage } from './pages/Tasks';
 import { TaskDetailPage } from './pages/TaskDetail';
 import { RewardsPage } from './pages/Rewards';
-import { ActivityPage } from './pages/Activity';
 import { SettingsPage } from './pages/Settings';
 import { IntegrationsPage } from './pages/Integrations';
 
@@ -37,7 +36,7 @@ export function AppRoutes() {
         <Route path="tasks" element={<TasksPage />} />
         <Route path="tasks/:id" element={<TaskDetailPage />} />
         <Route path="rewards" element={<RewardsPage />} />
-        <Route path="activity" element={<ActivityPage />} />
+        <Route path="activity" element={<Navigate to="/" replace />} />
         <Route path="integrations" element={<IntegrationsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<p className="muted">Không tìm thấy trang.</p>} />

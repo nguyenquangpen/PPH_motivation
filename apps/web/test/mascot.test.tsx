@@ -125,7 +125,7 @@ describe('Sócc', () => {
     localStorage.setItem(GREET_KEY, new Date().toLocaleDateString('en-CA'));
     page([overdue(4)]);
     const m = await screen.findByTestId('mascot');
-    await screen.findByText('Bạn có 4 việc quá hạn');
+    await screen.findByText('You have 4 overdue tasks');
     const seen = new Set<string>();
     for (let i = 0; i < 60; i++) {
       fireEvent.mouseDown(m, { button: 0 });

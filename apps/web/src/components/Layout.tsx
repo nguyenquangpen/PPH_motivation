@@ -1,31 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { applyTheme, loadTheme, type Theme } from '../lib/theme';
 import { WarningLines } from './WarningLines';
 import { Mascot } from '../mascot/Mascot';
 import { useSettings } from '../api/queries';
-import { ResizeHandle, useResizable } from '../lib/useResizable';
 
-const NAV = [
-  { to: '/', label: 'Tổng quan', end: true },
-  { to: '/goals', label: 'Mục tiêu' },
-  { to: '/tasks', label: 'Công việc' },
-  { to: '/rewards', label: 'Phần thưởng' },
-  { to: '/activity', label: 'Hoạt động' },
-  { to: '/integrations', label: 'Tích hợp' },
-  { to: '/settings', label: 'Cài đặt' },
+const ICONS: Record<string, JSX.Element> = {
+  dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
+  tasks: <><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" /></>,
+  goals: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" /></>,
+  rewards: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" /><path d="M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
+};
+
+const MAIN_NAV = [
+  { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
+  { to: '/tasks', label: 'Tasks', icon: 'tasks' },
+  { to: '/goals', label: 'Goals', icon: 'goals' },
+  { to: '/rewards', label: 'Rewards', icon: 'rewards' },
 ];
+const SETTINGS_NAV = { to: '/settings', label: 'Settings', icon: 'settings', end: false };
+
+function RailLink({ to, label, icon, end }: { to: string; label: string; icon: string; end?: boolean }) {
+  return (
+    <NavLink
+      to={to} end={end} aria-label={label} title={label}
+      className={({ isActive }) =>
+        `grid h-12 w-12 place-items-center rounded-[14px] ${isActive ? 'bg-pri-soft text-pri' : 'text-[#3b3f5c] hover:bg-[#f3f2fb]'}`
+      }
+    >
+      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {ICONS[icon]}
+      </svg>
+    </NavLink>
+  );
+}
 
 export function Layout() {
-  const [theme, setTheme] = useState<Theme>(() => loadTheme());
-  useEffect(() => applyTheme(theme), [theme]);
-
   const { settings, loaded: settingsLoaded } = useSettings();
-  const [menu, setMenu] = useState(false); // mobile off-canvas menu
-  const rz = useResizable({ storageKey: 'pph.sidebarWidth', initial: 208, min: 150, max: 380, dir: 1 });
-
   const { hash, pathname } = useLocation();
-  useEffect(() => setMenu(false), [pathname]);
   useEffect(() => {
     if (!hash) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 50);
@@ -34,40 +46,20 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen min-w-0">
-      {menu && <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMenu(false)} />}
-      <aside
-        style={{ '--sb': `${rz.width}px` } as React.CSSProperties}
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform dark:border-slate-800 dark:bg-slate-900 md:relative md:inset-auto md:z-auto md:w-[var(--sb)] md:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'} ${rz.dragging ? 'select-none' : ''}`}
-      >
-        <ResizeHandle side="right" from="md" dragging={rz.dragging} {...rz.handleProps} />
-        <div className="sticky top-0 flex h-screen flex-col overflow-y-auto">
-          <div className="px-4 py-4 text-lg font-bold text-indigo-600 dark:text-indigo-400">Productivity Hub</div>
-          <nav className="flex flex-col gap-0.5 px-2">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to} to={n.to} end={n.end}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'}`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+      <aside className="sticky top-0 z-40 flex h-screen w-[84px] shrink-0 flex-col items-center gap-1.5 border-r border-[#f0f1f7] bg-white py-6">
+        <div className="mb-8 grid h-11 w-11 place-items-center rounded-[14px] bg-gradient-to-br from-[#6b4ff0] to-pri-dark text-base font-extrabold tracking-wide text-white" aria-hidden="true">PH</div>
+        <nav aria-label="Main" className="flex flex-col items-center gap-1.5">
+          {MAIN_NAV.map((n) => <RailLink key={n.to} {...n} />)}
+        </nav>
+        <div className="flex-1" />
+        <RailLink {...SETTINGS_NAV} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-slate-200 bg-white/90 px-3 py-2 backdrop-blur sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
-          <button className="btn-ghost mr-auto md:hidden" onClick={() => setMenu(true)} aria-label="Mở menu">☰ Menu</button>
-          <button
-            className="btn-ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-          >
-            {theme === 'dark' ? '☀ Sáng' : '☾ Tối'}
-          </button>
+        <header className="px-4 pb-2 pt-6 sm:px-9">
+          <div className="text-base font-extrabold tracking-tight">Productivity Hub</div>
         </header>
-        <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-5">
-          <div className="mb-3 empty:hidden"><WarningLines /></div>
+        <main className="min-w-0 flex-1 px-4 pb-8 pt-3 sm:px-9">
+          <div className="mb-4 empty:hidden"><WarningLines /></div>
           <Outlet />
         </main>
       </div>

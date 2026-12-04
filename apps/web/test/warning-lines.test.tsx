@@ -20,7 +20,7 @@ describe('Warning lines', () => {
   it('shows the overdue count as plain text', async () => {
     mockFetch(settingsHandler, tasks(3), calendar('ACTIVE'));
     page();
-    const line = await screen.findByText('Bạn có 3 việc quá hạn');
+    const line = await screen.findByText('You have 3 overdue tasks');
     expect(line.closest('a')).toBeNull();
     expect(line.closest('button')).toBeNull();
     expect(screen.getByText('Nội dung trang')).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe('Warning lines', () => {
     mockFetch(settingsHandler, tasks(0), calendar('ERROR', 'Phiên đăng nhập Google đã hết hạn'));
     page();
     expect(await screen.findByText(/Đồng bộ Google lỗi/)).toHaveTextContent('Phiên đăng nhập Google đã hết hạn');
-    expect(screen.queryByText(/việc quá hạn/)).toBeNull();
+    expect(screen.queryByText(/overdue task/)).toBeNull();
   });
 
   it('is hidden when there is nothing to warn about', async () => {
@@ -46,7 +46,7 @@ describe('Warning lines', () => {
   it('has no notification bell, and the list is fetched only as Sócc\'s event feed (not when Sócc is off)', async () => {
     const calls = mockFetch((c) => (c.method === 'GET' && c.url === '/api/v1/settings' ? { body: { ...DEFAULT_SETTINGS, mascotEnabled: false } } : undefined), tasks(1), calendar('ACTIVE'));
     page();
-    await screen.findByText('Bạn có 1 việc quá hạn');
+    await screen.findByText('You have 1 overdue task');
     expect(screen.queryByLabelText(/Thông báo/)).toBeNull();
     expect(calls.some((c) => c.url.includes('/notifications'))).toBe(false);
   });
