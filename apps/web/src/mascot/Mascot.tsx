@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useOverdue, useSettings } from '../api/queries';
 import { MOOD_ICON, mascotBus, type MascotEvent, type Mood } from './events';
-import { useMascotFeed } from './useMascotFeed';
+import { useBaseMood, useMascotFeed } from './useMascotFeed';
+import { DEATH_TOTAL_MS, WALK_FOR_MS, nextWalkDelay } from './baseMood';
 import { FoxPlaceholder } from './FoxPlaceholder';
 import { fillLine, pickLine, type LineState, type LineVars } from './lines';
-import { moodAnims } from './animals';
+import { moodAnims, type SpriteState } from './animals';
 import { SpriteView } from './SpriteView';
 import { useSprite, useSpriteChain } from './useSprite';
 
@@ -90,7 +91,36 @@ export function Mascot() {
     else if (queue.current.length < QUEUE_MAX) queue.current.push(e);
   }, [say]);
   useEffect(() => mascotBus.subscribe(announce), [announce]);
-  useMascotFeed(announce);
+  // Death: a new penalty notification plays the Death sequence once (+ held last frame), then back to the base mood
+  const [death, setDeath] = useState(0); // 0 = none; otherwise a counter that restarts the sprite
+  const deathTimer = useRef<ReturnType<typeof setTimeout>>();
+  const onFeed = useCallback((e: MascotEvent) => {
+    if (e.state === 'penalty') {
+      setDeath((n) => n + 1);
+      clearTimeout(deathTimer.current);
+      deathTimer.current = setTimeout(() => setDeath(0), DEATH_TOTAL_MS);
+    }
+    announce(e);
+  }, [announce]);
+  useEffect(() => () => clearTimeout(deathTimer.current), []);
+  useMascotFeed(onFeed);
+
+  // Base mood (Hurt / Run / Idle) + a random Walk every 2-5 min while Idle
+  const base = useBaseMood();
+  const [walking, setWalking] = useState(false);
+  useEffect(() => {
+    setWalking(false);
+    if (base !== 'idle') return;
+    let t: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      t = setTimeout(() => {
+        setWalking(true);
+        t = setTimeout(() => { setWalking(false); arm(); }, WALK_FOR_MS);
+      }, nextWalkDelay());
+    };
+    arm();
+    return () => { clearTimeout(t); setWalking(false); };
+  }, [base]);
 
   // Số việc quá hạn tăng so với lần trước (không tính số có sẵn lúc mở app) → báo
   const prevOverdue = useRef<number | null>(null);
@@ -151,7 +181,10 @@ export function Mascot() {
   };
 
   const idleSheet = useSprite(animal, 'Idle');
-  const moodSheet = useSpriteChain(animal, moodAnims(animal, mood));
+  // Priority: Death > event mood (bubble) > base mood Hurt > Run > Idle/Walk
+  const baseState: SpriteState = base === 'hurt' ? 'hurt' : base === 'run' ? 'run' : walking ? 'walk' : 'talk';
+  const shown: Mood | SpriteState = death ? 'death' : mood !== 'talk' ? mood : baseState;
+  const moodSheet = useSpriteChain(animal, moodAnims(animal, shown));
   const sheet = moodSheet ?? idleSheet;
   const icon = MOOD_ICON[mood];
   // Bubble opens sideways, always fully inside the viewport: prefer the side with room, else the roomier side
@@ -163,7 +196,7 @@ export function Mascot() {
 
   return (
     <div
-      data-testid="mascot" aria-label={name} data-mood={mood}
+      data-testid="mascot" aria-label={name} data-mood={mood} data-base-mood={death ? 'death' : walking && base === 'idle' ? 'walk' : base}
       className="fixed z-40 cursor-grab select-none active:cursor-grabbing"
       style={{ left: pos.left, bottom: pos.bottom, width: SIZE, height: SIZE }}
       onMouseDown={onMouseDown}
@@ -187,7 +220,7 @@ export function Mascot() {
       )}
       <div className={MOOD_CLASS[mood]}>
       {sheet ? (
-        <SpriteView sheet={sheet} size={SIZE} />
+        <SpriteView key={death} sheet={sheet} size={SIZE} once={!!death && sheet.url.endsWith('_Death.png')} />
       ) : (
         <FoxPlaceholder size={SIZE} />
       )}

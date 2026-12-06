@@ -67,6 +67,11 @@
   background-position: 0 0; /* hàng 0 = hướng nhìn xuống */
   animation: mascot-frames 0.8s steps(var(--frames)) infinite;
 }
+/* Death: one pass, then hold the last frame */
+.mascot-sprite-once { animation: mascot-frames-once 0.8s steps(var(--last)) 1 forwards; }
+@keyframes mascot-frames-once {
+  to { background-position-x: calc(var(--last) * -32px); }
+}
 @keyframes mascot-frames {
   to { background-position-x: calc(var(--frames) * -32px); }
 }
