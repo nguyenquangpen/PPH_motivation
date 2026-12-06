@@ -11,7 +11,7 @@ import { qk, SESSION_CHANGE, TASK_CHANGE, useGoals, useInvalidate, useTimezone }
 import { TaskForm } from '../components/TaskForm';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { MissedReviewDialog, useTaskActions } from '../components/taskActions';
-import { Modal, QueryView, useToast } from '../components/ui';
+import { Modal, QueryView, RedemptionBadge, useToast } from '../components/ui';
 import { fmtDueEn, goalLabel } from '../lib/formatEn';
 import { TaskMenu } from '../components/TaskMenu';
 import { GoalPill, PriorityPill } from '../components/TaskBoard';
@@ -86,6 +86,7 @@ function TaskRow({ t, goal, tz, dnd, onOpen }: { t: TaskDto; goal?: GoalDto; tz:
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium text-[#3b3f5c]">
           {t.status === 'IN_PROGRESS' && <span className="pill-grn">In progress</span>}
           <GoalPill goal={goal} />
+          {t.kind === 'REDEMPTION' && <RedemptionBadge />}
           {open && <PriorityPill priority={t.priority} />}
           {open && t.deadline && (
             <span className={t.missed ? 'font-bold text-red-text' : ''}>{t.missed ? <AlertIcon size={14} className="mr-1" /> : <CalendarIcon size={14} className="mr-1" />}{t.missed && <span className="sr-only">Overdue: </span>}{fmtDueEn(t.deadline, tz)}</span>

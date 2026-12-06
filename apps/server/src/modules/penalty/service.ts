@@ -3,6 +3,7 @@ import type { AppContext } from '../../core/context.js';
 import { conflict, notFound, rule } from '../../core/errors.js';
 import { newId } from '../../core/ids.js';
 import { normName } from '../../core/seed.js';
+import { dayRangeUtc, localDate } from '../../core/time.js';
 import type { TaskRow } from '../tasks/service.js';
 
 type TagRow = {
@@ -213,6 +214,8 @@ export class PenaltyService {
    * Phát xp.penalized khi có trừ XP thật, level.down khi Level tụt.
    */
   private applyPenalty(t: TaskRow, deadline: string): void {
+    // Task chuộc lỗi bị bỏ lỡ: không phạt XP/ngân sách và không sinh Task chuộc lỗi mới (tránh nợ chồng nợ).
+    if (t.kind === 'REDEMPTION') return;
     const ledger = this.ctx.services.ledger;
     const budget = this.ctx.services.budget;
     const nominal = this.penaltyAmount(t);
@@ -235,14 +238,42 @@ export class PenaltyService {
       after: { deadline, nominal, applied, amount: applied, transactionId: tx?.id ?? null, budgetNominal: budNominal, budgetApplied: budApplied, budgetEntryId: budId },
     });
     if (tx) this.ctx.events.emit('xp.penalized', { taskId: t.id, title: t.title, amount: applied, nominal, transactionId: tx.id, levelBefore, levelAfter: ledger.level() });
+    const redemption = this.ensureRedemptionTask();
     this.ctx.events.emit('penalty.applied', {
-      taskId: t.id, title: t.title, xpApplied: applied, budgetApplied: budApplied, deadline, dedupeKey: `${tx?.id ?? '-'}:${budId ?? '-'}:${t.id}:${deadline}`,
+      taskId: t.id, title: t.title, xpApplied: applied, budgetApplied: budApplied, deadline,
+      ...(redemption ? { redemptionTaskId: redemption.id, redemptionTitle: redemption.title, redemptionDeadline: redemption.deadline! } : {}), dedupeKey: `${tx?.id ?? '-'}:${budId ?? '-'}:${t.id}:${deadline}`,
     });
     const levelAfter = ledger.level();
     if (levelAfter < levelBefore) {
       this.ctx.services.activity.log({ type: 'LEVEL_DOWN', message: `Tụt xuống Level ${levelAfter}`, taskId: t.id, goalId: t.goal_id, before: levelBefore, after: levelAfter });
       this.ctx.events.emit('level.down', { levelBefore, levelAfter, taskId: t.id });
     }
+  }
+
+  /** Task chuộc lỗi chưa xong (khóa cửa hàng). Trả Task cũ nhất nếu có nhiều. */
+  openRedemptionTask(): { id: string; title: string; deadline: string | null } | null {
+    return (this.ctx.db
+      .prepare("SELECT id, title, deadline FROM tasks WHERE kind = 'REDEMPTION' AND status IN ('TODO','IN_PROGRESS') AND deleted_at IS NULL ORDER BY created_at, rowid LIMIT 1")
+      .get() as { id: string; title: string; deadline: string | null } | undefined) ?? null;
+  }
+
+  /**
+   * Mỗi ngày địa phương có phạt → đúng một Task chuộc lỗi (việc chọn ngẫu nhiên từ Settings, Goal "Sức khỏe" hoặc "Việc chung", LOW, hạn +24h).
+   * Đã có Task chuộc lỗi tạo trong ngày địa phương này → không tạo thêm (trả null).
+   */
+  private ensureRedemptionTask(): TaskRow | null {
+    const tz = this.ctx.tz();
+    const now = this.ctx.nowIso();
+    const { start, end } = dayRangeUtc(localDate(now, tz), tz);
+    const exists = this.ctx.db.prepare("SELECT 1 FROM tasks WHERE kind = 'REDEMPTION' AND created_at >= ? AND created_at < ?").get(start, end);
+    if (exists) return null;
+    const choices = this.ctx.services.settings.get().redemptionChoices;
+    const pick = choices[Math.floor(Math.random() * choices.length)]!;
+    const healthNorm = normName('Sức khỏe');
+    const goals = this.ctx.db.prepare('SELECT id, title FROM goals WHERE deleted_at IS NULL AND is_system = 0 ORDER BY created_at, rowid').all() as { id: string; title: string }[];
+    const goalId = goals.find((g) => normName(g.title) === healthNorm)?.id ?? this.ctx.services.goals.ensureGeneralGoal();
+    const deadline = new Date(new Date(now).getTime() + 24 * HOUR_MS).toISOString();
+    return this.ctx.services.tasks.createRedemption({ title: `Chuộc lỗi: ${pick}`, goalId, deadline });
   }
 
   private insertEvaluation(taskId: string, deadline: string): void {

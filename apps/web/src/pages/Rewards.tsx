@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { suggestXpFromVnd, UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto } from '@pph/shared';
 import { api, type XpTxFilters } from '../api/endpoints';
@@ -342,10 +342,27 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
   );
 }
 
+/** Shown while a redemption task is open: the shop is locked until it is done. Renders nothing otherwise (or on error). */
+function RedemptionBanner() {
+  const q = useQuery({
+    queryKey: [...qk.tasks, 'redemption-open'],
+    queryFn: async () => (await Promise.all([api.listTasks({ status: 'TODO' }), api.listTasks({ status: 'IN_PROGRESS' })])).flat().filter((t) => t.kind === 'REDEMPTION'),
+  });
+  const t = q.data?.[0];
+  if (!t) return null;
+  return (
+    <section className="card flex flex-wrap items-center gap-2 border border-red-text/30" role="status" aria-label="Shop locked">
+      <p className="text-[15px] font-bold">Finish your redemption task to unlock the shop</p>
+      <Link to={`/tasks/${t.id}`} className="btn-primary btn-sm ml-auto">{t.title}</Link>
+    </section>
+  );
+}
+
 export function RewardsPage() {
   return (
     <div className="flex flex-col gap-[18px]">
       <h1 className="text-[30px] font-extrabold tracking-tight">Rewards</h1>
+      <RedemptionBanner />
       <BudgetCard />
       <Summary />
       <Shop />

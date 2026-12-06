@@ -10,6 +10,7 @@ export function TaskMenu({ task, dark = false }: { task: TaskDto; dark?: boolean
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<'edit' | 'backdate' | 'cancel' | null>(null);
   const active = task.status === 'TODO' || task.status === 'IN_PROGRESS';
+  const redemption = task.kind === 'REDEMPTION';
   if (task.status === 'CANCELLED') return null;
   const pick = (d: 'edit' | 'backdate' | 'cancel') => { setOpen(false); setDialog(d); };
   const item = 'block w-full rounded-lg px-3 py-2 text-left text-[13px] font-semibold text-ink hover:bg-surface';
@@ -29,7 +30,7 @@ export function TaskMenu({ task, dark = false }: { task: TaskDto; dark?: boolean
           <div role="menu" className="absolute right-0 top-full z-40 mt-1 min-w-[10rem] rounded-ctl bg-white p-1 shadow-card ring-1 ring-black/5">
             <button role="menuitem" className={item} onClick={() => pick('edit')}>Edit</button>
             {active && <button role="menuitem" className={item} onClick={() => pick('backdate')}>Done yesterday</button>}
-            {active && <button role="menuitem" className={`${item} !text-red-text`} onClick={() => pick('cancel')}>Cancel</button>}
+            {active && !redemption && <button role="menuitem" className={`${item} !text-red-text`} onClick={() => pick('cancel')}>Cancel</button>}
           </div>
         </>
       )}

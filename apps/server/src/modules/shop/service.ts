@@ -21,6 +21,9 @@ const redemptionDto = (r: RedemptionRow): RedemptionDto => ({
   reversed: r.reversed_at !== null, reversedAt: r.reversed_at,
 });
 
+/** Ticket 42: cửa hàng khóa khi còn Task chuộc lỗi chưa xong. */
+const SHOP_LOCKED_REASON = 'Finish your redemption task to unlock the shop';
+
 /**
  * F-11 Reward Shop. Trạng thái Item (LOCKED / OUT_OF_BUDGET / INSUFFICIENT_XP / AVAILABLE) là dẫn xuất, tính tại thời điểm đọc,
  * nên Item tự khóa lại khi điều kiện không còn thỏa (ví dụ Milestone bị mở lại).
@@ -96,6 +99,9 @@ export class ShopService {
   /** Đổi thưởng: kiểm tra xóa → khóa → đủ Spendable, rồi REDEEM + Redemption (snapshot tên, giá) + Activity. */
   redeem(itemId: string): RedemptionDto {
     const item = this.row(itemId);
+    if (this.ctx.services.penalty.openRedemptionTask()) {
+      throw rule(ErrorCode.SHOP_LOCKED, SHOP_LOCKED_REASON, { lockReason: SHOP_LOCKED_REASON });
+    }
     const spendable = this.ctx.services.ledger.balances().spendable;
     const budget = this.ctx.services.budget.balance();
     const dto = this.toDto(item, spendable, budget);
@@ -196,7 +202,7 @@ export class ShopService {
   }
 
   private toDto(r: ItemRow, spendable: number, budgetLeft: number): RewardItemDto {
-    const lockReason = this.lockReason(r);
+    const lockReason = this.ctx.services.penalty.openRedemptionTask() ? SHOP_LOCKED_REASON : this.lockReason(r);
     const missingXp = Math.max(r.price_xp - spendable, 0);
     const state: RewardItemState = lockReason ? 'LOCKED' : r.price_vnd > budgetLeft ? 'OUT_OF_BUDGET' : missingXp > 0 ? 'INSUFFICIENT_XP' : 'AVAILABLE';
     return {

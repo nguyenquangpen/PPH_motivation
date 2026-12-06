@@ -746,6 +746,7 @@ export class CalendarService {
   private deleteTaskForEvent(m: MapRow): boolean {
     const s = this.sessionInfo(m.session_id);
     if (!s || s.deleted_at || s.task_deleted || !['TODO', 'IN_PROGRESS'].includes(s.task_status)) return false;
+    if (this.ctx.services.tasks.row(s.task_id).kind === 'REDEMPTION') return false; // Task chuộc lỗi không xóa/hủy được
     const others = this.ctx.db.prepare('SELECT COUNT(*) n FROM task_sessions WHERE task_id = ? AND deleted_at IS NULL AND id != ?').get(s.task_id, s.id) as { n: number };
     if (others.n > 0) return false;
     const tasks = this.ctx.services.tasks;

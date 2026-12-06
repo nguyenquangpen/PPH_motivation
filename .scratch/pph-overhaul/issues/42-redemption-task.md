@@ -4,13 +4,13 @@
 
 **Blocked by:** 41 — Phạt trừ ngân sách (dùng event `penalty.applied`)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Một Task chuộc lỗi mỗi ngày địa phương có phạt; Goal "Sức khỏe" (fallback "Việc chung"); LOW; hạn +24h
-- [ ] Hoàn thành: 0 XP, không tính giới hạn ngày, không tính tiến độ Goal
-- [ ] Bỏ lỡ: không phạt XP/ngân sách, không tạo Task chuộc lỗi mới
-- [ ] Hủy/xóa bị từ chối với lỗi rõ ràng; UI ẩn nút hủy/xóa, gắn nhãn "Redemption"
-- [ ] Cửa hàng khóa khi có Task chuộc lỗi mở: redeem trả `SHOP_LOCKED`, trang Rewards hiện banner + link tới Task
-- [ ] Settings: danh sách "Redemption tasks" (1–20 mục)
-- [ ] Thông báo phạt nêu Task chuộc lỗi và hạn
-- [ ] Test server: 1 Task/ngày, 0 XP, không hủy được, bỏ lỡ không phạt, khóa/mở cửa hàng
+- [x] Một Task chuộc lỗi mỗi ngày địa phương có phạt; Goal "Sức khỏe" (fallback "Việc chung"); LOW; hạn +24h
+- [x] Hoàn thành: 0 XP, không tính giới hạn ngày, không tính tiến độ Goal
+- [x] Bỏ lỡ: không phạt XP/ngân sách, không tạo Task chuộc lỗi mới
+- [x] Hủy/xóa bị từ chối với lỗi rõ ràng; UI ẩn nút hủy/xóa, gắn nhãn "Redemption"
+- [x] Cửa hàng khóa khi có Task chuộc lỗi mở: redeem trả `SHOP_LOCKED`, trang Rewards hiện banner + link tới Task
+- [x] Settings: danh sách "Redemption tasks" (1–20 mục)
+- [x] Thông báo phạt nêu Task chuộc lỗi và hạn
+- [x] Test server: 1 Task/ngày, 0 XP, không hủy được, bỏ lỡ không phạt, khóa/mở cửa hàng

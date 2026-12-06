@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   [ErrorCode.INSUFFICIENT_XP]: 'Not enough XP for this reward.',
   [ErrorCode.ITEM_LOCKED]: 'This reward is locked.',
   [ErrorCode.OUT_OF_BUDGET]: 'Out of budget this month.',
+  [ErrorCode.SHOP_LOCKED]: 'Finish your redemption task to unlock the shop.',
+  [ErrorCode.REDEMPTION_PROTECTED]: 'A redemption task cannot be cancelled or deleted. Finish it instead.',
   [ErrorCode.ALREADY_REVERSED]: 'This was already undone.',
   [ErrorCode.SYSTEM_TAG]: 'Built-in reasons cannot be deleted.',
   [ErrorCode.FORBIDDEN]: 'You are not allowed to do that.',

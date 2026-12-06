@@ -9,7 +9,7 @@ import { errorMessage, isApiError } from '../api/client';
 import { TaskForm } from '../components/TaskForm';
 import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from '../components/taskActions';
 import { TaskSessions } from '../components/TaskSessions';
-import { Badge, ErrorText, Modal, QueryView, useToast } from '../components/ui';
+import { Badge, ErrorText, Modal, QueryView, RedemptionBadge, useToast } from '../components/ui';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
 import { goalLabel } from '../lib/goalLabel';
 import { expectedXpLabel } from '../lib/xp';
@@ -80,6 +80,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 break-words text-2xl font-bold">{t.title}</h1>
         <Badge color={t.status === 'COMPLETED' ? 'green' : t.status === 'IN_PROGRESS' ? 'blue' : 'gray'}>{TASK_STATUS_LABEL[t.status]}</Badge>
+        {t.kind === 'REDEMPTION' && <RedemptionBadge />}
         {t.missed && <Badge color="red">Overdue</Badge>}
         {(t.missedReasonTagName ?? tag?.name) && (
           <Badge color={tag?.exempt ? 'amber' : 'gray'}>Reason: {t.missedReasonTagName ?? tag?.name}{tag?.exempt ? ' (no penalty)' : ''}</Badge>
@@ -105,7 +106,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
                 <CheckIcon size={14} strokeWidth={2.4} /> Complete
               </button>
               <button className="btn-ghost" onClick={() => setBackdate(true)}>Done yesterday</button>
-              <button className="btn-ghost" onClick={() => setCancel(true)}>Cancel task</button>
+              {t.kind !== 'REDEMPTION' && <button className="btn-ghost" onClick={() => setCancel(true)}>Cancel task</button>}
             </>
           )}
           {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review overdue</button>}
@@ -116,7 +117,7 @@ function TaskBody({ t }: { t: TaskDetail }) {
             <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}><UndoIcon size={14} /> Undo</button>
           )}
           <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>
-          <button className="btn-ghost ml-auto text-red-text" disabled={del.isPending} onClick={() => window.confirm('Delete this task?') && del.mutate()}>Delete</button>
+          {t.kind !== 'REDEMPTION' && <button className="btn-ghost ml-auto text-red-text" disabled={del.isPending} onClick={() => window.confirm('Delete this task?') && del.mutate()}>Delete</button>}
         </div>
         <div className="mt-2"><ErrorText error={actionError} /></div>
       </section>

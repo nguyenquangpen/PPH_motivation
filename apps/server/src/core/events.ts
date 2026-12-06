@@ -26,7 +26,7 @@ export type DomainEvents = {
   /** Phạt đã trừ XP thật (applied > 0). Phase 6 dùng để báo "Bị trừ N XP" và cho Sócc phản ứng. */
   'xp.penalized': { taskId: string; title: string; amount: number; nominal: number; transactionId: string; levelBefore: number; levelAfter: number };
   /** Mỗi lần phạt được áp dụng (kể cả XP thực trừ = 0). dedupeKey duy nhất cho mỗi lần phạt (dùng cho thông báo). */
-  'penalty.applied': { taskId: string; title: string; xpApplied: number; budgetApplied: number; deadline?: string; dedupeKey?: string };
+  'penalty.applied': { taskId: string; title: string; xpApplied: number; budgetApplied: number; deadline?: string; dedupeKey?: string; redemptionTaskId?: string; redemptionTitle?: string; redemptionDeadline?: string };
   /** Level tụt do phạt. */
   'level.down': { levelBefore: number; levelAfter: number; taskId: string | null };
   'settings.changed': { key: string; before: unknown; after: unknown };

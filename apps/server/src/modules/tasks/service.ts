@@ -1,5 +1,5 @@
 import {
-  ErrorCode, MAX_HIGH_TASKS_PER_DAY, MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY, PRIORITY_CONTRIBUTION, type CreateTaskInput, type Priority, type TaskDto, type TaskHistoryDto, type TaskStatus, type UpdateTaskInput,
+  ErrorCode, MAX_HIGH_TASKS_PER_DAY, MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY, PRIORITY_CONTRIBUTION, type CreateTaskInput, type Priority, type TaskDto, type TaskHistoryDto, type TaskKind, type TaskStatus, type UpdateTaskInput,
   type MissedReviewAction,
 } from '@pph/shared';
 import type { AppContext } from '../../core/context.js';
@@ -8,7 +8,7 @@ import { newId } from '../../core/ids.js';
 import { addDays, dayRangeUtc, localDate, normalizeDeadline } from '../../core/time.js';
 
 export type TaskRow = {
-  id: string; title: string; description: string | null; priority: Priority; contribution: number;
+  id: string; kind: TaskKind; title: string; description: string | null; priority: Priority; contribution: number;
   goal_id: string | null; estimated_duration: number; actual_duration: number | null; deadline: string | null;
   status: TaskStatus; completed_at: string | null; missed_reason_tag_id: string | null;
   created_at: string; updated_at: string; deleted_at: string | null;
@@ -65,7 +65,7 @@ export class TaskService {
       } else xpReceived = 0;
     }
     return {
-      id: r.id, title: r.title, description: r.description, priority: r.priority, contribution: r.contribution,
+      id: r.id, kind: r.kind, title: r.title, description: r.description, priority: r.priority, contribution: r.contribution,
       goalId: r.goal_id, milestoneIds: this.milestoneIds(r.id), estimatedDuration: r.estimated_duration,
       actualDuration: r.actual_duration, deadline: r.deadline, status: r.status, completedAt: r.completed_at,
       missed: this.isMissed(r), missedReasonTagId: r.missed_reason_tag_id,
@@ -177,8 +177,31 @@ export class TaskService {
     return this.get(id);
   }
 
+  /** Ticket 42: Task chuộc lỗi (LOW, 0 contribution, không XP). Hạn do penalty module quyết định (tương lai). */
+  createRedemption(input: { title: string; goalId: string; deadline: string }): TaskRow {
+    const now = this.ctx.nowIso();
+    const id = newId();
+    this.ctx.db
+      .prepare(
+        `INSERT INTO tasks (id, kind, title, description, priority, contribution, goal_id, estimated_duration, deadline, status, created_at, updated_at)
+         VALUES (?, 'REDEMPTION', ?, NULL, 'LOW', 0, ?, 15, ?, 'TODO', ?, ?)`,
+      )
+      .run(id, input.title, input.goalId, input.deadline, now, now);
+    this.addHistory(id, null, 'TODO', null);
+    this.ctx.services.activity.log({ type: 'TASK_CREATED', message: `Tạo Task chuộc lỗi ${input.title}`, taskId: id, goalId: input.goalId });
+    return this.row(id);
+  }
+
+  /** Task chuộc lỗi chỉ được hoàn thành: hủy/xóa sẽ mở khóa cửa hàng mà không phải làm. */
+  private assertNotRedemption(r: Pick<TaskRow, 'id' | 'kind'>, action: string): void {
+    if (r.kind === 'REDEMPTION') throw rule(ErrorCode.REDEMPTION_PROTECTED, `Task chuộc lỗi không thể ${action} — chỉ có thể hoàn thành`, { taskId: r.id });
+  }
+
   update(id: string, input: UpdateTaskInput): TaskDto {
     const r = this.row(id);
+    if (r.kind === 'REDEMPTION' && ((input.priority !== undefined && input.priority !== r.priority) || (input.goalId !== undefined && input.goalId !== r.goal_id))) {
+      this.assertNotRedemption(r, 'đổi ưu tiên hay Goal');
+    }
     const now = this.ctx.nowIso();
     const priority = input.priority === undefined ? r.priority : this.checkPriority(input.priority);
     const next = {
@@ -308,6 +331,7 @@ export class TaskService {
   /** Xóa (soft). Task COMPLETED cần confirm → Undo nguyên tử rồi soft delete. Penalty giữ nguyên. */
   delete(id: string, confirm: boolean): { deleted: true } {
     const r = this.row(id);
+    this.assertNotRedemption(r, 'xóa');
     if (r.status === 'COMPLETED') {
       if (!confirm) throw rule(ErrorCode.CONFIRM_REQUIRED, 'Xóa Task đã hoàn thành sẽ đảo ngược Contribution và XP — cần xác nhận');
       this.undo(id);
@@ -344,12 +368,15 @@ export class TaskService {
     this.addHistory(id, r.status, 'COMPLETED', null);
     this.ctx.services.activity.log({ type: 'TASK_COMPLETED', message: `Hoàn thành Task ${r.title}`, taskId: id, goalId: r.goal_id });
 
-    const contributionEntryId = r.goal_id && r.contribution > 0 ? ledger.addContribution(r.goal_id, id, r.contribution) : null;
+    const redemption = r.kind === 'REDEMPTION';
+    const contributionEntryId = !redemption && r.goal_id && r.contribution > 0 ? ledger.addContribution(r.goal_id, id, r.contribution) : null;
     // XP = XP gốc theo ưu tiên × mức XP của Goal tại thời điểm hoàn thành; thưởng ngay, không qua Pool.
     // Giới hạn chống lạm phát: mỗi Goal mỗi ngày (theo ngày hoàn thành, múi giờ Owner) chỉ ${MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY} lần hoàn thành đầu tiên có XP.
     const capped = this.xpCompletionsOnDay(r.goal_id, at) >= MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY;
     let xpTxId: string | null = null;
-    if (capped) {
+    if (redemption) {
+      // Task chuộc lỗi: 0 XP, không tính giới hạn ngày (xpCompletionsOnDay chỉ đếm completion có giao dịch XP), không tính tiến độ Goal.
+    } else if (capped) {
       this.ctx.services.activity.log({
         type: 'TASK_XP_CAPPED', taskId: id, goalId: r.goal_id,
         message: `Task ${r.title}: 0 XP — đã đủ ${MAX_XP_COMPLETIONS_PER_GOAL_PER_DAY} việc có XP cho Goal này hôm nay (vẫn tính tiến độ và Streak)`,
@@ -421,6 +448,7 @@ export class TaskService {
   /** Cancel: trước deadline không cần lý do; khi Missed bắt buộc lý do. Phạt do module penalty xử lý qua event. */
   cancel(id: string, opts: { reasonTagId?: string; withoutReason?: boolean } = {}): TaskDto {
     const r = this.row(id);
+    this.assertNotRedemption(r, 'hủy');
     this.assertFrom(r, OPEN, 'cancel');
     const wasMissed = this.isMissed(r);
     // withoutReason: Event bị xóa trên Google (ticket 25) — không có chỗ hỏi lý do, tính như hủy không lý do (bị phạt)
