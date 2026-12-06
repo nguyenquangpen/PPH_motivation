@@ -83,6 +83,30 @@ function PenaltyRow({ settings }: { settings: Settings }) {
   );
 }
 
+function RedemptionRow({ settings }: { settings: Settings }) {
+  const inv = useInvalidate();
+  const toast = useToast();
+  const [value, setValue] = useState(settings.redemptionChoices.join('\n'));
+  useEffect(() => setValue(settings.redemptionChoices.join('\n')), [settings.redemptionChoices]);
+  const lines = value.split('\n').map((l) => l.trim()).filter(Boolean);
+  const valid = lines.length >= 1 && lines.length <= 20 && lines.every((l) => l.length <= 100);
+  const save = useMutation({
+    mutationFn: () => api.updateSettings({ redemptionChoices: lines }),
+    onSuccess: () => { toast('Redemption tasks saved'); return inv(['settings']); },
+  });
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor="redemption-tasks" className="text-sm font-medium">Redemption tasks</label>
+      <textarea id="redemption-tasks" rows={5} className="w-full max-w-md" value={value} onChange={(e) => setValue(e.target.value)} />
+      <div>
+        <button className="btn-primary btn-sm" disabled={!valid || lines.join('\n') === settings.redemptionChoices.join('\n') || save.isPending} onClick={() => save.mutate()}>Save list</button>
+      </div>
+      <p className="text-xs muted">One per line, 1 to 20. When a penalty lands, one of these is picked at random as a task due in 24 hours. The shop stays locked until it is done.</p>
+      <ErrorText error={save.error} />
+    </div>
+  );
+}
+
 function BudgetRow({ settings }: { settings: Settings }) {
   const inv = useInvalidate();
   const toast = useToast();
@@ -118,6 +142,7 @@ export function GeneralSection() {
             <TimezoneRow settings={s} />
             <PenaltyRow settings={s} />
             <BudgetRow settings={s} />
+            <RedemptionRow settings={s} />
           </div>
         )}
       </QueryView>

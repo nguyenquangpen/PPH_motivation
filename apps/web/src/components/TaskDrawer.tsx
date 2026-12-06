@@ -6,7 +6,7 @@ import { qk, useGoals, useTimezone } from '../api/queries';
 import { TaskForm } from './TaskForm';
 import { BackdateCompleteDialog, CancelDialog, MissedReviewDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { TaskSessions } from './TaskSessions';
-import { Badge, ErrorText, Modal, QueryView, useDialogFocus, useEscapeClose } from './ui';
+import { Badge, ErrorText, Modal, QueryView, RedemptionBadge, useDialogFocus, useEscapeClose } from './ui';
 import { CheckIcon, CloseIcon, PlayIcon, UndoIcon } from './icons';
 import { fmtDateTime, PRIORITY_LABEL, TASK_STATUS_LABEL } from '../lib/format';
 import { goalLabel } from '../lib/goalLabel';
@@ -64,6 +64,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
                   <h2 className="break-words text-xl font-bold">{t.title}</h2>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge color={t.status === 'COMPLETED' ? 'green' : t.status === 'IN_PROGRESS' ? 'blue' : 'gray'}>{TASK_STATUS_LABEL[t.status]}</Badge>
+                    {t.kind === 'REDEMPTION' && <RedemptionBadge />}
                     {t.missed && <Badge color="red">Overdue</Badge>}
                     {t.missedReasonTagName && <Badge color="amber">Reason: {t.missedReasonTagName}</Badge>}
                   </div>
@@ -76,7 +77,7 @@ export function TaskDrawer({ id, onClose }: { id: string; onClose: () => void })
                   {t.missed && <button className="btn-ghost" onClick={() => setReview(true)}>Review overdue</button>}
                   {t.status === 'COMPLETED' && <button className="btn-ghost" disabled={undo.isPending} onClick={() => setConfirmUndo(true)}><UndoIcon size={14} /> Undo</button>}
                   <button className="btn-ghost" onClick={() => setEdit(true)}>Edit</button>
-                  {active && <button className="btn-ghost text-red-text" onClick={() => setCancel(true)}>Cancel</button>}
+                  {active && t.kind !== 'REDEMPTION' && <button className="btn-ghost text-red-text" onClick={() => setCancel(true)}>Cancel</button>}
                 </div>
                 <ErrorText error={err} />
 

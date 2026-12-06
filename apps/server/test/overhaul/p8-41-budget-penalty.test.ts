@@ -72,7 +72,8 @@ describe('Ticket 41 — phạt ngân sách theo ưu tiên', () => {
     expect(t.s.budget.balance()).toBe(0);
     expect(budgetRows(t, 'PENALTY')).toHaveLength(1);
     expect(ev.map((e) => e.budgetApplied)).toEqual([3000, 0]);
-    expect(notifs(t)).toHaveLength(1); // lần 2 không trừ gì → không báo
+    // Lần 2 không trừ gì nên không có "Bị trừ", nhưng rơi vào ngày mới → có Task chuộc lỗi mới (ticket 42) và thông báo nêu Task đó.
+    expect(notifs(t).map((n) => n.title)).toEqual(['Bị trừ 3.000₫: A', 'Bỏ lỡ B']);
   });
 
   it('không trùng: chạy job nhiều lần chỉ một khoản trừ cho (task, deadline)', () => {

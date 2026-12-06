@@ -47,7 +47,7 @@ export function renderWithProviders(ui: ReactElement, route = '/') {
 
 export function makeTask(over: Partial<TaskDto> = {}): TaskDto {
   return {
-    id: 't-1', title: 'Viết báo cáo', description: null, priority: 'HIGH', contribution: 50, goalId: 'g-1', milestoneIds: [],
+    id: 't-1', kind: 'NORMAL', title: 'Viết báo cáo', description: null, priority: 'HIGH', contribution: 50, goalId: 'g-1', milestoneIds: [],
     estimatedDuration: 60, actualDuration: null, deadline: '2026-11-06T16:59:00.000Z', status: 'TODO', completedAt: null,
     missed: false, missedReasonTagId: null, missedReasonTagName: null, expectedXp: { isSmall: false, nominalXp: 50, immediateXp: 50, poolContribution: 0 },
     xpReceived: null, createdAt: '2026-11-05T01:00:00.000Z', updatedAt: '2026-11-05T01:00:00.000Z', ...over,

@@ -7,7 +7,7 @@ import { api } from '../api/endpoints';
 import { qk, useGoals, useTimezone } from '../api/queries';
 import { CancelDialog, UndoConfirmDialog, useTaskActions } from './taskActions';
 import { TaskMenu } from './TaskMenu';
-import { CardGridSkeleton, QueryView, useToast } from './ui';
+import { CardGridSkeleton, QueryView, RedemptionBadge, useToast } from './ui';
 import { AlertIcon, CalendarIcon, ClockIcon, FlameIcon, PlusIcon } from './icons';
 import { byManualOrder, loadOrder, reorderIds, saveOrder } from '../lib/taskOrder';
 import { arrivedClass } from '../lib/motion';
@@ -95,6 +95,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
     if (to === 'IN_PROGRESS' && t.status === 'TODO') start.mutate(t.id);
     else if (to === 'IN_PROGRESS' && t.status === 'COMPLETED') setUndoTask(t);
     else if (to === 'COMPLETED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) complete.mutate({ id: t.id });
+    else if (to === 'CANCELLED' && t.kind === 'REDEMPTION') toast('A redemption task cannot be cancelled — finish it to unlock the shop', 'error');
     else if (to === 'CANCELLED' && (t.status === 'TODO' || t.status === 'IN_PROGRESS')) setCancelTask(t);
     else if (to === 'TODO') toast('Cannot move back to “To Do” — the flow is To Do → In Progress → Done', 'error');
     else if (t.status === 'CANCELLED') toast('A cancelled task cannot change status', 'error');
@@ -207,6 +208,7 @@ export function TaskBoard({ onOpen, onCreate }: { onOpen: (id: string) => void; 
                           <div className="mb-2.5 mt-3 flex flex-wrap items-center gap-2">
                             <GoalPill goal={goal} dark={dark} />
                             <PriorityPill priority={t.priority} dark={dark} />
+                            {t.kind === 'REDEMPTION' && <RedemptionBadge />}
                           </div>
                           {t.description && (
                             <p

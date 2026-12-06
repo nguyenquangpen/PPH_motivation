@@ -38,6 +38,8 @@ export const SettingsObject = z.object({
   mascotName: z.string().trim().min(1).max(MASCOT_NAME_MAX),
   // ---- Phase 8 (ticket 40): ngân sách thưởng hằng tháng (₫) ----
   monthlyBudgetVnd: z.number().int().min(0).max(1_000_000_000),
+  // ---- Phase 8 (ticket 42): việc chuộc lỗi (chọn ngẫu nhiên khi bị phạt) ----
+  redemptionChoices: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
 });
 
 /** Giờ làm việc theo thứ: mon..sun → danh sách khung HH:mm–HH:mm (end tối đa 24:00). Kiểm tra chồng khung ở service. */
@@ -77,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mascotAnimal: 'fox',
   mascotName: 'Sócc',
   monthlyBudgetVnd: 300_000,
+  redemptionChoices: ['30 cái chống đẩy', '50 cái squat', '25 phút dọn phòng', '2 phút plank'],
 };
 
 export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
@@ -84,7 +87,7 @@ export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
   pool: ['smallThreshold', 'poolTarget', 'poolRewardXp'],
   reward: ['defaultMilestoneXp', 'defaultGoalXp', 'monthlyBudgetVnd'],
   level: ['xpPerLevel'],
-  penalty: ['penaltyEnabled', 'penaltyPercent', 'gracePeriodHours'],
+  penalty: ['penaltyEnabled', 'penaltyPercent', 'gracePeriodHours', 'redemptionChoices'],
   streak: ['freezesPerMonth'],
   goalWarning: ['behindMargin', 'nearDueDays'],
   preset: ['presetMajor', 'presetMedium', 'presetMinor'],

@@ -66,6 +66,11 @@ export function Badge({ children, color = 'gray', title }: { children: ReactNode
   );
 }
 
+/** Marks the redemption task created by a penalty. */
+export function RedemptionBadge() {
+  return <Badge color="red" title="Created by a penalty: 0 XP, cannot be cancelled or deleted">Redemption</Badge>;
+}
+
 // ---------- Messages ----------
 export function ErrorText({ error, id }: { error: unknown; id?: string }) {
   if (!error) return null;

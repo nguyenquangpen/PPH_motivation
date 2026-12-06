@@ -103,15 +103,28 @@ export class NotificationService {
   }
 
   /** XP_PENALIZED (loud) từ penalty.applied: một thông báo duy nhất nêu Task, số XP và số ₫ thực trừ. Không có gì bị trừ → không báo. */
-  onPenalized(p: { taskId: string; title: string; xpApplied: number; budgetApplied: number; dedupeKey?: string }): void {
+  onPenalized(p: { taskId: string; title: string; xpApplied: number; budgetApplied: number; dedupeKey?: string; redemptionTaskId?: string; redemptionTitle?: string; redemptionDeadline?: string }): void {
     const parts: string[] = [];
     if (p.xpApplied > 0) parts.push(`${p.xpApplied} XP`);
     if (p.budgetApplied > 0) parts.push(`${p.budgetApplied.toLocaleString('vi-VN')}₫`);
-    if (!parts.length) return;
+    if (!parts.length && !p.redemptionTaskId) return;
+    // Ví dụ: "Chuộc lỗi: 30 cái chống đẩy trước 21:00 mai" (có Task chuộc lỗi mới thì nêu cả việc và hạn)
+    const redemption = p.redemptionTaskId && p.redemptionTitle && p.redemptionDeadline
+      ? `${p.redemptionTitle} trước ${this.dueLabel(p.redemptionDeadline)}` : null;
     this.notify({
       type: 'XP_PENALIZED', objectType: 'TASK', objectId: p.taskId, dedupeKey: `XP_PENALIZED:${p.dedupeKey ?? p.taskId}`,
-      title: `Bị trừ ${parts.join(' và ')}: ${p.title}`, body: 'Task quá hạn bị phạt',
+      title: parts.length ? `Bị trừ ${parts.join(' và ')}: ${p.title}` : `Bỏ lỡ ${p.title}`,
+      body: redemption ? `Task quá hạn bị phạt. ${redemption}` : 'Task quá hạn bị phạt',
     });
+  }
+
+  /** "HH:mm hôm nay | mai | dd/MM" theo múi giờ Owner. */
+  private dueLabel(iso: string): string {
+    const tz = this.ctx.tz();
+    const d = DateTime.fromISO(iso).setZone(tz);
+    const today = DateTime.fromISO(this.ctx.nowIso()).setZone(tz).startOf('day');
+    const days = Math.round(d.startOf('day').diff(today, 'days').days);
+    return `${d.toFormat('HH:mm')} ${days === 0 ? 'hôm nay' : days === 1 ? 'mai' : d.toFormat('dd/MM')}`;
   }
 
   /** LEVEL_DOWN (silent, nguồn cho Sócc) từ level.down. */

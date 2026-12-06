@@ -36,8 +36,10 @@ export const MissedReviewSchema = z.object({
 
 export type ExpectedXp = { isSmall: boolean; nominalXp: number; immediateXp: number; poolContribution: number };
 
+export type TaskKind = 'NORMAL' | 'REDEMPTION';
+
 export type TaskDto = {
-  id: string; title: string; description: string | null; priority: Priority; contribution: number;
+  id: string; kind: TaskKind; title: string; description: string | null; priority: Priority; contribution: number;
   goalId: string | null; milestoneIds: string[]; estimatedDuration: number; actualDuration: number | null;
   deadline: string | null; status: TaskStatus; completedAt: string | null; missed: boolean;
   missedReasonTagId: string | null; missedReasonTagName: string | null; expectedXp: ExpectedXp; xpReceived: number | null;
