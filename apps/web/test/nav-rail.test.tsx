@@ -8,19 +8,19 @@ const quiet = (c: { method: string; url: string }) =>
   c.method === 'GET' && c.url.startsWith('/api/v1/tasks') ? { body: [makeTask()] } : undefined;
 
 describe('Icon rail', () => {
-  it('has Dashboard, Tasks, Goals, Rewards and Settings only, each with a title tooltip; no Activity', async () => {
+  it('has Rewards, Tasks, Goals, Dashboard and Settings in that order, each with a title tooltip; no Activity', async () => {
     mockFetch(settingsHandler, quiet);
-    renderWithProviders(<AppRoutes />, '/rewards');
+    renderWithProviders(<AppRoutes />, '/');
     const rail = screen.getByRole('navigation', { name: 'Main' });
     const links = within(rail as HTMLElement).getAllByRole('link');
-    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['Dashboard', 'Tasks', 'Goals', 'Rewards', 'Settings']);
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['Rewards', 'Tasks', 'Goals', 'Dashboard', 'Settings']);
     for (const a of links) expect(a).toHaveAttribute('title', a.getAttribute('aria-label')!);
     expect(screen.queryByRole('link', { name: /Activity/i })).toBeNull();
-    expect(screen.getByText('Productivity Hub')).toBeInTheDocument();
+    expect(screen.queryByText('Productivity Hub')).toBeNull();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('redirects /activity to the dashboard', async () => {
+  it('redirects /activity to /dashboard', async () => {
     mockFetch(settingsHandler, quiet);
     renderWithProviders(<AppRoutes />, '/activity');
     expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
