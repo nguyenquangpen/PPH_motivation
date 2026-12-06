@@ -44,7 +44,7 @@ describe('Ticket 18 — SESSION_START', () => {
     t.f.tick();
     t.clock.advanceHours(5);
     t.f.tick();
-    expect(t.f.count('notifications')).toBe(0);
+    expect(ofType(t, 'SESSION_START')).toHaveLength(0); // (phạt quá hạn của Task kia có thông báo riêng — ticket 41)
   });
 
   it('dời phiên thì báo theo giờ mới', async () => {

@@ -4,11 +4,11 @@
 
 **Blocked by:** 40 — Ngân sách thưởng tiền thật
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Trừ ngân sách tại cùng điểm đánh giá phạt (job sau grace, hủy Task bị bỏ lỡ, dời deadline với lý do không miễn)
-- [ ] Mỗi (task, deadline) tối đa một khoản trừ ngân sách đang hiệu lực; không trùng khi catch-up
-- [ ] Phạt áp dụng cả khi XP thực trừ = 0; số thực trừ = min(mức, số dư)
-- [ ] Đổi lý do sang miễn → REVERSAL ngân sách (và XP nếu có); đường cancel cũng hoàn
-- [ ] Event `penalty.applied` {taskId, title, xpApplied, budgetApplied}; một thông báo duy nhất thay cho XP_PENALIZED
-- [ ] Test server: mỗi mức ưu tiên, XP = 0, sàn 0, hoàn qua đổi lý do và qua cancel, không trùng
+- [x] Trừ ngân sách tại cùng điểm đánh giá phạt (job sau grace, hủy Task bị bỏ lỡ, dời deadline với lý do không miễn)
+- [x] Mỗi (task, deadline) tối đa một khoản trừ ngân sách đang hiệu lực; không trùng khi catch-up
+- [x] Phạt áp dụng cả khi XP thực trừ = 0; số thực trừ = min(mức, số dư)
+- [x] Đổi lý do sang miễn → REVERSAL ngân sách (và XP nếu có); đường cancel cũng hoàn
+- [x] Event `penalty.applied` {taskId, title, xpApplied, budgetApplied}; một thông báo duy nhất thay cho XP_PENALIZED
+- [x] Test server: mỗi mức ưu tiên, XP = 0, sàn 0, hoàn qua đổi lý do và qua cancel, không trùng

@@ -65,6 +65,11 @@ describe('event mapping', () => {
       expect(eventFromNotification(notif(t, { title: 'x' })), t).toBeNull();
     }
   });
+  it('maps merged XP + ₫ penalty titles (ticket 41)', () => {
+    expect(eventFromNotification(notif('XP_PENALIZED', { title: 'Bị trừ 15 XP và 5.000₫: Học kanji' }))?.vars).toEqual({ task: 'Học kanji', xp: 15 });
+    expect(eventFromNotification(notif('XP_PENALIZED', { title: 'Bị trừ 10.000₫: Học kanji' }))?.vars).toEqual({ task: 'Học kanji' });
+  });
+
   it('maps XP_PENALIZED to penalty (task + xp) and LEVEL_DOWN to level_down, both sad', () => {
     expect(eventFromNotification(notif('XP_PENALIZED', { title: 'Bị trừ 15 XP: Học kanji' })))
       .toEqual({ state: 'penalty', mood: 'sad', vars: { task: 'Học kanji', xp: 15 } });

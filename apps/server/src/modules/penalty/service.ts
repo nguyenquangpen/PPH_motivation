@@ -10,7 +10,10 @@ type TagRow = {
   created_at: string; deleted_at: string | null;
 };
 
-type EvalRow = { task_id: string; deadline: string; evaluated_at: string; penalty_transaction_id: string | null };
+type EvalRow = { task_id: string; deadline: string; evaluated_at: string; penalty_transaction_id: string | null; penalty_budget_entry_id: string | null };
+
+/** Phạt ngân sách cố định theo ưu tiên (₫). */
+const BUDGET_PENALTY_VND: Record<string, number> = { LOW: 2000, MEDIUM: 5000, HIGH: 10000 };
 
 const HOUR_MS = 3600_000;
 const toTagDto = (r: TagRow): ReasonTagDto => ({ id: r.id, name: r.name, exempt: !!r.exempt, isSystem: !!r.is_system });
@@ -94,6 +97,32 @@ export class PenaltyService {
     return this.ctx.db.prepare('SELECT * FROM penalty_evaluations WHERE task_id = ? AND deadline = ?').get(taskId, deadline) as EvalRow | undefined;
   }
 
+  /** Mức phạt ngân sách danh nghĩa theo ưu tiên (₫). */
+  budgetPenaltyAmount(t: Pick<TaskRow, 'priority'>): number {
+    return BUDGET_PENALTY_VND[t.priority as string] ?? 0;
+  }
+
+  /** Bút toán phạt ngân sách chưa đảo của (task, deadline) (nếu có). */
+  activeBudgetEntryId(taskId: string, deadline: string): string | null {
+    const id = this.evaluation(taskId, deadline)?.penalty_budget_entry_id;
+    if (!id) return null;
+    return this.ctx.services.budget.isReversed(id) ? null : id;
+  }
+
+  /** Đảo cả phạt XP lẫn phạt ngân sách còn hiệu lực (độc lập nhau). Trả true nếu đã đảo gì đó. */
+  private reverseActive(t: TaskRow, deadline: string): boolean {
+    const xpId = this.activePenaltyId(t.id, deadline);
+    const budId = this.activeBudgetEntryId(t.id, deadline);
+    if (!xpId && !budId) return false;
+    if (xpId) this.ctx.services.ledger.reverseXp(xpId, `Hoàn phạt Task ${t.title} (lý do miễn trừ)`);
+    if (budId) this.ctx.services.budget.reverse(budId, `Hoàn phạt Task ${t.title} (lý do miễn trừ)`);
+    this.ctx.services.activity.log({
+      type: 'TASK_PENALTY_REVERSED', message: `Hoàn phạt Task ${t.title}`, taskId: t.id, goalId: t.goal_id,
+      after: { deadline, reversedTransactionId: xpId, reversedBudgetEntryId: budId },
+    });
+    return true;
+  }
+
   /** PENALTY chưa đảo của task cho một giá trị deadline (nếu có). */
   activePenaltyId(taskId: string, deadline: string): string | null {
     const e = this.evaluation(taskId, deadline);
@@ -141,8 +170,9 @@ export class PenaltyService {
     if (!p.wasMissed || !p.deadline) return;
     const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
     if (!this.evaluation(t.id, p.deadline)) this.insertEvaluation(t.id, p.deadline);
+    if (this.isExempt(p.reasonTagId)) { this.reverseActive(t, p.deadline); return; } // hủy với lý do miễn → hoàn cả XP lẫn ngân sách
     if (!this.shouldPenalize(t, p.reasonTagId)) return;
-    if (this.activePenaltyId(t.id, p.deadline)) return;
+    if (this.activePenaltyId(t.id, p.deadline) || this.activeBudgetEntryId(t.id, p.deadline)) return;
     this.applyPenalty(t, p.deadline);
   }
 
@@ -154,7 +184,7 @@ export class PenaltyService {
     const t = this.ctx.services.tasks.row(p.taskId, { includeDeleted: true });
     if (!this.evaluation(t.id, p.before)) this.insertEvaluation(t.id, p.before);
     if (!this.shouldPenalize(t, p.reasonTagId)) return;
-    if (this.activePenaltyId(t.id, p.before)) return;
+    if (this.activePenaltyId(t.id, p.before) || this.activeBudgetEntryId(t.id, p.before)) return;
     this.applyPenalty(t, p.before);
   }
 
@@ -164,17 +194,8 @@ export class PenaltyService {
     if (!t.deadline) return;
     const evalRow = this.evaluation(t.id, t.deadline);
     if (!evalRow) return; // chưa đến lúc đánh giá — job sẽ dùng tag hiện tại
-    const active = this.activePenaltyId(t.id, t.deadline);
-    if (active) {
-      if (this.isExempt(p.after)) {
-        this.ctx.services.ledger.reverseXp(active, `Hoàn phạt Task ${t.title} (lý do miễn trừ)`);
-        this.ctx.services.activity.log({
-          type: 'TASK_PENALTY_REVERSED', message: `Hoàn phạt Task ${t.title}`, taskId: t.id, goalId: t.goal_id,
-          after: { deadline: t.deadline, reversedTransactionId: active },
-        });
-      }
-      return;
-    }
+    if (this.isExempt(p.after)) { this.reverseActive(t, t.deadline); return; }
+    if (this.activePenaltyId(t.id, t.deadline) || this.activeBudgetEntryId(t.id, t.deadline)) return;
     if (this.shouldPenalize(t, p.after)) this.applyPenalty(t, t.deadline);
   }
 
@@ -187,29 +208,37 @@ export class PenaltyService {
   }
 
   /**
-   * Phạt = min(XP danh nghĩa, XP khả dụng hiện có), trừ bằng nhau vào Lifetime và Spendable. Trừ 0 → vẫn ghi đánh giá + activity, không tạo giao dịch.
-   * Phát xp.penalized khi có trừ thật, và level.down khi Level tụt.
+   * Phạt = min(XP danh nghĩa, XP khả dụng) trừ bằng nhau vào Lifetime và Spendable + phạt ngân sách theo ưu tiên (min(mức, số dư), sàn 0).
+   * Trừ 0 → không tạo giao dịch nhưng vẫn ghi đánh giá + activity + phát penalty.applied.
+   * Phát xp.penalized khi có trừ XP thật, level.down khi Level tụt.
    */
   private applyPenalty(t: TaskRow, deadline: string): void {
     const ledger = this.ctx.services.ledger;
+    const budget = this.ctx.services.budget;
     const nominal = this.penaltyAmount(t);
     const applied = Math.min(nominal, Math.max(ledger.balances().spendable, 0));
+    const budNominal = this.budgetPenaltyAmount(t);
+    const budApplied = Math.max(0, Math.min(budNominal, budget.balance()));
     const levelBefore = ledger.level();
     const tx = ledger.addXp({
       type: 'PENALTY', amount: applied, sourceType: 'TASK', sourceId: t.id, penaltyReducesLifetime: true,
       reason: `Phạt Task ${t.title} (deadline ${deadline})`,
     });
-    if (tx) {
-      this.ctx.db.prepare('UPDATE penalty_evaluations SET penalty_transaction_id = ? WHERE task_id = ? AND deadline = ?').run(tx.id, t.id, deadline);
-    }
+    const budId = budApplied > 0 ? budget.spend('PENALTY', budApplied, 'TASK', t.id, `Phạt Task ${t.title} (deadline ${deadline})`) : null;
+    this.ctx.db
+      .prepare('UPDATE penalty_evaluations SET penalty_transaction_id = ?, penalty_budget_entry_id = ? WHERE task_id = ? AND deadline = ?')
+      .run(tx?.id ?? null, budId, t.id, deadline);
     this.ctx.services.activity.log({
       type: 'TASK_PENALIZED', taskId: t.id, goalId: t.goal_id,
-      message: applied === nominal ? `Task ${t.title} bị phạt ${applied} XP` : `Task ${t.title} bị đánh giá phạt ${nominal} XP, thực trừ ${applied} XP`,
-      after: { deadline, nominal, applied, amount: applied, transactionId: tx?.id ?? null },
+      message: (applied === nominal ? `Task ${t.title} bị phạt ${applied} XP` : `Task ${t.title} bị đánh giá phạt ${nominal} XP, thực trừ ${applied} XP`)
+        + (budApplied > 0 ? ` và ${budApplied}₫ ngân sách` : ''),
+      after: { deadline, nominal, applied, amount: applied, transactionId: tx?.id ?? null, budgetNominal: budNominal, budgetApplied: budApplied, budgetEntryId: budId },
     });
-    if (!tx) return;
+    if (tx) this.ctx.events.emit('xp.penalized', { taskId: t.id, title: t.title, amount: applied, nominal, transactionId: tx.id, levelBefore, levelAfter: ledger.level() });
+    this.ctx.events.emit('penalty.applied', {
+      taskId: t.id, title: t.title, xpApplied: applied, budgetApplied: budApplied, deadline, dedupeKey: `${tx?.id ?? '-'}:${budId ?? '-'}:${t.id}:${deadline}`,
+    });
     const levelAfter = ledger.level();
-    this.ctx.events.emit('xp.penalized', { taskId: t.id, title: t.title, amount: applied, nominal, transactionId: tx.id, levelBefore, levelAfter });
     if (levelAfter < levelBefore) {
       this.ctx.services.activity.log({ type: 'LEVEL_DOWN', message: `Tụt xuống Level ${levelAfter}`, taskId: t.id, goalId: t.goal_id, before: levelBefore, after: levelAfter });
       this.ctx.events.emit('level.down', { levelBefore, levelAfter, taskId: t.id });

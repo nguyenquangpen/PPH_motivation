@@ -102,11 +102,15 @@ export class NotificationService {
     }
   }
 
-  /** XP_PENALIZED (loud) từ xp.penalized, nêu Task và số XP thực trừ. */
-  onPenalized(p: { taskId: string; title: string; amount: number; transactionId: string }): void {
+  /** XP_PENALIZED (loud) từ penalty.applied: một thông báo duy nhất nêu Task, số XP và số ₫ thực trừ. Không có gì bị trừ → không báo. */
+  onPenalized(p: { taskId: string; title: string; xpApplied: number; budgetApplied: number; dedupeKey?: string }): void {
+    const parts: string[] = [];
+    if (p.xpApplied > 0) parts.push(`${p.xpApplied} XP`);
+    if (p.budgetApplied > 0) parts.push(`${p.budgetApplied.toLocaleString('vi-VN')}₫`);
+    if (!parts.length) return;
     this.notify({
-      type: 'XP_PENALIZED', objectType: 'TASK', objectId: p.taskId, dedupeKey: `XP_PENALIZED:${p.transactionId}`,
-      title: `Bị trừ ${p.amount} XP: ${p.title}`, body: 'Task quá hạn bị phạt',
+      type: 'XP_PENALIZED', objectType: 'TASK', objectId: p.taskId, dedupeKey: `XP_PENALIZED:${p.dedupeKey ?? p.taskId}`,
+      title: `Bị trừ ${parts.join(' và ')}: ${p.title}`, body: 'Task quá hạn bị phạt',
     });
   }
 
