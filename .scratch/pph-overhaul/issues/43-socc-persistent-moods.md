@@ -4,10 +4,10 @@
 
 **Blocked by:** 41 — Phạt trừ ngân sách (Death lấy từ thông báo phạt mới); Hurt/Run/Walk làm được ngay
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Hàm thuần chọn tâm trạng nền từ (số quá hạn, xong/tổng hôm nay); test đủ các nhánh, gồm ngày không có Task → Idle
-- [ ] Tâm trạng nền cập nhật sau mỗi lần poll; tâm trạng sự kiện 4,5 s vẫn đè lên
-- [ ] Walk ngẫu nhiên 2–5 phút khi nền là Idle, dừng khi nền đổi
-- [ ] Death chơi một lần (không lặp), giữ khung cuối ~1,5 s khi có thông báo phạt mới
-- [ ] Đúng cho cả 5 con thú; reduced motion → chỉ khung tĩnh
+- [x] Hàm thuần chọn tâm trạng nền từ (số quá hạn, xong/tổng hôm nay); test đủ các nhánh, gồm ngày không có Task → Idle
+- [x] Tâm trạng nền cập nhật sau mỗi lần poll; tâm trạng sự kiện 4,5 s vẫn đè lên
+- [x] Walk ngẫu nhiên 2–5 phút khi nền là Idle, dừng khi nền đổi
+- [x] Death chơi một lần (không lặp), giữ khung cuối ~1,5 s khi có thông báo phạt mới
+- [x] Đúng cho cả 5 con thú; reduced motion → chỉ khung tĩnh

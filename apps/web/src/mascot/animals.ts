@@ -2,7 +2,7 @@ import type { MascotAnimal } from '@pph/shared';
 import type { Mood } from './events';
 
 /** Trạng thái hiển thị của nhân vật: vui/buồn/nói/đi. (alert của Mood dùng chung động tác với happy.) */
-export type SpriteState = 'happy' | 'sad' | 'talk' | 'walk';
+export type SpriteState = 'happy' | 'sad' | 'talk' | 'walk' | 'hurt' | 'run' | 'death';
 
 type AnimalInfo = {
   label: string;
@@ -10,7 +10,7 @@ type AnimalInfo = {
   states: Record<SpriteState, string[]>;
 };
 
-const STANDARD: AnimalInfo['states'] = { happy: ['Run', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk'] };
+const STANDARD: AnimalInfo['states'] = { happy: ['Run', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk'], hurt: ['Hurt'], run: ['Run', 'Walk'], death: ['Death'] };
 
 /** Bảng ánh xạ riêng từng con; mọi chuỗi đều có Idle ở cuối làm chỗ dựa (xem moodAnims). */
 export const ANIMALS: Record<MascotAnimal, AnimalInfo> = {
@@ -18,7 +18,7 @@ export const ANIMALS: Record<MascotAnimal, AnimalInfo> = {
   hare: { label: 'Hare', states: STANDARD },
   deer: { label: 'Deer', states: STANDARD },
   boar: { label: 'Boar', states: STANDARD },
-  black_grouse: { label: 'Black grouse', states: { happy: ['Flight', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk', 'Flight'] } }, // không có Run
+  black_grouse: { label: 'Black grouse', states: { happy: ['Flight', 'Walk'], sad: ['Hurt'], talk: ['Idle'], walk: ['Walk', 'Flight'], hurt: ['Hurt'], run: ['Flight', 'Walk'], death: ['Death'] } }, // không có Run
 };
 
 const SPRITE_STATE: Record<Mood, SpriteState> = { happy: 'happy', alert: 'happy', sad: 'sad', talk: 'talk' };
