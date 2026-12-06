@@ -87,7 +87,7 @@ afterAll(async () => {
 scenario('[NFR-005] Hoàn thành Task ≤ 2 thao tác', async () => {
   const task = seedTask('Write E2E report');
   const page = await newPage();
-  await page.goto(`${baseUrl}/`);
+  await page.goto(`${baseUrl}/dashboard`);
   let actions = 0;
   await page.getByRole('button', { name: `Complete ${task.title}` }).click();
   actions++;
@@ -118,12 +118,12 @@ scenario('[NFR-005] Tạo Task trên một form', async () => {
 
 scenario('[4.3] Truy vết số liệu', async () => {
   const page = await newPage();
-  await page.goto(`${baseUrl}/`);
+  await page.goto(`${baseUrl}/dashboard`);
   const spendable = ctx.services.ledger.balances().spendable;
   // Dashboard "Recent XP" card → "View all" opens the Rewards XP history.
   const link = page.locator('a[href="/rewards#transactions"]').first();
   await link.click();
-  await expect.poll(() => page.url()).toContain('/rewards#transactions');
+  await expect.poll(() => page.url()).toContain('#transactions');
   await expect.poll(() => page.locator('#transactions').isVisible(), { timeout: 10_000 }).toBe(true);
   // The XP balance shown on Rewards equals the sum of the source transactions
   await expect.poll(() => page.getByText(spendable.toLocaleString('en-US'), { exact: true }).first().isVisible()).toBe(true);
@@ -145,7 +145,7 @@ scenario('[NFR-011] Dark Mode (Could)', async () => {
 
 scenario('[NFR-006] Màn hình 1366×768', async () => {
   const page = await newPage();
-  const routes = ['/', '/goals', '/tasks', '/rewards', '/settings'];
+  const routes = ['/dashboard', '/goals', '/tasks', '/', '/settings'];
   const overflow: string[] = [];
   for (const r of routes) {
     await page.goto(`${baseUrl}${r}`);
@@ -155,7 +155,7 @@ scenario('[NFR-006] Màn hình 1366×768', async () => {
       clientW: document.documentElement.clientWidth,
     }));
     if (scrollW > clientW + 1) overflow.push(`${r}: scrollWidth ${scrollW} > ${clientW}`);
-    await page.screenshot({ path: join(SHOTS, `nfr006${r === '/' ? '-dashboard' : r.replace('/', '-')}.png`), fullPage: true });
+    await page.screenshot({ path: join(SHOTS, `nfr006${r === '/' ? '-rewards' : r.replace('/', '-')}.png`), fullPage: true });
   }
   expect(overflow).toEqual([]);
   await page.context().close();

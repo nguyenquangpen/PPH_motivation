@@ -104,7 +104,7 @@ it('Release 2 screens render at 1366x768', async () => {
   const page = await newPage();
   const shot = (name: string) => page.screenshot({ path: join(SHOTS, `r2-${name}.png`), fullPage: true });
 
-  await page.goto(`${baseUrl}/`);
+  await page.goto(`${baseUrl}/dashboard`);
   await page.waitForLoadState('networkidle');
   await expect.poll(() => page.getByText("Today's tasks").first().isVisible()).toBe(true);
   await checkNoOverflow(page, 'dashboard');
