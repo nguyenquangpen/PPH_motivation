@@ -14,7 +14,7 @@ export const notificationsModule: HubModule = {
   },
   wire(ctx) {
     ctx.events.on('xp.transaction_created', (tx) => ctx.services.notifications.onXpTransaction(tx));
-    ctx.events.on('xp.penalized', (p) => ctx.services.notifications.onPenalized(p));
+    ctx.events.on('penalty.applied', (p) => ctx.services.notifications.onPenalized(p));
     ctx.events.on('level.down', (p) => ctx.services.notifications.onLevelDown(p));
     ctx.scheduler.register({ name: 'notifications.session_start', run: (nowIso) => ctx.services.notifications.runSessionStart(nowIso) });
   },

@@ -25,18 +25,18 @@ describe('Ticket 22 — XP_PENALIZED / LEVEL_DOWN', () => {
     const id = missTask(t, 'Học kanji');
     const rows = ofType(t, 'XP_PENALIZED');
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.title).toBe('Bị trừ 15 XP: Học kanji');
+    expect(rows[0]!.title).toBe('Bị trừ 15 XP và 5.000₫: Học kanji');
     expect(rows[0]!.silent).toBe(0);
     expect(rows[0]!.object_type).toBe('TASK');
     expect(rows[0]!.object_id).toBe(id);
     expect(ofType(t, 'LEVEL_DOWN')).toHaveLength(0);
   });
 
-  it('không có thông báo khi thực trừ 0 XP', () => {
+  it('thực trừ 0 XP: thông báo chỉ nêu số ₫; trừ 0 cả hai thì không báo', () => {
     const t = createTestApp();
     t.f.balances(0, 0);
     missTask(t, 'Học kanji');
-    expect(ofType(t, 'XP_PENALIZED')).toHaveLength(0);
+    expect(ofType(t, 'XP_PENALIZED').map((n) => n.title)).toEqual(['Bị trừ 5.000₫: Học kanji']);
   });
 
   it('tụt Cấp thì thêm LEVEL_DOWN (silent) mang Cấp mới', () => {
