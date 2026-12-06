@@ -10,6 +10,7 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | D — Thông báo & Sócc (Phase 6) | feat/overhaul-D-socc | 18–22 |
 | E — Lịch PPH (Phase 5) | feat/overhaul-E-gcal | 23–25 |
 | UI — Giao diện mới (Phase 7) | feat/ui-<ticket> từ main, gộp vào integration/ui-1 | 27–36 |
+| P8 — Rewards, phạt ngân sách, Sócc (Phase 8) | feat/p8-<ticket> từ main, gộp vào integration/p8 | 39–44 |
 
 | # | Ticket | Blocked by |
 |---|---|---|
@@ -49,9 +50,17 @@ Nguồn: `docs/requirements/2026-12-03-pph-overhaul/`. Mỗi nhóm làm trên m�
 | 34 | Rewards dễ hiểu | 29 |
 | 35 | Settings chia tab + Integrations | 27 |
 | 36 | Dọn chữ tiếng Việt còn sót + ảnh chụp kiểm tra | 28–35 |
+| 39 | Rewards làm trang chính, gọn đầu trang | — |
+| 40 | Ngân sách thưởng tiền thật | — |
+| 41 | Phạt trừ ngân sách | 40 |
+| 42 | Task chuộc lỗi và khóa cửa hàng | 41 |
+| 43 | Sócc nhiều trạng thái | 41 |
+| 44 | Phát hành 0.4.0 | 39–43 |
 
 Trạng thái 2026-12-03: **tickets 01–26 đã làm xong** trên branch integration/overhaul-1 (chưa merge main; chưa kiểm tra tay trên app thật).
 
 Frontier ban đầu (bắt đầu ngay): 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 18, 19, 20, 23.
 
 Phase 7 (2026-12-04): frontier = 27; sau 27 làm song song 28, 29, 31, 32, 33, 35; rồi 30, 34; cuối cùng 36.
+
+Phase 8 (2026-12-06): frontier = 39, 40; sau 40 làm 41; sau 41 song song 42, 43; cuối cùng 44.
