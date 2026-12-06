@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately) — chạm trang Rewards cùng 39, nên merge sau 39 để tránh xung đột
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Sổ ngân sách dạng bút toán; số dư = tổng; không bao giờ âm
-- [ ] Allowance mỗi tháng địa phương, chống trùng, bù khi khởi động; tháng đầu = tháng cài; đổi số tiền chỉ áp dụng từ tháng sau
-- [ ] Settings có đúng một ô "Monthly reward budget (₫)"
-- [ ] Món có "Cost (₫)", gợi ý "Price (XP)"; migration: giá XP ≥ 800 → ×50 ₫, còn lại 0 ₫
-- [ ] Đổi thưởng ghi REDEEM ngân sách cùng transaction với XP; đảo đổi thưởng hoàn ngân sách; món 0 ₫ không chạm ngân sách
-- [ ] Trạng thái `OUT_OF_BUDGET` (thứ tự: LOCKED → OUT_OF_BUDGET → INSUFFICIENT_XP → AVAILABLE)
-- [ ] Thẻ "Budget: X left of Y (+Z rolled over)" đầu trang Rewards
-- [ ] Test server: allowance/rollover, redeem/reverse, out of budget, migration
+- [x] Sổ ngân sách dạng bút toán; số dư = tổng; không bao giờ âm
+- [x] Allowance mỗi tháng địa phương, chống trùng, bù khi khởi động; tháng đầu = tháng cài; đổi số tiền chỉ áp dụng từ tháng sau
+- [x] Settings có đúng một ô "Monthly reward budget (₫)"
+- [x] Món có "Cost (₫)", gợi ý "Price (XP)"; migration: giá XP ≥ 800 → ×50 ₫, còn lại 0 ₫
+- [x] Đổi thưởng ghi REDEEM ngân sách cùng transaction với XP; đảo đổi thưởng hoàn ngân sách; món 0 ₫ không chạm ngân sách
+- [x] Trạng thái `OUT_OF_BUDGET` (thứ tự: LOCKED → OUT_OF_BUDGET → INSUFFICIENT_XP → AVAILABLE)
+- [x] Thẻ "Budget: X left of Y (+Z rolled over)" đầu trang Rewards
+- [x] Test server: allowance/rollover, redeem/reverse, out of budget, migration

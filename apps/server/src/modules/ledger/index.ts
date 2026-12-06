@@ -1,17 +1,21 @@
 import { z } from 'zod';
 import type { DashboardXpItemDto, XpSummaryDto } from '@pph/shared';
 import type { HubModule } from '../../core/context.js';
+import { BudgetService } from './budget.js';
 import { LedgerService } from './service.js';
 
 export const ledgerModule: HubModule = {
   name: 'ledger',
   init(ctx) {
     ctx.services.ledger = new LedgerService(ctx);
+    ctx.services.budget = new BudgetService(ctx);
   },
   wire(ctx) {
     ctx.scheduler.register({ name: 'ledger.settle_pool', run: () => ctx.services.ledger.settlePool() });
+    ctx.scheduler.register({ name: 'budget.allowance', run: (now) => ctx.services.budget.ensureAllowances(now) });
   },
   routes(app, ctx) {
+    app.get('/api/v1/budget', async () => ctx.db.transaction(() => ctx.services.budget.summary())());
     app.get('/api/v1/xp/summary', async (): Promise<XpSummaryDto> => {
       const l = ctx.services.ledger;
       const s = ctx.services.settings.get();

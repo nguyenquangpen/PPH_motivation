@@ -7,6 +7,7 @@ import type { SettingsService } from '../modules/settings/service.js';
 import type { ActivityService } from '../modules/activity/service.js';
 import type { NotificationService } from '../modules/notifications/service.js';
 import type { LedgerService } from '../modules/ledger/service.js';
+import type { BudgetService } from '../modules/ledger/budget.js';
 import type { XpService } from '../modules/xp/service.js';
 import type { TaskService } from '../modules/tasks/service.js';
 import type { GoalService } from '../modules/goals/service.js';
@@ -26,6 +27,7 @@ export interface Services {
   activity: ActivityService;
   notifications: NotificationService;
   ledger: LedgerService;
+  budget: BudgetService;
   xp: XpService;
   tasks: TaskService;
   goals: GoalService;

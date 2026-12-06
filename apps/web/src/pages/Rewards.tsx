@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto } from '@pph/shared';
+import { suggestXpFromVnd, UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto } from '@pph/shared';
 import { api, type XpTxFilters } from '../api/endpoints';
 import { qk, useGoals, useInvalidate, useTimezone, XP_CHANGE } from '../api/queries';
 import { errorMessage } from '../api/client';
 import { CardGridSkeleton, Empty, ErrorText, Field, Modal, QueryView, useToast } from '../components/ui';
 import { KebabMenu } from '../components/KebabMenu';
-import { fmtDateTime } from '../lib/format';
+import { fmtDateTime, fmtVnd } from '../lib/format';
 import { fmtSigned, xpSentence } from '../lib/xpSentence';
 import { CountUp, XpFlash } from '../lib/motion';
 
@@ -44,6 +44,22 @@ function Summary() {
   );
 }
 
+function BudgetCard() {
+  const q = useQuery({ queryKey: [...qk.shop, 'budget'], queryFn: api.budget });
+  return (
+    <QueryView q={q} unavailable="The budget is not available yet." skeleton={<CardGridSkeleton count={1} height="h-[64px]" className="grid grid-cols-1" />}>
+      {(b) => (
+        <section className="card" aria-label="Reward budget">
+          <p className="text-[15px] font-bold">
+            Budget: {fmtVnd(b.leftVnd)} left of {fmtVnd(b.monthlyVnd)}
+            {b.rolledOverVnd > 0 && <span className="font-semibold text-mut"> (+{fmtVnd(b.rolledOverVnd)} rolled over)</span>}
+          </p>
+        </section>
+      )}
+    </QueryView>
+  );
+}
+
 function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }) {
   const inv = useInvalidate();
   const toast = useToast();
@@ -51,6 +67,8 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [price, setPrice] = useState(item ? String(item.priceXp) : '');
+  const [cost, setCost] = useState(item ? String(item.priceVnd ?? 0) : '');
+  const [priceTouched, setPriceTouched] = useState(!!item);
   const [icon, setIcon] = useState(item?.icon ?? '');
   const [unlockType, setUnlockType] = useState<UnlockType | ''>(item?.unlockType ?? '');
   const [unlockValue, setUnlockValue] = useState(item?.unlockValue ?? '');
@@ -70,7 +88,7 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
   const m = useMutation({
     mutationFn: () => {
       const body: CreateRewardItemInput = {
-        name: name.trim(), description: description.trim() ? description : null, priceXp: Number(price),
+        name: name.trim(), description: description.trim() ? description : null, priceXp: Number(price), priceVnd: cost.trim() ? Number(cost) : 0,
         icon: icon.trim() || null, unlockType: unlockType || null, unlockValue: unlockType ? unlockValue || null : null,
       };
       return item ? api.updateItem(item.id, body) : api.createItem(body);
@@ -78,14 +96,28 @@ function ItemForm({ item, onDone }: { item?: RewardItemDto; onDone: () => void }
     onSuccess: () => { toast(item ? 'Item saved' : 'Item added'); onDone(); return inv(['shop', 'activity']); },
   });
   const p = Number(price);
-  const invalid = !name.trim() || !Number.isInteger(p) || p < 1 || p > 1_000_000 || (!!unlockType && !unlockValue);
+  const c = cost.trim() ? Number(cost) : 0;
+  const invalid = !name.trim() || !Number.isInteger(p) || p < 1 || p > 1_000_000 || !Number.isInteger(c) || c < 0 || c > 1_000_000_000 || (!!unlockType && !unlockValue);
   const submit = (e: FormEvent) => { e.preventDefault(); if (!invalid) m.mutate(); };
 
   return (
     <form onSubmit={submit} className="grid grid-cols-12 gap-3">
       <Field label="Name" className="col-span-8"><input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Icon" className="col-span-4"><input value={icon} maxLength={50} onChange={(e) => setIcon(e.target.value)} placeholder="🎁" /></Field>
-      <Field label="Price (XP)" className="col-span-4"><input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+      <Field label="Cost (₫)" className="col-span-4">
+        <input
+          type="number" min={0} step={1000} value={cost}
+          onChange={(e) => {
+            setCost(e.target.value);
+            const v = Number(e.target.value);
+            if (!priceTouched && Number.isFinite(v) && v > 0) setPrice(String(Math.max(1, suggestXpFromVnd(v))));
+          }}
+        />
+      </Field>
+      <Field label="Price (XP)" className="col-span-4">
+        <input type="number" min={1} value={price} onChange={(e) => { setPrice(e.target.value); setPriceTouched(true); }} />
+      </Field>
+      <p className="col-span-4 self-end pb-2 text-xs muted">Suggested: 20 XP per 1,000 ₫</p>
       <Field label="Unlock condition" className="col-span-8">
         <select value={unlockType} onChange={(e) => { setUnlockType(e.target.value as UnlockType | ''); setUnlockValue(''); }}>
           <option value="">None</option>
@@ -159,7 +191,7 @@ function Shop() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate font-bold">{it.icon ? `${it.icon} ` : ''}{it.name}</div>
-                      <div className="text-sm font-bold text-pri">{num(it.priceXp)} XP</div>
+                      <div className="text-sm font-bold text-pri">{num(it.priceXp)} XP{it.priceVnd > 0 && <span className="text-mut"> · {fmtVnd(it.priceVnd)}</span>}</div>
                     </div>
                     <KebabMenu
                       label={`Actions for ${it.name}`}
@@ -171,10 +203,11 @@ function Shop() {
                   </div>
                   {it.description && <p className="text-xs muted">{it.description}</p>}
                   {it.state === 'LOCKED' && <p className="text-xs text-red-text">{it.lockReason ?? 'Locked'}</p>}
+                  {it.state === 'OUT_OF_BUDGET' && <p className="text-xs text-red-text">Out of budget this month</p>}
                   {it.state === 'INSUFFICIENT_XP' && <p className="text-xs muted">Need {num(it.missingXp ?? 0)} more XP</p>}
                   <button
                     className="btn-primary btn-sm mt-auto" disabled={it.state !== 'AVAILABLE' || redeem.isPending}
-                    onClick={() => window.confirm(`Redeem “${it.name}” for ${it.priceXp} XP?`) && redeem.mutate(it.id)}
+                    onClick={() => window.confirm(`Redeem “${it.name}” for ${it.priceXp} XP${it.priceVnd > 0 ? ` and ${fmtVnd(it.priceVnd)}` : ''}?`) && redeem.mutate(it.id)}
                   >
                     Redeem
                   </button>
@@ -313,6 +346,7 @@ export function RewardsPage() {
   return (
     <div className="flex flex-col gap-[18px]">
       <h1 className="text-[30px] font-extrabold tracking-tight">Rewards</h1>
+      <BudgetCard />
       <Summary />
       <Shop />
       <Redemptions />

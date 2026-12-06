@@ -32,6 +32,8 @@ export class SettingsService {
     if (!isValidZone(next.timezone)) {
       throw new DomainError(ErrorCode.VALIDATION, 'Timezone không hợp lệ', 400, { timezone: next.timezone });
     }
+    // Chốt ALLOWANCE của tháng hiện tại bằng số tiền cũ trước khi đổi: số mới chỉ áp dụng từ tháng sau.
+    if ('monthlyBudgetVnd' in parsed.data) this.ctx.services.budget?.ensureAllowances();
     const now = this.ctx.nowIso();
     const upsert = this.ctx.db.prepare(
       'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
