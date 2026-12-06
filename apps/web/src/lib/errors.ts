@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   [ErrorCode.CONFIRM_REQUIRED]: 'Please confirm to continue.',
   [ErrorCode.INSUFFICIENT_XP]: 'Not enough XP for this reward.',
   [ErrorCode.ITEM_LOCKED]: 'This reward is locked.',
+  [ErrorCode.OUT_OF_BUDGET]: 'Out of budget this month.',
   [ErrorCode.ALREADY_REVERSED]: 'This was already undone.',
   [ErrorCode.SYSTEM_TAG]: 'Built-in reasons cannot be deleted.',
   [ErrorCode.FORBIDDEN]: 'You are not allowed to do that.',

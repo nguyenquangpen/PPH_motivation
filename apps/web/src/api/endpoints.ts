@@ -1,5 +1,5 @@
 import type {
-  ActivityItemDto, ActivityPageDto, CategoryDto, CheckinDto, CreateGoalInput, CreateMilestoneInput, CreateRewardItemInput,
+  BudgetDto, ActivityItemDto, ActivityPageDto, CategoryDto, CheckinDto, CreateGoalInput, CreateMilestoneInput, CreateRewardItemInput,
   CreateTaskInput, DashboardDto, GoalDetailDto, GoalDto, GoalStatus, MilestoneDto, MilestoneStatus, MissedReviewAction,
   NotificationDto, NotificationListDto, Page, ReasonTagDto, ReconciliationDto, RedemptionDto, RewardItemDto, Settings, StreakDto,
   TaskDto, TaskHistoryDto, TaskStatus, UpdateGoalInput, UpdateTaskInput, XpSummaryDto, XpTransactionDto, XpDailyDto,
@@ -99,6 +99,9 @@ export const api = {
       f.page ?? 1,
     ),
   reconciliation: () => request<ReconciliationDto>('/xp/reconciliation'),
+
+  // ---------- Budget ----------
+  budget: () => request<BudgetDto>('/budget'),
 
   // ---------- Shop ----------
   listItems: async () => toArray(await request<RewardItemDto[] | Page<RewardItemDto>>('/shop/items')),

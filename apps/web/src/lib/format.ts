@@ -122,3 +122,8 @@ export const activityTypeLabel = (type: string): string => (ACTIVITY_TYPE_LABEL 
 export const STREAK_DAY_LABEL: Record<StreakDayState, string> = {
   ACTIVE: 'Active', FREEZE: 'Rest day', EMPTY: 'Inactive',
 };
+
+/** Money in ₫, compact when it is a whole number of thousands: 245000 → '245k ₫', 1500 → '1,500 ₫'. */
+export function fmtVnd(n: number): string {
+  return n !== 0 && n % 1000 === 0 ? `${(n / 1000).toLocaleString('en-US')}k ₫` : `${n.toLocaleString('en-US')} ₫`;
+}

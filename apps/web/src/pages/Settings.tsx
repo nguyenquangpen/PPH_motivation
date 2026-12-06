@@ -83,6 +83,30 @@ function PenaltyRow({ settings }: { settings: Settings }) {
   );
 }
 
+function BudgetRow({ settings }: { settings: Settings }) {
+  const inv = useInvalidate();
+  const toast = useToast();
+  const [value, setValue] = useState(String(settings.monthlyBudgetVnd));
+  useEffect(() => setValue(String(settings.monthlyBudgetVnd)), [settings.monthlyBudgetVnd]);
+  const n = Number(value);
+  const valid = /^\d+$/.test(value.trim()) && n <= 1_000_000_000;
+  const save = useMutation({
+    mutationFn: () => api.updateSettings({ monthlyBudgetVnd: n }),
+    onSuccess: () => { toast('Monthly reward budget saved'); return inv(['settings', 'shop']); },
+  });
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="monthly-budget" className="w-48 text-sm font-medium">Monthly reward budget (₫)</label>
+        <input id="monthly-budget" type="text" inputMode="numeric" className="w-36" value={value} onChange={(e) => setValue(e.target.value)} />
+        <button className="btn-primary btn-sm" disabled={!valid || n === settings.monthlyBudgetVnd || save.isPending} onClick={() => save.mutate()}>Save</button>
+      </div>
+      <p className="text-xs muted">Real money you allow yourself to spend on rewards each month. What you do not spend rolls over. A new amount applies from next month.</p>
+      <ErrorText error={save.error} />
+    </div>
+  );
+}
+
 export function GeneralSection() {
   const q = useQuery({ queryKey: qk.settings, queryFn: api.getSettings });
   return (
@@ -93,6 +117,7 @@ export function GeneralSection() {
           <div className="flex flex-col gap-4">
             <TimezoneRow settings={s} />
             <PenaltyRow settings={s} />
+            <BudgetRow settings={s} />
           </div>
         )}
       </QueryView>

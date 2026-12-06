@@ -36,6 +36,8 @@ export const SettingsObject = z.object({
   // ---- Ticket 26: chọn nhân vật + đặt tên ----
   mascotAnimal: z.enum(MASCOT_ANIMALS),
   mascotName: z.string().trim().min(1).max(MASCOT_NAME_MAX),
+  // ---- Phase 8 (ticket 40): ngân sách thưởng hằng tháng (₫) ----
+  monthlyBudgetVnd: z.number().int().min(0).max(1_000_000_000),
 });
 
 /** Giờ làm việc theo thứ: mon..sun → danh sách khung HH:mm–HH:mm (end tối đa 24:00). Kiểm tra chồng khung ở service. */
@@ -74,12 +76,13 @@ export const DEFAULT_SETTINGS: Settings = {
   mascotEnabled: true,
   mascotAnimal: 'fox',
   mascotName: 'Sócc',
+  monthlyBudgetVnd: 300_000,
 };
 
 export const SETTINGS_GROUPS: Record<string, (keyof Settings)[]> = {
   xp: ['multiplier', 'refDuration', 'minFactor', 'maxFactor'],
   pool: ['smallThreshold', 'poolTarget', 'poolRewardXp'],
-  reward: ['defaultMilestoneXp', 'defaultGoalXp'],
+  reward: ['defaultMilestoneXp', 'defaultGoalXp', 'monthlyBudgetVnd'],
   level: ['xpPerLevel'],
   penalty: ['penaltyEnabled', 'penaltyPercent', 'gracePeriodHours'],
   streak: ['freezesPerMonth'],
