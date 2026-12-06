@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { UnlockType, type CreateRewardItemInput, type MilestoneDto, type RewardItemDto } from '@pph/shared';
 import { api, type XpTxFilters } from '../api/endpoints';
@@ -241,25 +242,35 @@ const XP_FILTERS = [
 
 function Transactions() {
   const tz = useTimezone();
+  const { hash } = useLocation();
+  // Collapsed by default; a #transactions deep link (e.g. from the Dashboard) opens it.
+  const [open, setOpen] = useState(hash === '#transactions');
   const [filter, setFilter] = useState<(typeof XP_FILTERS)[number]['key']>('all');
   const [page, setPage] = useState(1);
   const types = XP_FILTERS.find((f) => f.key === filter)!.types;
   const filters: XpTxFilters = { type: types || undefined, page };
   const q = useQuery({
-    queryKey: [...qk.xp, 'transactions', filters], queryFn: () => api.xpTransactions(filters), placeholderData: keepPreviousData,
+    queryKey: [...qk.xp, 'transactions', filters], queryFn: () => api.xpTransactions(filters), placeholderData: keepPreviousData, enabled: open,
   });
 
   return (
     <section className="card" id="transactions">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="card-title mb-0">XP history</h2>
-        <div className="seg" role="group" aria-label="Filter XP history">
-          {XP_FILTERS.map((f) => (
-            <button key={f.key} type="button" className="seg-item" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setPage(1); }}>{f.label}</button>
-          ))}
+        <div className="flex items-center gap-2">
+          {open && (
+            <div className="seg" role="group" aria-label="Filter XP history">
+              {XP_FILTERS.map((f) => (
+                <button key={f.key} type="button" className="seg-item" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setPage(1); }}>{f.label}</button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="btn-ghost btn-sm" aria-expanded={open} aria-controls="xp-history-body" onClick={() => setOpen((v) => !v)}>
+            {open ? 'Hide XP history' : 'Show XP history'}
+          </button>
         </div>
       </div>
-      <QueryView q={q} unavailable="No XP history yet.">
+      {open && <div id="xp-history-body"><QueryView q={q} unavailable="No XP history yet.">
         {(p) =>
           p.items.length === 0 ? <p className="empty-slot">No XP activity yet. Complete a task to earn your first XP.</p> : (
             <>
@@ -281,7 +292,7 @@ function Transactions() {
             </>
           )
         }
-      </QueryView>
+      </QueryView></div>}
     </section>
   );
 }

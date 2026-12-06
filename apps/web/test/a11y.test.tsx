@@ -34,7 +34,7 @@ describe('Modal accessibility', () => {
 describe('Layout landmarks', () => {
   it('has a skip link, a Main navigation, one main landmark and one h1', async () => {
     mockFetch(settingsHandler);
-    renderWithProviders(<AppRoutes />, '/rewards');
+    renderWithProviders(<AppRoutes />, '/');
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);

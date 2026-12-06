@@ -81,6 +81,7 @@ describe('Rewards page', () => {
       } : undefined),
     );
     renderWithProviders(<RewardsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show XP history' }));
     expect(await screen.findByText('Missed: Read 20 pages')).toBeInTheDocument();
     expect(screen.getByText('−10')).toBeInTheDocument();
     expect(screen.getByText('+15')).toBeInTheDocument();

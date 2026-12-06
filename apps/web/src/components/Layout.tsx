@@ -10,10 +10,10 @@ const ICONS: Record<string, JSX.Element> = {
 };
 
 const MAIN_NAV = [
-  { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
+  { to: '/', label: 'Rewards', icon: 'rewards', end: true },
   { to: '/tasks', label: 'Tasks', icon: 'tasks' },
   { to: '/goals', label: 'Goals', icon: 'goals' },
-  { to: '/rewards', label: 'Rewards', icon: 'rewards' },
+  { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 ];
 const SETTINGS_NAV = { to: '/settings', label: 'Settings', icon: 'settings', end: false };
 
@@ -62,10 +62,7 @@ export function Layout() {
         <RailLink {...SETTINGS_NAV} />
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="px-4 pb-2 pt-6 sm:px-9">
-          <div className="text-base font-extrabold tracking-tight">Productivity Hub</div>
-        </header>
-        <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-8 pt-3 outline-none sm:px-9">
+        <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 px-4 pb-8 pt-6 outline-none sm:px-9">
           <div className="mb-4 empty:hidden"><WarningLines /></div>
           <div key={pathname} className="page-enter"><Outlet /></div>
         </main>

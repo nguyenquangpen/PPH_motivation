@@ -41,7 +41,7 @@ function log(msg: string): void {
 function routeFor(n: Pick<HubNotification, 'type' | 'objectType' | 'objectId'>): string {
   if (n.objectType === 'TASK' && n.objectId) return `/tasks/${n.objectId}`;
   if (n.objectType === 'GOAL' && n.objectId) return `/goals/${n.objectId}`;
-  if (n.type === 'LEVEL_UP' || n.type === 'POOL_REWARD') return '/rewards#transactions';
+  if (n.type === 'LEVEL_UP' || n.type === 'POOL_REWARD') return '/#transactions';
   return '/';
 }
 
@@ -99,7 +99,7 @@ function setAutoStart(enabled: boolean): void {
 function buildTrayMenu(): Menu {
   return Menu.buildFromTemplate([
     { label: 'Mở Productivity Hub', click: () => showWindow() },
-    { label: 'Tổng quan', click: () => showWindow('/') },
+    { label: 'Tổng quan', click: () => showWindow('/dashboard') },
     { label: 'Công việc', click: () => showWindow('/tasks') },
     { type: 'separator' },
     {

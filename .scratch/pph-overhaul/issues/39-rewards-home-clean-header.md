@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Route gốc hiện Rewards; Dashboard ở `/dashboard`; `/rewards` chuyển hướng về gốc
-- [ ] Thứ tự thanh trái: Rewards · Tasks · Goals · Dashboard; icon đang chọn đúng ở mỗi trang
-- [ ] Not Found ghi "Back to Rewards"; mọi link nội bộ trước đây trỏ Dashboard vẫn tới đúng trang
-- [ ] XP history thu gọn mặc định với nút "Show XP history" / "Hide XP history"; bộ lọc chỉ hiện khi mở
-- [ ] Không còn chữ "Productivity Hub" trong vùng nội dung
-- [ ] Test web cho route gốc, `/dashboard`, trạng thái thu gọn
+- [x] Route gốc hiện Rewards; Dashboard ở `/dashboard`; `/rewards` chuyển hướng về gốc
+- [x] Thứ tự thanh trái: Rewards · Tasks · Goals · Dashboard; icon đang chọn đúng ở mỗi trang
+- [x] Not Found ghi "Back to Rewards"; mọi link nội bộ trước đây trỏ Dashboard vẫn tới đúng trang
+- [x] XP history thu gọn mặc định với nút "Show XP history" / "Hide XP history"; bộ lọc chỉ hiện khi mở
+- [x] Không còn chữ "Productivity Hub" trong vùng nội dung
+- [x] Test web cho route gốc, `/dashboard`, trạng thái thu gọn
